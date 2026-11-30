@@ -2,6 +2,12 @@
 
 All notable changes to verikt are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+
+- Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website.
+
 ## [0.3.0] — 2026-11-27
 
 Issues #8 to #18, then #24, #28, #29, #30 and #32, then the findings of a

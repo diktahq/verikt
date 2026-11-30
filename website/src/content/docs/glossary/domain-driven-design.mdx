@@ -56,11 +56,11 @@ func (o *Order) AddItem(product ProductID, qty int, price Money) error {
 }
 ```
 
-The `ddd` capability in verikt scaffolds `AggregateRoot`, `ValueObject`, and `DomainEvent` base types you can embed or implement.
+The `ddd` capability in verikt scaffolds `AggregateRoot` and `DomainEvent` base types you can embed or implement.
 
 ## How verikt Supports It
 
-The `ddd` capability scaffolds the foundational DDD building blocks — `AggregateRoot`, `ValueObject`, and `DomainEvent` interfaces and base types. It pairs with `event-bus` for publishing domain events and `repository` for data access. See the [Capabilities](/concepts/capabilities/) page for the full list.
+The `ddd` capability scaffolds `AggregateRoot` and `DomainEvent` building blocks. Define your own value objects where your domain needs them. It pairs with `event-bus` for publishing domain events and `repository` for data access. See the [Capabilities](/concepts/capabilities/) page for the full list.
 
 <Aside type="tip">
 Start with value objects. Replacing `string` email and `float64` price with `EmailAddress` and `Money` types eliminates an entire class of bugs and makes business rules expressible in code, not comments.
