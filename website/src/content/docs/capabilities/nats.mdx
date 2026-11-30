@@ -1,22 +1,20 @@
 ---
 title: "nats capability"
-description: "Add NATS messaging to your Go service with JetStream for pub/sub, request-reply, and durable consumers."
+description: "Add NATS messaging to your Go service for core pub/sub and request-reply."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`nats` adds NATS messaging to your Go service with JetStream support for durable pub/sub and request-reply patterns.
+`nats` adds NATS messaging to your Go service with publisher and subscriber adapters for core pub/sub and request-reply.
 
 ## What You Get
 
-- NATS connection
-- JetStream setup
-- Publisher/subscriber abstractions
-- Durable consumers
+- Publisher for pub/sub and request-reply
+- Subscriber for core NATS subjects
 
 ## When to Use
 
-Use `nats` for lightweight pub/sub, request-reply, or persistent messaging with JetStream. NATS is simpler to operate than Kafka and well-suited for internal service communication and event streaming at moderate scale.
+Use `nats` for lightweight pub/sub and request-reply. The scaffold uses an existing NATS connection and does not configure persistent streams or durable consumers.
 
 ## Requirements & Suggestions
 

@@ -152,3 +152,42 @@ func providerCapabilities(t *testing.T, provider string) map[string]bool {
 	}
 	return out
 }
+
+// The wizard uses the manifest, while the guide has independent recommendation
+// text. Neither should promise features the templates don't ship.
+func TestGoCapabilityDescriptionsMatchTemplates(t *testing.T) {
+	catalog, err := BuildCatalog(os.DirFS(filepath.Join("..", "..", "providers", "golang")), nil)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name        string
+		unsupported string
+		expected    []string
+	}{
+		{"ddd", `(?i)value\s*object`, []string{"AggregateRoot", "DomainEvent"}},
+		{"nats", `(?i)jet\s*stream|durable consumer`, []string{"pub/sub", "request-reply"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var entry CatalogEntry
+			for _, candidate := range catalog {
+				if candidate.Name == tc.name {
+					entry = candidate
+					break
+				}
+			}
+			require.Equal(t, tc.name, entry.Name)
+			for _, text := range []struct{ source, value string }{
+				{"wizard_manifest", capabilityDescription(t, "golang", tc.name)},
+				{"guide_description", entry.Description},
+				{"guide_recommendation", entry.WhenToUse},
+			} {
+				t.Run(text.source, func(t *testing.T) {
+					for _, expected := range tc.expected {
+						require.Contains(t, text.value, expected)
+					}
+					require.NotRegexp(t, tc.unsupported, text.value)
+				})
+			}
+		})
+	}
+}

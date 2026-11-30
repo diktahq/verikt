@@ -1,5 +1,5 @@
 name: nats
-description: "NATS messaging with JetStream for pub/sub and request-reply"
+description: "Core NATS messaging for pub/sub and request-reply"
 requires: []
 suggests:
   - health
