@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -187,5 +188,108 @@ func TestWizardNameCheck_RefusesWhatVeriktNewWouldRefuse(t *testing.T) {
 	}
 	if err := wizardNameCheck(&newCommandOptions{OutputDir: tmp, Force: true})("existing"); err != nil {
 		t.Errorf("wizard refused an existing directory under --force: %v", err)
+	}
+}
+
+// With --output-dir, a positional services/api still names the directory
+// services/api, now under the output directory. The services/ part was dropped,
+// so the project landed in <output-dir>/api.
+func TestNew_OutputDirKeepsTheDirectoryPartOfAPathArgument(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	ws := filepath.Join(tmp, "ws")
+
+	if _, err := executeCommand(t, "new", "services/api", "--output-dir", ws, "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new services/api --output-dir: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ws, "services", "api", "verikt.yaml")); err != nil {
+		t.Errorf("project not at <output-dir>/services/api: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ws, "api")); !os.IsNotExist(err) {
+		t.Errorf("project landed at <output-dir>/api (stat err: %v)", err)
+	}
+}
+
+// An absolute path argument names its directory outright.
+func TestNew_AbsolutePathArgumentIsUsedAsIs(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, t.TempDir())
+	target := filepath.Join(tmp, "services", "api")
+
+	if _, err := executeCommand(t, "new", target, "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new %s: %v", target, err)
+	}
+	if _, err := os.Stat(filepath.Join(target, "verikt.yaml")); err != nil {
+		t.Errorf("project not at the absolute path given: %v", err)
+	}
+}
+
+// --output-dir names where the project goes. A path argument that leaves it,
+// absolute or through "..", contradicts it; refuse instead of picking one.
+func TestNew_OutputDirRefusesAPathArgumentThatLeavesIt(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	ws := filepath.Join(tmp, "ws")
+
+	for _, arg := range []string{filepath.Join(tmp, "elsewhere", "api"), "../api", "a/../../api", "..", "../"} {
+		// --name set, so ".." is not caught as an invalid name first.
+		_, err := executeCommand(t, "new", arg, "--name", "api", "--output-dir", ws, "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true")
+		if err == nil || !strings.Contains(err.Error(), "--output-dir") {
+			t.Errorf("new %s --output-dir ws: want a refusal naming --output-dir, got %v", arg, err)
+		}
+	}
+	entries, err := os.ReadDir(tmp)
+	if err != nil {
+		t.Fatalf("read temp dir: %v", err)
+	}
+	if len(entries) != 0 {
+		t.Errorf("a refused run wrote files: %v", entries)
+	}
+}
+
+// Without --output-dir a relative path that climbs is the user's to give.
+func TestNew_ParentPathArgumentWithoutOutputDirStillWorks(t *testing.T) {
+	tmp := t.TempDir()
+	work := filepath.Join(tmp, "work")
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	chdir(t, work)
+
+	if _, err := executeCommand(t, "new", "../api", "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new ../api: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(tmp, "api", "verikt.yaml")); err != nil {
+		t.Errorf("project not at ../api: %v", err)
+	}
+}
+
+// A blank --output-dir means the current directory, as it does without a path
+// argument; joining under it made a directory named "  ".
+func TestNew_BlankOutputDirMeansCurrentDirectory(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+
+	if _, err := executeCommand(t, "new", "services/api", "--output-dir", "  ", "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new services/api --output-dir '  ': %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(tmp, "services", "api", "verikt.yaml")); err != nil {
+		t.Errorf("project not at services/api: %v", err)
+	}
+}
+
+// The refusal names both values quoted, and does not claim the path is outside
+// when it is an absolute path inside --output-dir.
+func TestNew_OutputDirRefusalWording(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	ws := filepath.Join(tmp, "ws")
+
+	_, err := executeCommand(t, "new", filepath.Join(ws, "api"), "--output-dir", ws, "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true")
+	if err == nil {
+		t.Fatal("expected a refusal")
+	}
+	if strings.Contains(err.Error(), "outside") || !strings.Contains(err.Error(), fmt.Sprintf("%q", ws)) {
+		t.Errorf("unclear refusal: %v", err)
 	}
 }

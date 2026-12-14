@@ -373,6 +373,33 @@ mod tests {
         })
     }
 
+    /// A leading "./" in a rule's include and exclude means project-relative,
+    /// as it does to the Go side that validated the rule. Before the engine
+    /// dropped it, "./**/*.go" matched no file and the rule came back stale.
+    #[test]
+    fn leading_dot_slash_in_scope_include_and_exclude() {
+        let project = fixture(
+            "verikt-grep-dot-slash",
+            &[
+                ("internal/a.go", "package a // TODO\n"),
+                ("excluded/b.go", "package b // TODO\n"),
+            ],
+        );
+        let mut rule = grep_rule("no-todo", "TODO", &["./**/*.go"]);
+        if let Some(scope) = rule.scope.as_mut() {
+            scope.exclude = vec!["./excluded/**".to_string()];
+        }
+
+        let responses = check(&project, rule);
+
+        assert_eq!(status_of(&responses, "no-todo"), Status::Valid as i32);
+        let found = findings(&responses);
+        assert_eq!(found.len(), 1, "want only internal/a.go: {found:?}");
+        assert!(found[0].starts_with("internal/a.go:"), "{found:?}");
+
+        let _ = fs::remove_dir_all(&project);
+    }
+
     /// A rule that ran over its scope and found nothing has passed. Stale means
     /// the scope matched no files — a rule that could not run at all.
     ///

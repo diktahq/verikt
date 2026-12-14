@@ -51,6 +51,11 @@ pub(crate) fn build_globset(patterns: &[String]) -> Option<GlobSet> {
 /// package on the Go side and nothing here — layer violations in that component
 /// went unreported.
 fn glob_variants(pattern: &str) -> Vec<String> {
+    // A leading "./" means relative to the project root, which every path the
+    // engine matches already is. pathglob drops it; without the same here, a
+    // proxy rule scoped "./**/*.go" matched nothing in the engine while Go
+    // called it valid.
+    let pattern = pattern.strip_prefix("./").unwrap_or(pattern);
     // A trailing slash names a directory and covers the tree below it.
     let pattern = match pattern.strip_suffix('/') {
         Some(dir) => format!("{dir}/**"),

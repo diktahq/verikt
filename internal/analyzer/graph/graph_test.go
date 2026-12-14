@@ -253,3 +253,12 @@ func TestLayerViolations_IgnoresPackagesNoComponentClaims(t *testing.T) {
 func TestLayerViolations_NoComponentsDeclared(t *testing.T) {
 	assert.Empty(t, LayerViolations(layerGraph("example.com/app/adapter/httphandler", "example.com/app/domain/order"), nil))
 }
+
+// A leading "./" means project-relative, as everywhere else verikt reads a
+// pattern. Prefixing "**/" kept it inside the pattern ("**/./internal/..."),
+// so a component written "./internal/domain/**" claimed nothing and every
+// package in it was reported as an orphan.
+func TestMatchesAnyRule_LeadingDotSlash(t *testing.T) {
+	assert.True(t, matchesAnyRule("example.com/app/internal/domain", []string{"./internal/domain/**"}))
+	assert.False(t, matchesAnyRule("example.com/app/internal/adapter", []string{"./internal/domain/**"}))
+}
