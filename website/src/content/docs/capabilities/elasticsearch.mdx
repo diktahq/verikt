@@ -1,26 +1,44 @@
 ---
 title: "elasticsearch capability"
-description: "Add Elasticsearch to your Go service with client setup, index lifecycle management, search query builders, and bulk operations."
+description: "Add Elasticsearch to your Go service: a go-elasticsearch v8 client with methods to index, search and delete documents one at a time."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`elasticsearch` wires an Elasticsearch client into your Go service with index management and search query builders.
+`elasticsearch` gives your Go service a go-elasticsearch v8 client behind a small `Client` type. It is a starting point, not a search layer: three calls, with the rest of the go-elasticsearch API left to you.
 
 ## What You Get
 
-- Client setup
-- Index lifecycle management
-- Search query builders
-- Bulk operations
+- `NewClient`, which builds the go-elasticsearch client from a list of addresses. It also takes a `*slog.Logger` and stores it; the three calls below don't log.
+- `Index`, which stores one document under an ID, marshalling your value to JSON.
+- `Search`, which takes a query as a `map[string]any`, wraps it in a `query` body and returns the `_source` of each hit.
+- `Delete`, which removes one document by ID.
+
+Each call returns an error when Elasticsearch answers with an error status. That includes `Delete` on a document that doesn't exist, which is a 404.
+
+## What It Doesn't Do
+
+The template never creates an index, defines a mapping or sets up an index lifecycle policy. By default Elasticsearch creates a missing index on the first write and infers the mapping from that document, so create the index yourself first if you need a specific mapping.
+
+It doesn't build queries for you: `Search` takes the query DSL as a map. It returns only hit sources, with no scores, hit IDs, totals or aggregations, and it sets no `size`, `from` or sort, so you get Elasticsearch's default page of results. There is no bulk request; every document is its own `Index` call.
+
+`NewClient` sets only the addresses. Anything else the go-elasticsearch client takes, such as an API key, a CA certificate or retry settings, you add to its `elasticsearch.Config`.
 
 ## When to Use
 
-Use `elasticsearch` for full-text search, log analytics, or document indexing where SQL LIKE queries fall short. Commonly used alongside a primary database — write to Postgres, sync to Elasticsearch for search.
+Use `elasticsearch` for full-text search or document indexing where SQL LIKE queries fall short. Commonly used alongside a primary database — write to Postgres, sync to Elasticsearch for search. verikt doesn't scaffold that sync.
+
+It is a poor fit for log analytics as scaffolded: the client indexes one document per call and `Search` returns no aggregations, so you would extend it first.
+
+## Configuration
+
+With [`bootstrap`](/capabilities/bootstrap/), the service creates the client at startup from `ELASTICSEARCH_ADDRESSES`, a comma-separated URL list that defaults to `http://localhost:9200`. Addresses can carry credentials, so they are read from the environment only: an `addresses:` key in `config.yaml` is refused. A value that lists no address, or an address that is not an `http://` or `https://` URL with a host, stops startup with an error that names the variable but not its value. The client would otherwise fall back to localhost without saying so.
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/)
+**Suggests:** [`observability`](/capabilities/observability/)
+
+The docker capability's compose file has no Elasticsearch service. Run Elasticsearch locally with your own container.
 
 ## Add to Your Service
 
@@ -33,7 +51,6 @@ verikt add elasticsearch
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="docker" href="/capabilities/docker/">Local Elasticsearch instance via Docker Compose.</Card>
-  <Card title="observability" href="/capabilities/observability/">Trace search queries with OpenTelemetry.</Card>
-  <Card title="outbox" href="/capabilities/outbox/">Reliable sync from your primary database to Elasticsearch.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The Elasticsearch client is not instrumented, so its calls aren't measured until you add that.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">Its relay hands entries to a `Publisher` you write. One that indexes into Elasticsearch is how you would sync from your primary database.</Card>
 </CardGrid>

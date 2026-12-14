@@ -17,6 +17,12 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 Use `scheduler` for periodic tasks — cleanup jobs, report generation, polling external APIs, or triggering the `outbox` relay worker. Simpler than deploying a separate cron container when the job is tightly coupled to your service's dependencies.
 
+## Running It
+
+With [`bootstrap`](/capabilities/bootstrap/), the scheduler is created at startup and registered with the lifecycle app, which runs it until shutdown. Add your tasks with `sched.Add` in `internal/bootstrap/bootstrap.go`, before the app starts, and don't call `Start` yourself: that would run every task twice. On shutdown, the service waits for running tasks to return before closing connections, up to the shutdown timeout.
+
+Without `bootstrap`, call `Run(ctx)`. It starts every task and returns once `ctx` is cancelled and the tasks have stopped.
+
 ## Add to Your Service
 
 ```bash

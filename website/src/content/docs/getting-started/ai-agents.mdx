@@ -81,7 +81,7 @@ These two file locations have not yet been checked against Codex's and Antigravi
 
    <TabItem label="Claude Code">
 
-   Claude Code loads `.claude/rules/verikt-index.md` automatically on every session, plus a `verikt-<category>.md` file for each capability category you use. `verikt guide` also adds two hooks to `.claude/settings.json`, merged with any hooks you already have: one runs `verikt check --diff HEAD` after each edit and reports violations back to the agent, the other regenerates the guide at session start when `verikt.yaml` has changed.
+   Claude Code loads `.claude/rules/verikt-index.md` automatically on every session, plus a `verikt-<category>.md` file for each capability category you use. `verikt guide` also adds two hooks to `.claude/settings.json`, merged with any hooks you already have: one runs `verikt check --diff HEAD` after each edit and reports violations back to the agent, the other regenerates the guide at session start when `verikt.yaml` has changed. Run `verikt guide --target claude --no-hooks` instead to skip them.
 
    Open Claude Code in your project directory:
 

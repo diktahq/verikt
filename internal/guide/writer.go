@@ -98,12 +98,12 @@ func referenceTitle(spec referenceSpec) string {
 }
 
 func writeArchitectureReference(b *strings.Builder, opts GenerateOptions) {
-	writeArchitecture(b, opts.Architecture)
+	writeArchitecture(b, opts.Architecture, opts.Components)
 	writeLanguageVersion(b, opts.LanguageVersion, opts.Features)
 	writeLayerRules(b, opts.Architecture, opts.Components)
 	writeDependencyDirection(b, opts.Architecture, opts.Components)
-	writeAddingCode(b, opts.Architecture)
-	writeAntiPatterns(b, opts.Architecture)
+	writeAddingCode(b, opts.Architecture, opts.Components)
+	writeAntiPatterns(b, opts.Architecture, opts.Components)
 }
 
 func writeCapabilitiesReference(b *strings.Builder, opts GenerateOptions) {
@@ -169,7 +169,7 @@ func buildWriterRules(opts GenerateOptions) string {
 
 	if !opts.CatalogOnly {
 		b.WriteString("## Architecture: " + opts.Architecture + "\n\n")
-		writeArchitectureSummary(&b, opts.Architecture)
+		writeArchitectureSummary(&b, opts.Architecture, opts.Components)
 		writeLanguageVersionCompact(&b, opts.LanguageVersion, opts.Features)
 		writeLayerRulesCompact(&b, opts)
 		writeActiveCapabilitiesCompact(&b, opts.Capabilities)

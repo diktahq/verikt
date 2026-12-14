@@ -55,7 +55,7 @@ Explicit rules, not general principles. The agent knows the exact constraint, no
 
 Claude Code reads `.claude/rules/` itself. A rule file without `paths:` frontmatter loads at launch, so the index and its layer rules are in context from the first message. A file with `paths:` loads when Claude works on a matching file, so the HTTP rules cost nothing in a session that never touches a handler. Claude Code ignores Cursor's `globs:` key, which is why verikt writes `paths:`.
 
-Commit `.claude/rules/`, `.claude/hooks/`, `.claude/settings.json` and `.verikt/references/` to the repository. Every engineer on the team, every CI session, every new agent thread gets the same architecture context automatically.
+Commit `.claude/rules/`, `.claude/hooks/`, `.claude/settings.json` and `.verikt/references/` to the repository. Every engineer on the team, every CI session, every new agent thread gets the same architecture context automatically. If you don't want the hooks, `verikt guide --target claude --no-hooks` writes the rules and references without them; see [`verikt guide`](/reference/guide/#claude-code-hooks).
 
 <Aside type="tip">
 Re-run `verikt guide --target claude` after adding a capability with `verikt add`. The rules file reflects the current state of `verikt.yaml` — stale context is worse than no context.

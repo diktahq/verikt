@@ -27,8 +27,8 @@ type addPathCase struct {
 var addPathCases = []addPathCase{
 	{arch: "hexagonal", handler: "adapter/httphandler", redis: "adapter/redisrepo", service: "service", domain: "domain"},
 	{arch: "clean", handler: "internal/interface/handler", redis: "internal/infrastructure/redis", service: "internal/usecase", domain: "internal/entity"},
-	{arch: "layered", handler: "internal/handler", redis: "internal/repository", service: "internal/service", domain: "internal/model"},
-	{arch: "flat", handler: "handler", redis: "repository", service: "", domain: "model"},
+	{arch: "layered", handler: "internal/handler", redis: "internal/repository/redis", service: "internal/service", domain: "internal/model"},
+	{arch: "flat", handler: "handler", redis: "repository/redis", service: "", domain: "model"},
 }
 
 // hexagonalDirs are the capability templates' own top-level directories.

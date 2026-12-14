@@ -60,3 +60,12 @@ func (s *Scheduler) Start(ctx context.Context) {
 func (s *Scheduler) Wait() {
 	s.wg.Wait()
 }
+
+// Run starts every task and returns once ctx is cancelled and they have all
+// stopped, so the scheduler can be registered with the lifecycle app.
+func (s *Scheduler) Run(ctx context.Context) error {
+	s.Start(ctx)
+	<-ctx.Done()
+	s.Wait()
+	return nil
+}

@@ -1,0 +1,42 @@
+package {{index .ArchPaths "NATSHandlerPkg"}}
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/nats-io/nats.go"
+)
+
+// drainPollInterval is how often Drain checks whether the connection has closed.
+const drainPollInterval = 10 * time.Millisecond
+
+// Drain stops conn taking new messages, lets in-flight ones finish, and waits
+// until the connection has closed or ctx ends.
+//
+// conn.Drain on its own only starts that work and returns at once, so a
+// shutdown hook calling it let the process exit while subscriptions were still
+// handling messages. If ctx ends first, the connection is closed outright and
+// whatever is still pending is dropped.
+func Drain(ctx context.Context, conn *nats.Conn) error {
+	if err := conn.Drain(); err != nil {
+		return fmt.Errorf("drain nats connection: %w", err)
+	}
+	ticker := time.NewTicker(drainPollInterval)
+	defer ticker.Stop()
+	for !conn.IsClosed() {
+		select {
+		case <-ctx.Done():
+			conn.Close()
+			return fmt.Errorf("drain nats connection: %w", ctx.Err())
+		case <-ticker.C:
+		}
+	}
+	// nats.go reports a drain or final flush that timed out only to the async
+	// error callback, then closes the connection regardless.
+	if err := conn.LastError(); errors.Is(err, nats.ErrDrainTimeout) || errors.Is(err, nats.ErrTimeout) {
+		return fmt.Errorf("drain nats connection: %w", err)
+	}
+	return nil
+}

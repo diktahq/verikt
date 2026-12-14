@@ -15,12 +15,12 @@ variables:
     description: "Go version for go.mod"
 path_mappings:
   adapter/httphandler: handler
-  adapter/pgxrepo: repository
+  adapter/pgxrepo: repository/postgres
   adapter/grpchandler: handler
-  adapter/mysqlrepo: repository
-  adapter/redisrepo: repository
+  adapter/mysqlrepo: repository/mysql
+  adapter/redisrepo: repository/redis
   adapter/esrepo: repository/elasticsearch
-  adapter/kafkahandler: handler
+  adapter/kafkahandler: handler/kafka
   adapter/natshandler: handler/nats
   adapter/bffgateway: handler/bff
   adapter/mailpit: repository/mailpit

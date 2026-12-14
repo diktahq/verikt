@@ -434,3 +434,73 @@ func TestValidateVeriktYAML_RejectsAllowedEntrypointsOutsideTheProject(t *testin
 		}
 	}
 }
+
+func writeVeriktYAML(t *testing.T, body string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "verikt.yaml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestGuideConfigHooks(t *testing.T) {
+	for name, tc := range map[string]struct {
+		yaml string
+		want bool
+	}{
+		"installed when the key is absent":      {"language: go\narchitecture: flat\n", true},
+		"installed when guide has no hooks key": {"language: go\narchitecture: flat\nguide:\n  mode: audit\n", true},
+		"installed when hooks is true":          {"language: go\narchitecture: flat\nguide:\n  hooks: true\n", true},
+		"not installed when hooks is false":     {"language: go\narchitecture: flat\nguide:\n  hooks: false\n", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg, err := LoadVeriktYAML(writeVeriktYAML(t, tc.yaml))
+			if err != nil {
+				t.Fatalf("LoadVeriktYAML() error = %v", err)
+			}
+			if got := cfg.Guide.InstallHooks(); got != tc.want {
+				t.Fatalf("InstallHooks() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// verikt add, init and analyze rewrite verikt.yaml through SaveVeriktYAML, so a
+// choice that does not survive the round trip is lost the first time one runs.
+func TestGuideConfigHooksSurvivesSave(t *testing.T) {
+	path := writeVeriktYAML(t, "language: go\narchitecture: flat\nguide:\n  hooks: false\n")
+	cfg, err := LoadVeriktYAML(path)
+	if err != nil {
+		t.Fatalf("LoadVeriktYAML() error = %v", err)
+	}
+
+	if err := SaveVeriktYAML(path, cfg); err != nil {
+		t.Fatalf("SaveVeriktYAML() error = %v", err)
+	}
+
+	reloaded, err := LoadVeriktYAML(path)
+	if err != nil {
+		t.Fatalf("LoadVeriktYAML() after save error = %v", err)
+	}
+	if reloaded.Guide.InstallHooks() {
+		t.Fatal("guide.hooks: false was lost when verikt.yaml was saved")
+	}
+}
+
+func TestGuideConfigHooksIsNotWrittenWhenUnset(t *testing.T) {
+	path := writeVeriktYAML(t, "language: go\narchitecture: flat\n")
+	cfg, err := LoadVeriktYAML(path)
+	if err != nil {
+		t.Fatalf("LoadVeriktYAML() error = %v", err)
+	}
+
+	if err := SaveVeriktYAML(path, cfg); err != nil {
+		t.Fatalf("SaveVeriktYAML() error = %v", err)
+	}
+
+	data, _ := os.ReadFile(path)
+	if strings.Contains(string(data), "hooks") {
+		t.Fatalf("saving a config without guide.hooks added the key:\n%s", data)
+	}
+}

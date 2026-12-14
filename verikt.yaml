@@ -81,3 +81,8 @@ rules:
     max_lines: 50
     max_params: 5
     max_return_values: 3
+
+# verikt-generated hooks run whichever verikt is first on PATH; this repo regenerates its
+# guide by hand with the verikt built from the branch.
+guide:
+  hooks: false
