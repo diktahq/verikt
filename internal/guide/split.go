@@ -152,7 +152,7 @@ func buildCategoryContent(category string, installed []string, opts GenerateOpti
 	b.WriteString("\n")
 
 	// Adding code section relevant to this category.
-	writeCategoryAddingCode(&b, category, opts.Architecture)
+	writeCategoryAddingCode(&b, category, opts.Architecture, opts.Components)
 
 	// Category-relevant suggestions.
 	writeCategorySuggestions(&b, category, installed, opts.Capabilities)
@@ -164,8 +164,14 @@ func buildCategoryContent(category string, installed []string, opts GenerateOpti
 }
 
 // writeCategoryAddingCode writes adding-code guidance relevant to the category.
-func writeCategoryAddingCode(b *strings.Builder, category, arch string) {
+func writeCategoryAddingCode(b *strings.Builder, category, arch string, components []config.Component) {
 	b.WriteString("## Adding Code\n\n")
+
+	// These categories name the scaffolded layers' directories. A project that
+	// declares other layers gets placement advice that does not name them.
+	if !describesStockLayers(arch, components) && writeNeutralCategoryAddingCode(b, category) {
+		return
+	}
 
 	switch category {
 	case "http":
@@ -192,6 +198,30 @@ func writeCategoryAddingCode(b *strings.Builder, category, arch string) {
 		b.WriteString("- Static assets in static/ next to the HTTP handler, embedded with embed.FS\n")
 		b.WriteString("- NEVER put business logic in templates\n\n")
 	}
+}
+
+// writeNeutralCategoryAddingCode writes the placement advice for a category
+// whose stock text names scaffolded directories, and reports whether the
+// category had any. The security, resilience and quality text names none.
+func writeNeutralCategoryAddingCode(b *strings.Builder, category string) bool {
+	switch category {
+	case "http":
+		b.WriteString("Add HTTP handlers in the directory of the layer that owns them (see the layer rules in the index).\n")
+		b.WriteString("Handlers parse the request, call the layer below, and format the response.\n\n")
+	case "data":
+		b.WriteString("Add data access code in the directory of the layer that owns persistence (see the layer rules in the index).\n")
+		b.WriteString("Import only from the layers that layer may depend on.\n\n")
+	case "patterns":
+		b.WriteString("- Put event and pattern code in the layer your layer rules assign it\n")
+		b.WriteString("- NEVER put event publishing logic in HTTP handlers\n\n")
+	case "frontend":
+		b.WriteString("- Put templates beside the HTTP handlers that render them\n")
+		b.WriteString("- Static assets in static/ next to the HTTP handler, embedded with embed.FS\n")
+		b.WriteString("- NEVER put business logic in templates\n\n")
+	default:
+		return false
+	}
+	return true
 }
 
 func writeHTTPAddingCode(b *strings.Builder, arch string) {

@@ -405,6 +405,12 @@ var stockLayers = map[string][]string{
 // defaults apply) or declares every scaffolded layer. A project that declares
 // other components, as verikt's own does (contracts, analysis, cli), would
 // otherwise be told about layers it does not have.
+//
+// The match is on component names, not directories: a project that declares
+// handler, service, repository and model under other paths still gets prose
+// naming internal/handler/. That is an approximation on purpose. Names are what
+// a project renames when its layout differs, and checking the globs as well
+// would make the check as brittle as the prose it guards.
 func describesStockLayers(arch string, components []config.Component) bool {
 	stock, ok := stockLayers[arch]
 	if !ok || len(components) == 0 {
@@ -602,7 +608,10 @@ func writeAddingCode(b *strings.Builder, arch string, components []config.Compon
 		return
 	}
 
-	if !describesStockLayers(arch, components) {
+	// Only these three architectures have placement text below; an unknown
+	// name would otherwise fall through to the hexagonal text.
+	scaffolded := arch == "clean" || arch == "layered" || arch == "hexagonal"
+	if !scaffolded || !describesStockLayers(arch, components) {
 		b.WriteString("Put new code in the directory of the layer it belongs to (see the layer rules above)\n")
 		b.WriteString("and import only from the layers that layer may depend on.\n\n")
 		return

@@ -1,6 +1,7 @@
 package guide
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/diktahq/verikt/internal/config"
@@ -113,4 +114,95 @@ func TestStockLayerProse_ReplacementPointsAtTheDeclaredLayers(t *testing.T) {
 
 	assert.Contains(t, index, "Layered architecture with the layers declared in `verikt.yaml`")
 	assert.Contains(t, index, "**contracts**: depends on nothing (innermost)")
+}
+
+// The layers verikt scaffolds are what the prose was written for, so a project
+// scaffolded by verikt must keep it. This reads the real defaults, so renaming a
+// scaffolded layer without updating stockLayers fails here.
+func TestStockLayerProse_StillGivenForTheLayersVeriktScaffolds(t *testing.T) {
+	for arch, phrases := range stockOnly {
+		cfg := config.DefaultVeriktConfig("go", arch)
+		opts := OptionsFromConfig(t.TempDir(), cfg, "claude")
+
+		content := buildContent(opts)
+
+		for _, phrase := range phrases {
+			assert.Contains(t, content, phrase, "a scaffolded %s project lost %q", arch, phrase)
+		}
+	}
+}
+
+func TestStockLayerProse_StillGivenWhenTheStockLayersComeWithExtras(t *testing.T) {
+	extras := append([]config.Component{
+		{Name: "platform", In: []string{"internal/platform/**"}, Optional: true},
+		{Name: "app", In: []string{"cmd/**"}, MayDependOn: []string{"handler", "service"}},
+	}, stockComponents["layered"]...)
+
+	content := buildContent(GenerateOptions{Architecture: "layered", Components: extras})
+
+	assert.Contains(t, content, "handler → service → repository → model")
+}
+
+func TestStockLayerProse_OmittedWhenOneStockLayerIsMissing(t *testing.T) {
+	withoutModel := stockComponents["layered"][:3]
+
+	for surface, content := range everySurface(GenerateOptions{Architecture: "layered", Components: withoutModel}) {
+		assert.NotContains(t, content, "handler → service → repository → model", surface)
+		assert.NotContains(t, content, "Add to `internal/model/`", surface)
+	}
+}
+
+// An architecture name verikt does not scaffold used to fall through to the
+// hexagonal placement text.
+func TestStockLayerProse_UnknownArchitectureGetsNoHexagonalPlacementText(t *testing.T) {
+	for _, arch := range []string{"modular", "Hexagonal"} {
+		for _, components := range [][]config.Component{nil, customComponents} {
+			var b strings.Builder
+
+			writeAddingCode(&b, arch, components)
+
+			assert.NotContains(t, b.String(), "Create the entity in `domain/`", "%s with %d components", arch, len(components))
+			assert.NotContains(t, b.String(), "adapter/<type>/", "%s with %d components", arch, len(components))
+		}
+	}
+}
+
+// The rule files Claude Code loads when an agent edits a matching file carried
+// the same stock directories, beside an index that said the layers were the
+// project's own.
+func TestStockLayerProse_CategoryFilesOmitScaffoldedDirectoriesForOtherLayers(t *testing.T) {
+	stockDirs := map[string][]string{
+		"http":     {"internal/handler/", "adapter/httphandler/", "internal/interface/handler/"},
+		"data":     {"internal/repository/", "internal/model/", "adapter/<type>repo/", "internal/infrastructure/"},
+		"patterns": {"domain layer", "port interfaces"},
+		"frontend": {"adapter/httphandler/views/"},
+	}
+	for arch := range stockOnly {
+		opts := GenerateOptions{Architecture: arch, Components: customComponents}
+		for category, dirs := range stockDirs {
+			content := addingCodeSection(buildCategoryContent(category, []string{"http-api"}, opts))
+			for _, dir := range dirs {
+				assert.NotContains(t, content, dir, "%s category file (%s)", category, arch)
+			}
+		}
+	}
+}
+
+func TestStockLayerProse_CategoryFilesStillNameTheScaffoldedDirectories(t *testing.T) {
+	opts := OptionsFromConfig(t.TempDir(), config.DefaultVeriktConfig("go", "layered"), "claude")
+
+	assert.Contains(t, addingCodeSection(buildCategoryContent("http", []string{"http-api"}, opts)), "internal/handler/")
+	assert.Contains(t, addingCodeSection(buildCategoryContent("data", []string{"postgres"}, opts)), "internal/repository/")
+}
+
+// addingCodeSection returns a category file's "Adding Code" section. The
+// file's `paths:` frontmatter and its Installed table list scaffold locations
+// for every architecture; they are not placement advice and are not under test.
+func addingCodeSection(content string) string {
+	_, after, found := strings.Cut(content, "## Adding Code\n")
+	if !found {
+		return ""
+	}
+	section, _, _ := strings.Cut(after, "\n## ")
+	return section
 }
