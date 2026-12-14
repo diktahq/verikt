@@ -8,7 +8,13 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
 - `bootstrap` with `nats` or `elasticsearch` now compiles. The platform config reads `NATS_URL` and `ELASTICSEARCH_ADDRESSES` from the environment only, refuses empty values, and the NATS connection is drained on shutdown (#33).
-- `bootstrap` with `scheduler`, `worker`, `bulkhead`, `kafka-consumer`, or more than one of `mysql`, `postgres` and `redis` now compiles. The scheduler and worker pool are registered with the lifecycle app and run until shutdown. In the flat and layered architectures the datastores move to `repository/{mysql,postgres,redis}` and the Kafka consumer to `handler/kafka`, where they had shared one package and overwritten each other's files.
+- `bootstrap` with `scheduler`, `worker`, `bulkhead`, `kafka-consumer`, or more than one of `mysql`, `postgres` and `redis` now compiles. The scheduler and worker pool are registered with the lifecycle app and run until shutdown.
+- A worker job that returns `ctx.Err()` on shutdown no longer makes the service exit with status 1.
+
+### Changed
+
+- **Flat and layered layout.** The datastores move from `repository/` to `repository/mysql`, `repository/postgres` and `repository/redis`, and the Kafka consumer from `handler/` to `handler/kafka`. They had shared one package and overwritten each other's `connection.go` and `handler.go`. A project scaffolded before this change keeps its layout, but `verikt add` now writes to the new paths, so `verikt add bootstrap` on such a project imports packages that don't exist. To migrate, move each `connection.go` into `repository/<backend>/` and change its package clause to `package <backend>` (`mysql`, `postgres` or `redis`), move the Kafka consumer's `consumer.go` and `handler.go` into `handler/kafka/` with `package kafka`, then update the imports. Layered projects use the same paths under `internal/`.
+- **Shutdown order.** `lifecycle.App` now waits for its components to stop before running the shutdown hooks, within the shutdown timeout, so a connection is no longer closed under a job that is still running. In `bootstrap`, otel shuts down last, and a new `main_drain` partial runs before the connections close. NATS uses it, so in-flight handlers can still reach the datastores.
 
 ## [0.3.0] — 2026-11-27
 

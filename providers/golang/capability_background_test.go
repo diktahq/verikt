@@ -95,4 +95,22 @@ func TestRunStartsJobsAndReturnsWhenCancelled(t *testing.T) {
 		t.Fatalf("job started=%v stopped=%v; Run must start it and wait for it", started.Load(), stopped.Load())
 	}
 }
+
+// A job that stops because of shutdown and says so is not a failure. Treating
+// it as one made every clean SIGTERM exit with status 1.
+func TestRunTreatsAJobStoppedByShutdownAsClean(t *testing.T) {
+	p := NewPool(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	p.Add(Job{Name: "poller", Execute: func(ctx context.Context) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- p.Run(ctx) }()
+	time.Sleep(20 * time.Millisecond)
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("Run = %v", err)
+	}
+}
 `

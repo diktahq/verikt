@@ -59,12 +59,38 @@ func TestEmptyElasticsearchAddressesAreRefused(t *testing.T) {
 	}
 }
 
+func TestBlankNATSURLIsRefused(t *testing.T) {
+	t.Setenv("NATS_URL", "   ")
+	if _, err := Load(""); err == nil || !strings.Contains(err.Error(), "NATS_URL") {
+		t.Fatalf("Load accepted a blank NATS_URL (err = %v)", err)
+	}
+}
+
+// A malformed URL is refused by name. Its value may carry a password, so the
+// error must not repeat it.
+func TestMalformedURLsAreRefusedWithoutEchoingThem(t *testing.T) {
+	for key, value := range map[string]string{
+		"NATS_URL":                "nats://user:pass@bad host:4222",
+		"ELASTICSEARCH_ADDRESSES": "https://user:pass@bad host:9200",
+	} {
+		unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
+		t.Setenv(key, value)
+		_, err := Load("")
+		if err == nil || !strings.Contains(err.Error(), key) {
+			t.Fatalf("Load accepted %s=%q (err = %v)", key, value, err)
+		}
+		if strings.Contains(err.Error(), "pass") {
+			t.Fatalf("the error for %s repeats its credentials: %v", key, err)
+		}
+	}
+}
+
 // Both URLs can carry credentials, so the committed file must not set them.
 func TestConfigFileCannotSetMessagingURLs(t *testing.T) {
 	unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
 	for name, body := range map[string]string{
-		"nats":          "nats:\n  url: nats://admin:s3cret@prod:4222\n",
-		"elasticsearch": "elasticsearch:\n  addresses:\n    - https://elastic:s3cret@es:9200\n",
+		"nats":          "nats:\n  url: nats://user:pass@prod:4222\n",
+		"elasticsearch": "elasticsearch:\n  addresses:\n    - https://user:pass@es:9200\n",
 	} {
 		path := filepath.Join(t.TempDir(), "config.yaml")
 		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
@@ -151,6 +177,23 @@ func TestDrainReturnsOnceTheConnectionHasClosed(t *testing.T) {
 	}
 	if !conn.IsClosed() {
 		t.Fatal("Drain returned before the connection closed")
+	}
+}
+
+// nats.go reports its own drain failures only to an async error callback and
+// closes the connection anyway. Drain must not call that a clean shutdown.
+func TestDrainReportsAFlushThatTimedOut(t *testing.T) {
+	var answer atomic.Bool
+	answer.Store(true)
+	conn, err := nats.Connect(fakeServer(t, &answer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer.Store(false)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := Drain(ctx, conn); err == nil {
+		t.Fatal("Drain returned nil although the final flush timed out")
 	}
 }
 

@@ -56,13 +56,22 @@ func Run(version string) error {
 {{- end}}
 {{- end}}{{end}}
 
-	// Shutdown hooks — reverse dependency order.
+	// Shutdown hooks run in reverse registration order, after the components
+	// above have stopped. otel is registered first so it shuts down last and
+	// exports the spans from everything before it. main_drain hooks are
+	// registered last so they run first: they wait for in-flight message
+	// handlers, which still need the connections main_shutdown closes.
+	app.OnShutdown("otel", lifecycle.ShutdownFunc(otelShutdown))
 {{- if .Partials}}{{if index .Partials "main_shutdown"}}
 {{- range index .Partials "main_shutdown"}}
 	{{.}}
 {{- end}}
 {{- end}}{{end}}
-	app.OnShutdown("otel", lifecycle.ShutdownFunc(otelShutdown))
+{{- if .Partials}}{{if index .Partials "main_drain"}}
+{{- range index .Partials "main_drain"}}
+	{{.}}
+{{- end}}
+{{- end}}{{end}}
 
 	logger.Info("starting {{.ServiceName}}",
 		"version", version,
