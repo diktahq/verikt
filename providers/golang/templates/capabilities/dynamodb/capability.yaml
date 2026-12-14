@@ -1,8 +1,7 @@
 name: dynamodb
-description: "AWS DynamoDB document database client"
+description: "AWS DynamoDB client built from a region, and a repository to put, get and query items in one table"
 requires: []
 suggests:
   - platform
-  - docker
   - observability
 conflicts: []

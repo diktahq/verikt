@@ -104,6 +104,22 @@ Optional rules for function complexity and project structure:
 | `required_dirs` | string[] | [] | Directories that must exist |
 | `forbidden_dirs` | string[] | [] | Directories that must not exist |
 
+### `guide`
+
+Optional settings for `verikt guide`:
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `hooks` | bool | `true` | Set to `false` to stop `verikt guide` installing the Claude Code hook scripts and rewriting `.claude/settings.json` |
+| `mode` | string | `passive` | How the guide instructs agents: `passive`, `audit` or `prompted`. See [guide modes](/getting-started/ai-agents/#guide-modes) |
+
+The hooks run whichever `verikt` is first on `PATH`, which may be older than the one that wrote the guide. `hooks: false` is read by `verikt guide` and `verikt add`, and `add` keeps it when it rewrites the file. `verikt new` and `init` create `verikt.yaml` from defaults, so they install the hooks. `analyze --init` also writes `verikt.yaml` from defaults, replacing an existing one, but installs no hooks. Hooks already installed stay where they are; see [Claude Code hooks](/reference/guide/#claude-code-hooks).
+
+```yaml
+guide:
+  hooks: false
+```
+
 ### `check`
 
 Optional settings for `verikt check`:

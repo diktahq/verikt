@@ -132,6 +132,16 @@ type GuideConfig struct {
 	Mode             string   `yaml:"mode,omitempty" json:"mode,omitempty"`
 	SuggestedPrompts bool     `yaml:"suggested-prompts,omitempty" json:"suggested_prompts,omitempty"`
 	Targets          []string `yaml:"targets,omitempty" json:"targets,omitempty"`
+	// Hooks set to false stops `verikt guide` from installing the Claude Code
+	// hook scripts and rewriting .claude/settings.json. A pointer, so that
+	// an absent key (install) differs from false and survives a save.
+	Hooks *bool `yaml:"hooks,omitempty" json:"hooks,omitempty"`
+}
+
+// InstallHooks reports whether `verikt guide` installs the Claude Code hooks:
+// always, unless verikt.yaml sets guide.hooks to false.
+func (g GuideConfig) InstallHooks() bool {
+	return g.Hooks == nil || *g.Hooks
 }
 
 // GuideMode returns the resolved guide mode, defaulting to "passive".

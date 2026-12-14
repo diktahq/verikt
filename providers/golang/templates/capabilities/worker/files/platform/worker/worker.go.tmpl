@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -30,6 +31,12 @@ func (p *Pool) Add(job Job) {
 	p.jobs = append(p.jobs, job)
 }
 
+// Run starts every job and returns once ctx is cancelled and they have all
+// stopped, so the pool can be registered with the lifecycle app.
+func (p *Pool) Run(ctx context.Context) error {
+	return p.Start(ctx)
+}
+
 // Start launches all registered jobs as goroutines.
 // Returns when ctx is cancelled and all workers have stopped.
 func (p *Pool) Start(ctx context.Context) error {
@@ -40,7 +47,12 @@ func (p *Pool) Start(ctx context.Context) error {
 		go func(j Job) {
 			defer p.wg.Done()
 			p.logger.Info("worker started", "job", j.Name)
-			if err := j.Execute(ctx); err != nil {
+			err := j.Execute(ctx)
+			switch {
+			case err == nil:
+			case ctx.Err() != nil && errors.Is(err, ctx.Err()):
+				// Stopped because ctx was cancelled or ran out, which is what it asked for.
+			default:
 				p.logger.Error("worker failed", "job", j.Name, "error", err)
 				errCh <- fmt.Errorf("job %q: %w", j.Name, err)
 			}

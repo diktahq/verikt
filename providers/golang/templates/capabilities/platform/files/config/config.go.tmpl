@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	{{- if or .HasNATS .HasElasticsearch}}
+	"net/url"
+	{{- end}}
 	"os"
 	"strconv"
 	"strings"
@@ -33,6 +36,12 @@ type Config struct {
 	{{- end}}
 	{{- if .HasRedis}}
 	Redis  RedisConfig  `yaml:"redis"`
+	{{- end}}
+	{{- if .HasNATS}}
+	NATS   NATSConfig   `yaml:"nats"`
+	{{- end}}
+	{{- if .HasElasticsearch}}
+	Elasticsearch ElasticsearchConfig `yaml:"elasticsearch"`
 	{{- end}}
 	{{- if .HasMailpit}}
 	Mailpit MailpitConfig `yaml:"mailpit"`
@@ -121,6 +130,25 @@ type RedisConfig struct {
 	DB       int    `yaml:"db"`
 }
 {{- end}}
+{{- if .HasNATS}}
+
+// NATSConfig holds the NATS server connection configuration.
+type NATSConfig struct {
+	// Carries credentials when the server needs them (nats://user:pass@host),
+	// so it has no yaml key — see MySQLConfig.DSN. Set NATS_URL instead.
+	URL string `yaml:"-"`
+}
+{{- end}}
+{{- if .HasElasticsearch}}
+
+// ElasticsearchConfig holds the Elasticsearch cluster addresses.
+type ElasticsearchConfig struct {
+	// Carry credentials when the cluster needs them (https://user:pass@host),
+	// so they have no yaml key — see MySQLConfig.DSN. Set
+	// ELASTICSEARCH_ADDRESSES instead.
+	Addresses []string `yaml:"-"`
+}
+{{- end}}
 {{- if .HasMailpit}}
 
 // MailpitConfig holds Mailpit SMTP configuration for local email testing.
@@ -185,6 +213,16 @@ func Default() Config {
 		{{- if .HasRedis}}
 		Redis: RedisConfig{
 			Addr: "localhost:6379",
+		},
+		{{- end}}
+		{{- if .HasNATS}}
+		NATS: NATSConfig{
+			URL: "nats://localhost:4222",
+		},
+		{{- end}}
+		{{- if .HasElasticsearch}}
+		Elasticsearch: ElasticsearchConfig{
+			Addresses: []string{"http://localhost:9200"},
 		},
 		{{- end}}
 		{{- if .HasMailpit}}
@@ -302,6 +340,15 @@ func applyEnv(cfg *Config) error {
 	setString(&cfg.Redis.Password, "REDIS_PASSWORD")
 	collect(&errs, setInt(&cfg.Redis.DB, "REDIS_DB"))
 	{{- end}}
+	{{- if .HasNATS}}
+	// Credential: has no yaml key, so this is the only way to supply it.
+	// nats.Connect takes a comma-separated server list, so this may be one.
+	collect(&errs, setNATSServers(&cfg.NATS.URL, "NATS_URL"))
+	{{- end}}
+	{{- if .HasElasticsearch}}
+	// Credential: has no yaml key, so this is the only way to supply it.
+	collect(&errs, setURLs(&cfg.Elasticsearch.Addresses, "ELASTICSEARCH_ADDRESSES", isHTTPServer, "an http:// or https:// URL with a host"))
+	{{- end}}
 	{{- if .HasMailpit}}
 	setString(&cfg.Mailpit.Host, "MAILPIT_HOST")
 	collect(&errs, setInt(&cfg.Mailpit.Port, "MAILPIT_PORT"))
@@ -373,6 +420,63 @@ func setBool(target *bool, key string) error {
 	*target = parsed
 	return nil
 }
+
+{{- if or .HasNATS .HasElasticsearch}}
+
+// setURLs assigns a comma-separated URL list from the environment when it is
+// set. A list with no URL, or an entry valid rejects, is an error that names the
+// variable but not the value, which may carry a password. Clients given no URL
+// fall back to localhost, and clients given a URL without a host accept it and
+// fail at the first request; both would pass startup without a word.
+func setURLs(target *[]string, key string, valid func(string) bool, want string) error {
+	if _, ok := os.LookupEnv(key); !ok {
+		return nil
+	}
+	var urls []string
+	setStrings(&urls, key)
+	if len(urls) == 0 {
+		return fmt.Errorf("%s is set but lists no URL", key)
+	}
+	for i, u := range urls {
+		if !valid(u) {
+			return fmt.Errorf("%s: entry %d is not %s", key, i+1, want)
+		}
+	}
+	*target = urls
+	return nil
+}
+{{- if .HasNATS}}
+
+// setNATSServers is setURLs for nats.Connect, which takes the list as one
+// string. The value is kept as written once every server checks out.
+func setNATSServers(target *string, key string) error {
+	var urls []string
+	if err := setURLs(&urls, key, isNATSServer, "a NATS server URL with a host"); err != nil || urls == nil {
+		return err
+	}
+	*target = strings.TrimSpace(os.Getenv(key))
+	return nil
+}
+
+// isNATSServer mirrors nats.Connect, which adds nats:// to a server written
+// without a scheme and then needs a host.
+func isNATSServer(s string) bool {
+	if !strings.Contains(s, "://") {
+		s = "nats://" + s
+	}
+	u, err := url.Parse(s)
+	return err == nil && u.Hostname() != ""
+}
+{{- end}}
+{{- if .HasElasticsearch}}
+
+// isHTTPServer accepts what the Elasticsearch client can send a request to.
+func isHTTPServer(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
+}
+{{- end}}
+{{- end}}
 
 // setStrings assigns a comma-separated environment variable to target.
 func setStrings(target *[]string, key string) {

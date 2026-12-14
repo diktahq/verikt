@@ -24,6 +24,7 @@ type GenerateOptions struct {
 	GuideMode         string                   // "passive" | "audit" | "prompted" (default: "passive")
 	SeverityOverrides config.SeverityOverrides // path-scoped severity overrides from verikt.yaml
 	Notices           io.Writer                // optional: receives non-fatal notices (e.g. legacy .cursorrules migration)
+	NoHooks           bool                     // when true, the Claude target writes no hook scripts, no .guide-hash and leaves .claude/settings.json alone
 }
 
 // Generate produces guide files for the specified target(s).
@@ -46,6 +47,7 @@ func Generate(opts GenerateOptions) error {
 	writer := buildWriterRules(opts)
 	for _, t := range targets {
 		if ct, ok := t.(*claudeTarget); ok && !opts.CatalogOnly {
+			ct.skipHooks = opts.NoHooks
 			if err := ct.WriteSplit(opts.ProjectDir, buildSplitContent(opts)); err != nil {
 				return fmt.Errorf("write split guide: %w", err)
 			}
@@ -74,6 +76,7 @@ func OptionsFromConfig(projectDir string, cfg *config.VeriktConfig, target strin
 		Decisions:         cfg.Decisions,
 		GuideMode:         cfg.Guide.GuideMode(),
 		SeverityOverrides: cfg.SeverityOverrides,
+		NoHooks:           !cfg.Guide.InstallHooks(),
 	}
 }
 
@@ -103,11 +106,11 @@ func buildContent(opts GenerateOptions) string {
 	writeGovernanceCheckpoint(&b)
 
 	if !opts.CatalogOnly {
-		writeArchitecture(&b, opts.Architecture)
+		writeArchitecture(&b, opts.Architecture, opts.Components)
 		writeLanguageVersion(&b, opts.LanguageVersion, opts.Features)
 		writeLayerRules(&b, opts.Architecture, opts.Components)
 		writeDependencyDirection(&b, opts.Architecture, opts.Components)
-		writeAddingCode(&b, opts.Architecture)
+		writeAddingCode(&b, opts.Architecture, opts.Components)
 		writeCapabilities(&b, opts.Capabilities)
 		if patterns := ExtractPatterns(opts.TemplateFS, opts.Capabilities); patterns != "" {
 			b.WriteString(patterns)
@@ -133,7 +136,7 @@ func buildContent(opts GenerateOptions) string {
 	}
 
 	if !opts.CatalogOnly {
-		writeAntiPatterns(&b, opts.Architecture)
+		writeAntiPatterns(&b, opts.Architecture, opts.Components)
 	}
 
 	writeRuleSummaries(&b, opts.ProjectDir)
@@ -389,8 +392,52 @@ func writeSuggestedPrompts(b *strings.Builder) {
 	b.WriteString("```\n\n")
 }
 
-func writeArchitecture(b *strings.Builder, arch string) {
+// stockLayers are the components verikt scaffolds for each architecture. The
+// prose below describes those layers, so it is only true of a project that has
+// them.
+var stockLayers = map[string][]string{
+	"layered": {"handler", "service", "repository", "model"},
+	"clean":   {"entity", "usecase", "interface", "infrastructure"},
+	// Hexagonal's prose names only the domain and service layers; ports and
+	// adapters are concepts it describes, not component names it relies on.
+	"hexagonal": {"domain", "service"},
+}
+
+// describesStockLayers reports whether the prose written for arch's scaffolded
+// layers applies to this project: it declares no components (the architecture's
+// defaults apply) or declares every scaffolded layer. A project that declares
+// other components, as verikt's own does (contracts, analysis, cli), would
+// otherwise be told about layers it does not have.
+//
+// The match is on component names, not directories: a project that declares
+// handler, service, repository and model under other paths still gets prose
+// naming internal/handler/. That is an approximation on purpose. Names are what
+// a project renames when its layout differs, and checking the globs as well
+// would make the check as brittle as the prose it guards.
+func describesStockLayers(arch string, components []config.Component) bool {
+	stock, ok := stockLayers[arch]
+	if !ok || len(components) == 0 {
+		return true
+	}
+	declared := make(map[string]bool, len(components))
+	for _, c := range components {
+		declared[c.Name] = true
+	}
+	for _, name := range stock {
+		if !declared[name] {
+			return false
+		}
+	}
+	return true
+}
+
+func writeArchitecture(b *strings.Builder, arch string, components []config.Component) {
 	b.WriteString("## Architecture: " + arch + "\n\n")
+	if !describesStockLayers(arch, components) {
+		fmt.Fprintf(b, "This project uses %s architecture with the layers declared in verikt.yaml.\n", arch)
+		b.WriteString("The layer rules below say what each layer may depend on.\n\n")
+		return
+	}
 	switch arch {
 	case "hexagonal":
 		b.WriteString("This project uses hexagonal (ports & adapters) architecture.\n")
@@ -556,11 +603,20 @@ func forbiddenDeps(c config.Component, all []config.Component) []string {
 	return forbidden
 }
 
-func writeAddingCode(b *strings.Builder, arch string) {
+func writeAddingCode(b *strings.Builder, arch string, components []config.Component) {
 	b.WriteString("## Adding Code\n\n")
 
 	if arch == "flat" {
 		b.WriteString("Add new files to the root package. No special placement rules.\n\n")
+		return
+	}
+
+	// Only these three architectures have placement text below; an unknown
+	// name would otherwise fall through to the hexagonal text.
+	scaffolded := arch == "clean" || arch == "layered" || arch == "hexagonal"
+	if !scaffolded || !describesStockLayers(arch, components) {
+		b.WriteString("Put new code in the directory of the layer it belongs to (see the layer rules above)\n")
+		b.WriteString("and import only from the layers that layer may depend on.\n\n")
 		return
 	}
 
@@ -767,7 +823,7 @@ func writeRuleSummaries(b *strings.Builder, projectDir string) {
 	b.WriteString("\nRun `verikt check` to validate. Run `verikt check --staged` as pre-commit hook.\n\n")
 }
 
-func writeAntiPatterns(b *strings.Builder, arch string) {
+func writeAntiPatterns(b *strings.Builder, arch string, components []config.Component) {
 	b.WriteString("## Anti-patterns to Avoid\n\n")
 
 	// Common anti-patterns: each rule has a positive alternative.
@@ -781,6 +837,12 @@ func writeAntiPatterns(b *strings.Builder, arch string) {
 	b.WriteString("- NEVER use package-level mutable `var` (data races) — inject state through struct constructors\n")
 	b.WriteString("- NEVER write to a map you only declared — `var m map[K]V` allocates nothing and the write panics: use `m := make(map[K]V)`\n")
 	b.WriteString("- NEVER assert a type without the comma-ok form — `v.(T)` panics on a mismatch: use `v, ok := x.(T)` or a type switch\n")
+
+	// The rules below name the scaffolded layers' directories.
+	if !describesStockLayers(arch, components) {
+		b.WriteString("\n")
+		return
+	}
 
 	if arch == "hexagonal" {
 		b.WriteString("- NEVER import infrastructure from `domain/` — define interfaces in `port/`, implement in `adapter/`\n")

@@ -89,7 +89,7 @@ echo '── fast gates passed (run `mise run release-check` before a release) �
 """
 
 # The full suite, run before tagging a release. It rebuilds the engine, runs the
-# race detector, compiles 28 freshly scaffolded projects (downloads Go modules,
+# race detector, compiles 44 freshly scaffolded projects (downloads Go modules,
 # so it needs network) and measures verikt against its own debt baseline. Too
 # slow for every push; nothing else runs it, so a release must not skip it.
 [tasks.release-check]
