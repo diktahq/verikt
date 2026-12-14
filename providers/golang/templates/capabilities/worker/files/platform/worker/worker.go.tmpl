@@ -30,6 +30,12 @@ func (p *Pool) Add(job Job) {
 	p.jobs = append(p.jobs, job)
 }
 
+// Run starts every job and returns once ctx is cancelled and they have all
+// stopped, so the pool can be registered with the lifecycle app.
+func (p *Pool) Run(ctx context.Context) error {
+	return p.Start(ctx)
+}
+
 // Start launches all registered jobs as goroutines.
 // Returns when ctx is cancelled and all workers have stopped.
 func (p *Pool) Start(ctx context.Context) error {
