@@ -45,20 +45,7 @@ This command runs an interactive wizard by default, or can be used non-interacti
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				// Clean first: "existing/" from shell completion names the
-				// directory existing, not a project inside it.
-				arg := filepath.Clean(args[0])
-				// If arg contains a path separator, treat it as output dir + name.
-				if strings.Contains(arg, "/") {
-					if strings.TrimSpace(opts.OutputDir) == "" || opts.OutputDir == "." {
-						opts.OutputDir = filepath.Dir(arg)
-					}
-					if strings.TrimSpace(opts.Name) == "" {
-						opts.Name = filepath.Base(arg)
-					}
-				} else if strings.TrimSpace(opts.Name) == "" {
-					opts.Name = arg
-				}
+				applyNameArgument(opts, args[0])
 			}
 			if opts.NoWizard && strings.TrimSpace(opts.Name) == "" {
 				return fmt.Errorf("name is required: verikt new <name> or --name <name>")
@@ -450,6 +437,30 @@ func listCapabilities(tFS fs.FS) ([]capEntry, error) {
 		})
 	}
 	return caps, nil
+}
+
+// applyNameArgument sets opts.Name, and for a path argument opts.OutputDir, from
+// verikt new's positional argument.
+func applyNameArgument(opts *newCommandOptions, arg string) {
+	// Clean first: "existing/" from shell completion names the
+	// directory existing, not a project inside it.
+	arg = filepath.Clean(arg)
+	// A path argument is directory + name. The directory goes under
+	// --output-dir when one is given; it was dropped, so
+	// `services/api --output-dir ws` landed in ws/api. filepath.Dir,
+	// not a "/" test, because Clean uses the OS separator.
+	if dir := filepath.Dir(arg); dir != "." {
+		if filepath.IsAbs(dir) {
+			opts.OutputDir = dir
+		} else {
+			opts.OutputDir = filepath.Join(opts.OutputDir, dir)
+		}
+		if strings.TrimSpace(opts.Name) == "" {
+			opts.Name = filepath.Base(arg)
+		}
+	} else if strings.TrimSpace(opts.Name) == "" {
+		opts.Name = arg
+	}
 }
 
 // wizardNameCheck validates the wizard's first answer with the checks

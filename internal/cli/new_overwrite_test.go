@@ -189,3 +189,36 @@ func TestWizardNameCheck_RefusesWhatVeriktNewWouldRefuse(t *testing.T) {
 		t.Errorf("wizard refused an existing directory under --force: %v", err)
 	}
 }
+
+// With --output-dir, a positional services/api still names the directory
+// services/api, now under the output directory. The services/ part was dropped,
+// so the project landed in <output-dir>/api.
+func TestNew_OutputDirKeepsTheDirectoryPartOfAPathArgument(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	ws := filepath.Join(tmp, "ws")
+
+	if _, err := executeCommand(t, "new", "services/api", "--output-dir", ws, "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new services/api --output-dir: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ws, "services", "api", "verikt.yaml")); err != nil {
+		t.Errorf("project not at <output-dir>/services/api: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ws, "api")); !os.IsNotExist(err) {
+		t.Errorf("project landed at <output-dir>/api (stat err: %v)", err)
+	}
+}
+
+// An absolute path argument names its directory outright.
+func TestNew_AbsolutePathArgumentIsUsedAsIs(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, t.TempDir())
+	target := filepath.Join(tmp, "services", "api")
+
+	if _, err := executeCommand(t, "new", target, "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new %s: %v", target, err)
+	}
+	if _, err := os.Stat(filepath.Join(target, "verikt.yaml")); err != nil {
+		t.Errorf("project not at the absolute path given: %v", err)
+	}
+}

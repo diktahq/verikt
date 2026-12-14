@@ -67,3 +67,12 @@ cmd/**/main.go	internal/cmd/api/main.go	no-match
 # Single-character wildcard.
 v?/**	v1/handler.go	match
 v?/**	v10/handler.go	no-match
+
+# A leading "./" is how people write a path relative to the project root.
+# Both sides drop it. The Rust side did not, so a proxy rule scoped "./**/*.go"
+# matched nothing in the engine while Go called the rule valid.
+./**/*.go	main.go	match
+./**/*.go	internal/app/x.go	match
+./internal/**	internal/app/x.go	match
+./internal	internal/app/x.go	match
+./internal/**	cmd/main.go	no-match

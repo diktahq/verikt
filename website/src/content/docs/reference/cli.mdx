@@ -73,7 +73,7 @@ verikt new [name] [flags]
 | `--language` | Project language | `go` |
 | `--force` | Scaffold into an existing directory that is not empty, overwriting files with the same names. Without it, `verikt new` refuses a non-empty target; a directory holding only `.git` counts as empty. | `false` |
 
-The name must be a single directory name: `.`, `..` and names containing `/` or `\` are rejected. A positional argument such as `services/api` is still read as output directory `services` plus name `api`.
+The name must be a single directory name: `.`, `..` and names containing `/` or `\` are rejected. A positional argument such as `services/api` is still read as output directory `services` plus name `api`; with `--output-dir ws` it lands in `ws/services/api`.
 
 ### Version Detection and Features
 
