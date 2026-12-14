@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -169,6 +170,10 @@ func loadDecideConfig() (string, *config.VeriktConfig, error) {
 	cfg, err := config.LoadVeriktYAML(cfgPath)
 	if err != nil {
 		return "", nil, fmt.Errorf("load verikt.yaml: %w", err)
+	}
+	// Refuse before the prompts: the save at the end would refuse it anyway.
+	if errs := config.ValidateVeriktYAML(cfg); len(errs) > 0 {
+		return "", nil, fmt.Errorf("%s: %w", cfgPath, errors.Join(errs...))
 	}
 
 	return cfgPath, cfg, nil

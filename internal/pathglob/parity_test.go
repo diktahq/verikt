@@ -56,7 +56,8 @@ func LoadParityCases(t *testing.T, path string) []ParityCase {
 		}
 
 		cases = append(cases, ParityCase{
-			Pattern: strings.TrimSpace(fields[0]),
+			// Untrimmed: whitespace around a pattern is a case under test.
+			Pattern: fields[0],
 			Path:    strings.TrimSpace(fields[1]),
 			Match:   want,
 			Invalid: invalid,
@@ -79,15 +80,18 @@ func LoadParityCases(t *testing.T, path string) []ParityCase {
 func TestGoMatcherAgreesWithSharedParityFixture(t *testing.T) {
 	cases := LoadParityCases(t, filepath.Join("testdata", "parity-cases.txt"))
 
+	checked := 0
 	for _, c := range cases {
 		if c.Invalid {
 			continue
 		}
+		checked++
 		got := pathglob.Match(c.Pattern, c.Path)
 		require.Equal(t, c.Match, got,
 			"line %d: Match(%q, %q) = %v, fixture says %v",
 			c.Line, c.Pattern, c.Path, got, c.Match)
 	}
+	require.NotZero(t, checked, "no match rows checked; this test guards nothing")
 }
 
 // The fixture must stay reachable from the Rust side, which reads it by relative

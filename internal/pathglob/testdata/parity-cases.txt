@@ -98,3 +98,16 @@ a\	-	invalid
 ../shared/**	-	invalid
 internal/../x	-	invalid
 [abc/**	-	invalid
+# filepath.Match stops at the first "*" against an empty name, so these passed a
+# Match-based check; globset refuses to compile them and drops the pattern.
+a*[abc	-	invalid
+*a*[bad	-	invalid
+[z-a]/**	-	invalid
+# Shapes that can never match a clean project-relative path.
+ internal/**	-	invalid
+internal/** 	-	invalid
+././internal/**	-	invalid
+internal/./x	-	invalid
+.	-	invalid
+internal//x	-	invalid
+C:/repo/**	-	invalid

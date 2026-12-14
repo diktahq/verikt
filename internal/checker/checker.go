@@ -752,12 +752,12 @@ func checkStructure(rules config.StructureConfig, projectPath string) []Violatio
 	return violations
 }
 
-// structureDirPath resolves a required_dirs or forbidden_dirs entry. These are
-// directory paths, not patterns, and take "\" as a separator the way
-// allowed_entrypoints does; "utils\" looked for a directory literally named
-// that, so a forbidden directory was never found.
+// structureDirPath resolves a rules.structure.required_dirs or forbidden_dirs
+// entry. These are directory paths, not patterns: like allowed_entrypoints,
+// they take "\" as a separator and are trimmed, so "utils\" no longer looks
+// for a directory with a backslash in its name.
 func structureDirPath(projectPath, dir string) string {
-	return filepath.Join(projectPath, filepath.FromSlash(strings.TrimSuffix(strings.ReplaceAll(dir, "\\", "/"), "/")))
+	return filepath.Join(projectPath, filepath.FromSlash(config.NormalizeEntrypoint(dir)))
 }
 
 func structureRuleCount(rules config.StructureConfig) int {

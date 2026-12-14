@@ -475,3 +475,28 @@ func TestSaveVeriktYAML_RejectsAnInvalidPattern(t *testing.T) {
 		t.Fatal("saved a config with an absolute pattern")
 	}
 }
+
+func TestValidatePathPatterns_NilConfig(t *testing.T) {
+	if errs := ValidatePathPatterns(nil); len(errs) != 0 {
+		t.Errorf("nil config: %v", errs)
+	}
+}
+
+// required_dirs and forbidden_dirs name directories in the project: an empty
+// entry resolved to the project root, which always exists, and ".." stat'd
+// outside it.
+func TestValidateStructureDirs(t *testing.T) {
+	errs := ValidateStructureDirs(StructureConfig{
+		RequiredDirs:  []string{"", "internal/utils", `internal\domain`},
+		ForbiddenDirs: []string{"/abs", `..\outside`, " utils "},
+	})
+	joined := errors.Join(errs...).Error()
+	for _, want := range []string{"rules.structure.required_dirs[0]", "rules.structure.forbidden_dirs[0]", "rules.structure.forbidden_dirs[1]"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("no error for %s: %v", want, errs)
+		}
+	}
+	if len(errs) != 3 {
+		t.Errorf("got %d errors, want 3: %v", len(errs), errs)
+	}
+}

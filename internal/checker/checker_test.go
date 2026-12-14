@@ -405,10 +405,12 @@ func writeGoFile(t *testing.T, dir, rel, content string) {
 // directory literally named "utils\", so the forbidden one was never found.
 func TestCheckStructure_BackslashSeparatedDirs(t *testing.T) {
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "internal", "utils"), 0o755)
+	if err := os.MkdirAll(filepath.Join(dir, "internal", "utils"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 
 	violations := checkStructure(config.StructureConfig{
-		RequiredDirs:  []string{`internal\utils`},
+		RequiredDirs:  []string{`internal\utils`, " internal/utils "},
 		ForbiddenDirs: []string{`internal\utils\`},
 	}, dir)
 

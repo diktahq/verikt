@@ -109,7 +109,8 @@ mod tests {
             let fields: Vec<&str> = line.split('\t').collect();
             assert_eq!(fields.len(), 3, "line {} is malformed: {line:?}", i + 1);
 
-            let pattern = fields[0].trim();
+            // Untrimmed: whitespace around a pattern is a case under test.
+            let pattern = fields[0];
             let path = fields[1].trim();
             let want = match fields[2].trim() {
                 "match" => true,

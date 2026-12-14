@@ -267,6 +267,7 @@ func ValidateVeriktYAML(cfg *VeriktConfig) []error {
 	errs = append(errs, ValidateSilentCISwallow(cfg.Check.SilentCISwallow)...)
 	errs = append(errs, validateSeverityOverrides(cfg.SeverityOverrides)...)
 	errs = append(errs, ValidatePathPatterns(cfg)...)
+	errs = append(errs, ValidateStructureDirs(cfg.Rules.Structure)...)
 	return errs
 }
 
@@ -596,6 +597,9 @@ func defaultTypeScriptConfig(cfg *VeriktConfig, architecture string) *VeriktConf
 // pattern, or one that does not parse matched nothing, so an exclude excluded
 // nothing and a component claimed nothing, without a word.
 func ValidatePathPatterns(cfg *VeriktConfig) []error {
+	if cfg == nil {
+		return nil
+	}
 	var errs []error
 	check := func(field, pattern string) {
 		if err := pathglob.Validate(pattern); err != nil {
@@ -622,5 +626,29 @@ func ValidatePathPatterns(cfg *VeriktConfig) []error {
 			}
 		}
 	}
+	return errs
+}
+
+// ValidateStructureDirs refuses a rules.structure.required_dirs or
+// forbidden_dirs entry that cannot name a directory inside the project. An
+// empty entry resolved to the project root, which always exists, so a
+// forbidden one always fired; an absolute or ".." entry looked outside it.
+func ValidateStructureDirs(s StructureConfig) []error {
+	var errs []error
+	check := func(field string, dirs []string) {
+		for i, raw := range dirs {
+			d := NormalizeEntrypoint(raw)
+			switch {
+			case d == "" || d == ".":
+				errs = append(errs, fmt.Errorf("rules.structure.%s[%d] is empty", field, i))
+			case path.IsAbs(d) || filepath.IsAbs(raw):
+				errs = append(errs, fmt.Errorf("rules.structure.%s[%d] %q must be a project-relative path", field, i, raw))
+			case d == ".." || strings.HasPrefix(d, "../"):
+				errs = append(errs, fmt.Errorf("rules.structure.%s[%d] %q must not leave the project", field, i, raw))
+			}
+		}
+	}
+	check("required_dirs", s.RequiredDirs)
+	check("forbidden_dirs", s.ForbiddenDirs)
 	return errs
 }

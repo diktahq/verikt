@@ -270,6 +270,7 @@ func validateCheckConfig(cfg *config.VeriktConfig, veriktPath string) error {
 	errs = append(errs, config.ValidateAllowedEntrypoints(cfg.Check)...)
 	// A pattern that can never match excludes, waives or claims nothing.
 	errs = append(errs, config.ValidatePathPatterns(cfg)...)
+	errs = append(errs, config.ValidateStructureDirs(cfg.Rules.Structure)...)
 	if len(errs) > 0 {
 		return fmt.Errorf("%s: %w", veriktPath, errors.Join(errs...))
 	}

@@ -178,10 +178,14 @@ func ValidateRule(r Rule, filename, projectRoot string) RuleStatus {
 // validateScopePatterns refuses a scope or exclude pattern pathglob.Validate
 // refuses. Both are globs, not regular expressions.
 func validateScopePatterns(r Rule) error {
-	for field, patterns := range map[string][]string{"scope": r.Scope, "exclude": r.Exclude} {
-		for i, p := range patterns {
+	// A slice, not a map: with both fields bad, scope is reported every run.
+	for _, group := range []struct {
+		field    string
+		patterns []string
+	}{{"scope", r.Scope}, {"exclude", r.Exclude}} {
+		for i, p := range group.patterns {
 			if err := pathglob.Validate(p); err != nil {
-				return fmt.Errorf("%s[%d] %q: %w", field, i, p, err)
+				return fmt.Errorf("%s[%d] %q: %w", group.field, i, p, err)
 			}
 		}
 	}

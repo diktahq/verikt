@@ -99,3 +99,16 @@ func TestValidate_BackslashErrorShowsTheSlashForm(t *testing.T) {
 		t.Fatalf("want the slash form in the error, got %v", err)
 	}
 }
+
+// The "/" form is offered only when it is itself valid; "\\abs\\**" rewritten
+// is "/abs/**", which is refused next.
+func TestValidate_BackslashHintOnlyWhenTheSlashFormIsValid(t *testing.T) {
+	err := Validate(`\abs\**`)
+	if err == nil || strings.Contains(err.Error(), "/abs/**") {
+		t.Fatalf("want no rewrite hint, got %v", err)
+	}
+	err = Validate(`app/\[slug\]/**`)
+	if err == nil || !strings.Contains(err.Error(), "[[]") {
+		t.Fatalf("want the bracket-class hint for an escaped metacharacter, got %v", err)
+	}
+}
