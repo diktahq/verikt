@@ -12,7 +12,7 @@ No capabilities configured.
 | Capability | Category | When to Consider |
 |-----------|----------|------------------|
 | dynamodb | data | Serverless workloads, key-value at scale, AWS-native apps |
-| elasticsearch | data | Full-text search, log analytics, document indexing |
+| elasticsearch | data | Full-text search, document indexing |
 | migrations | data | Versioned database schema changes, reproducible deployments |
 | mongodb | data | Document-oriented data, flexible schemas, rapid prototyping |
 | mysql | data | Relational data with SQL queries, transactional workloads |

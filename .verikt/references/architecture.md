@@ -4,9 +4,8 @@
 
 ## Architecture: layered
 
-This project uses layered architecture.
-Code is organized into four layers: handler, service, repository, and model.
-Dependencies flow strictly downward: handler → service → repository → model.
+This project uses layered architecture with the layers declared in verikt.yaml.
+The layer rules below say what each layer may depend on.
 
 ## Layer Rules
 
@@ -115,22 +114,8 @@ Dependencies point **inward** toward the domain.
 
 ## Adding Code
 
-### New model (shared entity)
-1. Add to `internal/model/`
-2. Model MUST NOT import from handler, service, or repository
-
-### New repository
-1. Add to `internal/repository/`
-2. Repository may only import from `internal/model/`
-
-### New service
-1. Add to `internal/service/`
-2. Service may import from `internal/repository/` and `internal/model/`
-
-### New HTTP endpoint
-1. Add handler function in `internal/handler/`
-2. Register route in `internal/handler/router.go`
-3. Handler calls service; NEVER calls repository directly
+Put new code in the directory of the layer it belongs to (see the layer rules above)
+and import only from the layers that layer may depend on.
 
 ## Anti-patterns to Avoid
 
@@ -144,8 +129,4 @@ Dependencies point **inward** toward the domain.
 - NEVER use package-level mutable `var` (data races) — inject state through struct constructors
 - NEVER write to a map you only declared — `var m map[K]V` allocates nothing and the write panics: use `m := make(map[K]V)`
 - NEVER assert a type without the comma-ok form — `v.(T)` panics on a mismatch: use `v, ok := x.(T)` or a type switch
-- NEVER put business logic in `handler/` — parse request, call service, format response
-- NEVER import `handler/` or `service/` from `repository/` — dependencies point downward only
-- NEVER let handler call repository directly — mediate through the service layer
-- NEVER put data access in `service/` — inject a repository interface, implement in `repository/`
 

@@ -30,7 +30,7 @@ After receiving tool results (test output, lint output, build errors), re-check 
 
 ## Architecture: layered
 
-Layered architecture. Dependencies flow strictly downward: handler → service → repository → model.
+Layered architecture with the layers declared in `verikt.yaml`. The layer rules below say what each may depend on.
 
 ## Layer Rules
 
