@@ -968,6 +968,47 @@ func TestInit_ExistingVeriktYAML(t *testing.T) {
 	}
 }
 
+// init --force replaces verikt.yaml, so the file it replaces must not stop it
+// detecting the codebase. When analyze refused the broken file, init dropped
+// the detection without a word and wrote the default architecture instead.
+func TestInit_ForceDetectsArchitectureDespiteABrokenConfig(t *testing.T) {
+	writtenArchitecture := func(t *testing.T, existing string) string {
+		t.Helper()
+		dir := t.TempDir()
+		for name, body := range map[string]string{
+			"go.mod":  "module example.com/flat\n\ngo 1.24\n",
+			"main.go": "package main\n\nfunc main() {}\n",
+		} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		args := []string{"init", "--path", dir, "--no-wizard"}
+		if existing != "" {
+			if err := os.WriteFile(filepath.Join(dir, "verikt.yaml"), []byte(existing), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			args = append(args, "--force")
+		}
+		if _, err := executeCommand(t, args...); err != nil {
+			t.Fatalf("init: %v", err)
+		}
+		cfg, err := config.LoadVeriktYAML(filepath.Join(dir, "verikt.yaml"))
+		if err != nil {
+			t.Fatalf("init wrote a verikt.yaml that does not load: %v", err)
+		}
+		return cfg.Architecture
+	}
+
+	detected := writtenArchitecture(t, "")
+	if detected == "hexagonal" {
+		t.Fatalf("precondition: the fixture must detect something other than the hexagonal default")
+	}
+	if got := writtenArchitecture(t, "language: go\narchitecture: flat\nroot: apps/api\n"); got != detected {
+		t.Fatalf("init --force over a broken verikt.yaml wrote architecture %q, want the detected %q", got, detected)
+	}
+}
+
 // --- Diff command tests ---
 
 func TestDiffCleanProject(t *testing.T) {

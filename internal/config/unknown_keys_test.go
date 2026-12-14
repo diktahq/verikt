@@ -20,7 +20,7 @@ import (
 // that project's Go module lives under apps/api, so verikt analysed the
 // repository root instead, walked zero Go files, reported zero anti-patterns on
 // a real service, and exited 0. A pass indistinguishable from never having
-// looked is the failure INV-004 exists to prevent: a value that reads as
+// looked is the failure INV-007 exists to prevent: a value that reads as
 // configuration and behaves as nothing is a defect, not a convenience.
 func TestLoadVeriktYAML_RejectsUnknownTopLevelKey(t *testing.T) {
 	path := writeVeriktYAML(t, `language: go
@@ -193,8 +193,8 @@ func TestUnknownFieldPhrasingIsStillYAMLsPhrasing(t *testing.T) {
 // TestKnownConfigKeys_DerivedFromTheSchema guards the suggestion source. The
 // candidate list is reflected off the config structs rather than hand-written,
 // because a hand-written list drifts from the schema silently — which is exactly
-// how the severity_overrides documentation came to name function-rule keys that
-// matched nothing.
+// how the verikt.yaml reference came to document function-rule keys that matched
+// nothing.
 func TestKnownConfigKeys_DerivedFromTheSchema(t *testing.T) {
 	keys := knownConfigKeys()
 
@@ -251,4 +251,102 @@ func TestReferencePageFullExampleLoads(t *testing.T) {
 
 	_, err = LoadVeriktYAML(writeVeriktYAML(t, block))
 	require.NoError(t, err, "the documented example must load")
+}
+
+// A suggestion names a key valid where the unknown one sits. Drawn from every
+// level, `id:` at the top of verikt.yaml was answered with "in" (a component
+// key) and `path:` with "paths" (a severity-override key): both renames still
+// fail, which is the wrong suggestion INV-007 says is worse than none.
+func TestStrictDecode_SuggestsOnlyKeysOfTheSectionTheKeyIsIn(t *testing.T) {
+	for name, tc := range map[string]struct {
+		doc     string
+		target  any
+		suggest string
+	}{
+		"top-level id":      {"language: go\nid: svc\n", &VeriktConfig{}, ""},
+		"top-level go":      {"language: go\ngo: \"1.24\"\n", &VeriktConfig{}, ""},
+		"top-level path":    {"language: go\npath: apps/api\n", &VeriktConfig{}, ""},
+		"top-level target":  {"language: go\ntarget: claude\n", &VeriktConfig{}, ""},
+		"component path":    {"components:\n  - name: a\n    path: [x]\n", &VeriktConfig{}, ""},
+		"limit outside fns": {"rules:\n  max_line: 3\n", &VeriktConfig{}, ""},
+		"limit inside fns":  {"rules:\n  functions:\n    max_line: 3\n", &VeriktConfig{}, "max_lines"},
+		"guide target":      {"guide:\n  target: [claude]\n", &VeriktConfig{}, "targets"},
+		"capability":        {"capability: [http-api]\n", &VeriktConfig{}, "capabilities"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := StrictDecode([]byte(tc.doc), tc.target)
+			require.Error(t, err)
+			if tc.suggest == "" {
+				assert.NotContains(t, err.Error(), "did you mean", "no key of this section is close")
+				return
+			}
+			assert.Contains(t, err.Error(), `did you mean "`+tc.suggest+`"`)
+		})
+	}
+}
+
+// Two-letter keys are one or two edits from almost any short word, so a fixed
+// distance turned `if:` in a rule into "did you mean "id"?".
+func TestClosestKey_ShortKeysNeedACloserMatch(t *testing.T) {
+	known := []string{"id", "in", "label", "max_lines", "severity"}
+	assert.Empty(t, closestKey("if", known))
+	assert.Empty(t, closestKey("go", known))
+	assert.Equal(t, "label", closestKey("lable", known))
+	assert.Equal(t, "max_lines", closestKey("max_line", known))
+	assert.Equal(t, "severity", closestKey("severty", known))
+}
+
+func TestSameSingular_RelatesTheSchemasPlurals(t *testing.T) {
+	for _, pair := range [][2]string{{"rules", "rule"}, {"features", "feature"}, {"templates", "template"}, {"capabilities", "capability"}, {"components", "component"}} {
+		assert.True(t, sameSingular(pair[0], pair[1]), "%s/%s", pair[0], pair[1])
+	}
+	assert.False(t, sameSingular("rules", "rul"))
+}
+
+// A key yaml.v3 quotes or spaces must still come out as a key, not as
+// yaml.v3's sentence with a Go type name in it.
+func TestStrictDecode_NamesKeysWithSpacesWithoutTheGoType(t *testing.T) {
+	err := StrictDecode([]byte("rules:\n  functions:\n    \"max lines\": 3\n"), &VeriktConfig{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `unknown key "max lines"`)
+	assert.Contains(t, err.Error(), `did you mean "max_lines"`)
+	assert.NotContains(t, err.Error(), "config.")
+
+	var anon struct {
+		Known string `yaml:"known"`
+	}
+	err = StrictDecode([]byte("stranger: x\n"), &anon)
+	require.Error(t, err)
+	assert.Equal(t, `line 1: unknown key "stranger"`, err.Error())
+}
+
+// A second document is configuration nothing reads; so is everything after an
+// empty first one.
+func TestStrictDecode_RefusesMoreThanOneDocument(t *testing.T) {
+	for name, doc := range map[string]string{
+		"trailing document":    "language: go\n---\nroot: apps/api\n",
+		"empty first document": "---\n---\nlanguage: go\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := StrictDecode([]byte(doc), &VeriktConfig{})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "one YAML document")
+		})
+	}
+	require.NoError(t, StrictDecode([]byte("---\nlanguage: go\n"), &VeriktConfig{}), "a leading --- is one document")
+	require.NoError(t, StrictDecode([]byte("# only a comment\n"), &VeriktConfig{}))
+}
+
+func TestStrictDecode_NilTargetIsAnError(t *testing.T) {
+	assert.Error(t, StrictDecode([]byte("bad: ["), nil))
+	assert.Error(t, StrictDecode([]byte("a: 1\n"), nil))
+}
+
+// From a subdirectory the verikt.yaml that failed is an ancestor's; the
+// message names which one.
+func TestLoadVeriktYAML_ErrorNamesTheFile(t *testing.T) {
+	path := writeVeriktYAML(t, "language: go\nroot: apps/api\n")
+	_, err := LoadVeriktYAML(path)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), path)
 }

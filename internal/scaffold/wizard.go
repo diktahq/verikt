@@ -26,15 +26,26 @@ func (o *FlexOption) UnmarshalYAML(value *yaml.Node) error {
 	}
 	// Checked by hand: node.Decode does not inherit the decoder's KnownFields,
 	// so a misspelt "lable" would be dropped and the option shown blank (INV-007).
+	// Each value still goes through Decode, which keeps yaml.v3's refusal of a
+	// list or a map where a string belongs.
+	seen := make(map[string]bool, 2)
 	for i := 0; i+1 < len(value.Content); i += 2 {
 		key, val := value.Content[i], value.Content[i+1]
+		var dst *string
 		switch key.Value {
 		case "label":
-			o.Label = val.Value
+			dst = &o.Label
 		case "value":
-			o.Value = val.Value
+			dst = &o.Value
 		default:
 			return fmt.Errorf("line %d: unknown key %q in an option; options take label and value", key.Line, key.Value)
+		}
+		if seen[key.Value] {
+			return fmt.Errorf("line %d: %q appears twice in one option", key.Line, key.Value)
+		}
+		seen[key.Value] = true
+		if err := val.Decode(dst); err != nil {
+			return fmt.Errorf("option %s: %w", key.Value, err)
 		}
 	}
 	return nil

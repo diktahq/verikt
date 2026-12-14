@@ -15,6 +15,7 @@ is close enough to be a plausible typo.
   architecture manifests, capability manifests, the feature matrix, the wizard,
   through one `config.StrictDecode`. A type that decodes itself (`FlexOption`)
   checks its own keys, because `yaml.Node.Decode` does not inherit `KnownFields`.
+  A second YAML document in a file is refused: nothing would read it.
   There is no schema where an unknown key is tolerated.
 - **Partial application is refused, not reported.** Findings produced from a config
   verikt only half understood are not a partial result; they are an unlabelled one.
@@ -58,8 +59,10 @@ no way to sort them at load time.
 The mitigation is the message, not the tolerance: name the key, name its line, and
 suggest the intended spelling when there is a plausible one.
 
-**Where the mitigation does not reach.** The suggestion threshold is two edits, or
-the same word in a different grammatical number. Keys further away get no suggestion.
+**Where the mitigation does not reach.** The suggestion threshold is two edits, and
+under half the longer key, or the same word in a different grammatical number.
+Candidates come only from the section the key sits in, since a key valid elsewhere
+would still fail where it was written. Keys further away get no suggestion.
 verikt's own published `verikt.yaml` reference documented `max_function_lines` where
 the schema says `rules.functions.max_lines` — five keys wrong on the reference page
 for the file every user must write, none close enough to trigger a suggestion. The

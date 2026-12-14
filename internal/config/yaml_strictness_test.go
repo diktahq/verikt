@@ -1,28 +1,38 @@
 package config
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// yamlDecodeAllowlist names decode sites that may legitimately accept a key the
-// schema does not define, with the reason. A file is listed here only when the
-// document being read belongs to somebody else.
-//
-// Empty is the goal. Every entry is a place where verikt cannot tell a typo from
-// a field it simply does not model.
-var yamlDecodeAllowlist = map[string]string{}
+// strictDecodeHome is the one file that may build a yaml.Decoder: the one that
+// sets KnownFields(true) on it. Everything else goes through config.StrictDecode,
+// so there is one place to get it right.
+const strictDecodeHome = "internal/config/verikt_yaml.go"
+
+// selfDecodingTypes lists the UnmarshalYAML methods in production code, each
+// with how it checks its own keys. node.Decode does not inherit the decoder's
+// KnownFields, so every such method is a place an unknown key can slip through;
+// a new one fails the guard until a reviewer has read it and listed it here.
+var selfDecodingTypes = map[string]string{
+	"internal/scaffold/wizard.go:FlexOption": "walks the mapping itself and accepts only label and value",
+}
 
 // TestEveryYAMLDecodeRejectsUnknownKeys is the guard for the rule that a key the
-// schema does not define is never silently discarded.
+// schema does not define is never silently discarded (INV-007).
 //
-// `yaml.Unmarshal` cannot reject one — there is no option for it — so the rule is
-// mechanical: production code decodes through `yaml.NewDecoder(...)` with
-// `KnownFields(true)`, or it appears in the allowlist above with a reason.
+// It reads the syntax tree, not the text, so it holds against an aliased or dot
+// import, a different YAML package, `Unmarshal` taken as a function value, and
+// a comment that happens to mention KnownFields.
 //
 // This exists because the same defect was found four times in one audit, in four
 // different schemas, and each instance read as configuration and behaved as
@@ -35,49 +45,47 @@ var yamlDecodeAllowlist = map[string]string{}
 //   - A proxy rule carried `must_not_contain:` where the schema says
 //     `must-not-contain:`. The rule loaded as valid and then flagged, at error
 //     severity, the very line its author wrote the key to exclude.
-//   - Every architecture manifest declares a `components:` block that
-//     scaffold.Manifest has no field for, so three of four Go architectures
-//     scaffold projects that fail their own first `verikt check`.
-//   - `extends:` was a declared field with no reader anywhere in the tree, so it
-//     passes validation precisely because it exists.
+//   - Architecture manifests declared a `components:` block that
+//     scaffold.Manifest had no field for, so three of four Go architectures
+//     scaffolded projects that failed their own first `verikt check`.
+//   - The reference page documented `rules.max_function_lines` and four other
+//     keys verikt never read.
 //
 // Fixing them one at a time leaves the fifth. This test is what makes the class
-// unrepresentable, which is the standard the component-coverage fix set.
+// unrepresentable.
 func TestEveryYAMLDecodeRejectsUnknownKeys(t *testing.T) {
 	root := moduleRoot(t)
+	files := productionGoFiles(t, root)
 
-	var offenders []string
-	for _, path := range productionGoFiles(t, root) {
-		data, err := os.ReadFile(filepath.Join(root, path))
+	offenders := make([]string, 0, len(files))
+	for _, path := range files {
+		src, err := os.ReadFile(filepath.Join(root, path))
 		require.NoError(t, err)
-
-		lines := strings.Split(string(data), "\n")
-		for i, line := range lines {
-			switch {
-			case strings.Contains(line, "yaml.Unmarshal("):
-				if reason, ok := yamlDecodeAllowlist[path]; ok {
-					t.Logf("allowed: %s:%d — %s", path, i+1, reason)
-					continue
-				}
-				offenders = append(offenders, formatOffender(path, i+1,
-					"yaml.Unmarshal cannot reject an unknown key; use yaml.NewDecoder(...).KnownFields(true)"))
-
-			case strings.Contains(line, "yaml.NewDecoder("):
-				if reason, ok := yamlDecodeAllowlist[path]; ok {
-					t.Logf("allowed: %s:%d — %s", path, i+1, reason)
-					continue
-				}
-				if !hasKnownFieldsNearby(lines, i) {
-					offenders = append(offenders, formatOffender(path, i+1,
-						"decoder does not call KnownFields(true) within the next 5 lines"))
-				}
-			}
-		}
+		offenders = append(offenders, lenientYAMLDecodes(t, path, src)...)
 	}
 
 	require.Empty(t, offenders,
 		"every YAML decode in production code must reject unknown keys:\n%s",
 		strings.Join(offenders, "\n"))
+}
+
+// The guard has to catch what it is for. Each source here is a lenient decode
+// a line-matching guard let through.
+func TestYAMLStrictnessGuardCatchesEvasions(t *testing.T) {
+	for name, src := range map[string]string{
+		"aliased import":         "package p\nimport y \"go.yaml.in/yaml/v3\"\nfunc f(b []byte, v any) error { return y.Unmarshal(b, v) }\n",
+		"other yaml package":     "package p\nimport \"gopkg.in/yaml.v3\"\nfunc f(b []byte, v any) error { return yaml.Unmarshal(b, v) }\n",
+		"function value":         "package p\nimport \"go.yaml.in/yaml/v3\"\nvar decode = yaml.Unmarshal\n",
+		"dot import":             "package p\nimport . \"go.yaml.in/yaml/v3\"\nfunc f(b []byte, v any) error { return Unmarshal(b, v) }\n",
+		"decoder elsewhere":      "package p\nimport (\"io\"; \"go.yaml.in/yaml/v3\")\n// KnownFields(true)\nfunc f(r io.Reader, v any) error { return yaml.NewDecoder(r).Decode(v) }\n",
+		"unlisted UnmarshalYAML": "package p\nimport \"go.yaml.in/yaml/v3\"\ntype T struct{}\nfunc (t *T) UnmarshalYAML(n *yaml.Node) error { var m map[string]any; return n.Decode(&m) }\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.NotEmpty(t, lenientYAMLDecodes(t, "internal/p/p.go", []byte(src)))
+		})
+	}
+	assert.Empty(t, lenientYAMLDecodes(t, "internal/p/p.go",
+		[]byte("package p\n// yaml.Unmarshal( in a comment is not a call\nfunc f() {}\n")))
 }
 
 // TestYAMLStrictnessGuardActuallyScans keeps the guard above from passing
@@ -91,30 +99,108 @@ func TestYAMLStrictnessGuardActuallyScans(t *testing.T) {
 	require.NotEmpty(t, files, "the walk found no production Go files")
 	require.Greater(t, len(files), 50, "the walk found implausibly few files: %d", len(files))
 
-	var decoders int
+	// Since every decode goes through StrictDecode, few files import YAML. What
+	// proves the walk reaches the decode sites is finding StrictDecode's home and
+	// its callers: verikt.yaml, proxy rules, and the five scaffold schemas.
+	var home bool
+	var callers int
 	for _, path := range files {
-		data, err := os.ReadFile(filepath.Join(root, path))
+		src, err := os.ReadFile(filepath.Join(root, path))
 		require.NoError(t, err)
-		if strings.Contains(string(data), "yaml.NewDecoder(") ||
-			strings.Contains(string(data), "yaml.Unmarshal(") {
-			decoders++
+		file, err := parser.ParseFile(token.NewFileSet(), path, src, 0)
+		require.NoError(t, err)
+		if path == strictDecodeHome && len(yamlImportNames(file)) > 0 {
+			home = true
 		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok {
+				if fn, ok := call.Fun.(*ast.SelectorExpr); ok && fn.Sel.Name == "StrictDecode" {
+					callers++
+				} else if fn, ok := call.Fun.(*ast.Ident); ok && fn.Name == "StrictDecode" {
+					callers++
+				}
+			}
+			return true
+		})
 	}
-	require.NotZero(t, decoders, "no YAML decode sites found; the guard is not guarding anything")
+	require.True(t, home, "the walk did not reach %s", strictDecodeHome)
+	require.GreaterOrEqual(t, callers, 7, "found %d StrictDecode calls; the guard is not reaching the decode sites", callers)
 }
 
-// hasKnownFieldsNearby reports whether a KnownFields(true) call follows the
-// decoder's construction closely enough to be its configuration.
-//
-// Five lines rather than one, because the decoder is sometimes built and
-// configured either side of a comment.
-func hasKnownFieldsNearby(lines []string, start int) bool {
-	for i := start; i < len(lines) && i <= start+5; i++ {
-		if strings.Contains(lines[i], "KnownFields(true)") {
-			return true
+// lenientYAMLDecodes returns the places in one Go source that could decode YAML
+// without rejecting an unknown key.
+func lenientYAMLDecodes(t *testing.T, path string, src []byte) []string {
+	t.Helper()
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, path, src, 0)
+	require.NoError(t, err, path)
+
+	names := yamlImportNames(file)
+	if len(names) == 0 {
+		return nil
+	}
+	var offenders []string
+	report := func(pos token.Pos, why string) {
+		offenders = append(offenders, formatOffender(path, fset.Position(pos).Line, why))
+	}
+	if names["."] {
+		report(file.Package, "dot-imports a YAML package; its Unmarshal cannot be told apart from anything else")
+	}
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SelectorExpr:
+			pkg, ok := n.X.(*ast.Ident)
+			if !ok || !names[pkg.Name] {
+				return true
+			}
+			switch n.Sel.Name {
+			case "Unmarshal":
+				report(n.Pos(), "yaml.Unmarshal cannot reject an unknown key; use config.StrictDecode")
+			case "NewDecoder":
+				if path != strictDecodeHome {
+					report(n.Pos(), "builds its own yaml.Decoder; use config.StrictDecode")
+				}
+			}
+		case *ast.FuncDecl:
+			if n.Name.Name == "UnmarshalYAML" && n.Recv != nil {
+				key := path + ":" + receiverTypeName(n.Recv)
+				if _, ok := selfDecodingTypes[key]; !ok {
+					report(n.Pos(), "UnmarshalYAML bypasses KnownFields; check the keys by hand and list it in selfDecodingTypes")
+				}
+			}
+		}
+		return true
+	})
+	return offenders
+}
+
+// yamlImportNames returns the local names a file gives YAML packages: the alias
+// when there is one, otherwise "yaml".
+func yamlImportNames(file *ast.File) map[string]bool {
+	names := map[string]bool{}
+	for _, imp := range file.Imports {
+		importPath, err := strconv.Unquote(imp.Path.Value)
+		if err != nil || !strings.Contains(importPath, "yaml") {
+			continue
+		}
+		if imp.Name != nil {
+			names[imp.Name.Name] = true
+		} else {
+			names["yaml"] = true
 		}
 	}
-	return false
+	return names
+}
+
+func receiverTypeName(recv *ast.FieldList) string {
+	expr := recv.List[0].Type
+	if star, ok := expr.(*ast.StarExpr); ok {
+		expr = star.X
+	}
+	if ident, ok := expr.(*ast.Ident); ok {
+		return ident.Name
+	}
+	return "?"
 }
 
 func formatOffender(path string, line int, why string) string {

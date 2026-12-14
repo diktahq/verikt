@@ -120,7 +120,7 @@ func (a *Analyzer) configViolations(depGraph provider.DependencyGraph) ([]provid
 	}
 	cfg, err := config.LoadVeriktYAML(veriktPath)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", veriktPath, err)
+		return nil, err
 	}
 	// A component pattern that can never match claims nothing, and every
 	// package would be reported as an orphan.

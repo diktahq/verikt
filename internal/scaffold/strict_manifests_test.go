@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -63,4 +64,49 @@ func TestParseProviderWizard_RejectsAnUnknownOptionKey(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), `"lable"`)
 	require.Contains(t, err.Error(), "line 8")
+}
+
+func TestParseManifest_RejectsAnUnknownKey(t *testing.T) {
+	_, err := ParseManifest([]byte("name: x\nlanguage: go\narchitectur: flat\n"))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `unknown key "architectur"`)
+}
+
+func TestParseFeatureMatrix_RejectsAnUnknownKey(t *testing.T) {
+	_, err := ParseFeatureMatrix([]byte("featurez: {}\n"))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `unknown key "featurez"`)
+}
+
+func TestParseWizard_RejectsAnUnknownKey(t *testing.T) {
+	_, err := ParseWizard([]byte("steps:\n  - id: a\n    question: []\n"))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `unknown key "question"`)
+}
+
+func wizardWithOptions(options string) []byte {
+	return []byte("steps:\n  - id: a\n    questions:\n      - variable: V\n        prompt: p\n        type: select\n        options:\n" + options)
+}
+
+// node.Decode into a string rejected a list or a map; reading Node.Value by
+// hand turned either into a blank option. A duplicated key kept the last.
+func TestFlexOption_RefusesWhatDoesNotDecodeToAString(t *testing.T) {
+	for name, options := range map[string]string{
+		"list label":    "          - {label: [A, B], value: a}\n",
+		"map value":     "          - {label: A, value: {x: 1}}\n",
+		"duplicate key": "          - {label: A, label: B, value: a}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := ParseWizard(wizardWithOptions(options))
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestFlexOption_FollowsAnAlias(t *testing.T) {
+	cfg, err := ParseWizard(wizardWithOptions("          - &o {label: A, value: a}\n          - *o\n"))
+	require.NoError(t, err)
+	opts := cfg.Steps[0].Questions[0].Options
+	require.Len(t, opts, 2)
+	assert.Equal(t, FlexOption{Label: "A", Value: "a"}, opts[1])
 }
