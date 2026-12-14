@@ -41,7 +41,7 @@ fi
 
 # Claude Code may start the hook from a subdirectory; CLAUDE_PROJECT_DIR names
 # the project root, which is what verikt check must run against.
-cd "${CLAUDE_PROJECT_DIR:-.}"
+cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 
 # Skip files matching check.exclude patterns.
 case "$FILE_PATH" in
@@ -107,7 +107,7 @@ set -euo pipefail
 
 # Claude Code may start the hook from a subdirectory; CLAUDE_PROJECT_DIR names
 # the project root, where verikt.yaml and .verikt/ live.
-cd "${CLAUDE_PROJECT_DIR:-.}"
+cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
 
 if [ ! -f "verikt.yaml" ]; then
   exit 0

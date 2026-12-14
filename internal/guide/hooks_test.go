@@ -326,6 +326,17 @@ func TestHookScriptCheck_RunsInClaudeProjectDir(t *testing.T) {
 	assert.Contains(t, decodeHookOutput(t, stdout).HookSpecificOutput.AdditionalContext, "found 1 violation(s)")
 }
 
+func TestHookScriptCheck_MissingProjectDirExitsQuietly(t *testing.T) {
+	tools := requireTools(t, "bash", "jq")
+	bin := fakeVeriktCheck(t, `{"violations": [{"rule": "a"}]}`, 1)
+
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptCheck, t.TempDir(),
+		bin+":"+os.Getenv("PATH"), postToolUseInput(t, "internal/app/service.go"),
+		"CLAUDE_PROJECT_DIR="+filepath.Join(t.TempDir(), "gone"))
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Empty(t, stdout)
+}
+
 // A file path containing quotes and backslashes must not break the JSON.
 func TestHookScriptCheck_EscapesFilePathInOutput(t *testing.T) {
 	tools := requireTools(t, "bash", "jq")
@@ -667,6 +678,18 @@ func TestHookScriptGuideRefresh_RunsInClaudeProjectDir(t *testing.T) {
 	assert.Equal(t, "SessionStart", decodeHookOutput(t, stdout).HookSpecificOutput.HookEventName)
 	assert.FileExists(t, filepath.Join(dir, ".verikt", ".guide-hash"))
 	assert.NoDirExists(t, filepath.Join(sub, ".verikt"))
+}
+
+// A CLAUDE_PROJECT_DIR that does not exist must not turn into a hook error on
+// every session start: the hook has nothing to refresh and exits quietly.
+func TestHookScriptGuideRefresh_MissingProjectDirExitsQuietly(t *testing.T) {
+	tools := requireTools(t, "bash")
+	path := refreshPath(t, map[string]string{"verikt": fakeVeriktGuide})
+
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptGuideRefresh, t.TempDir(), path, "",
+		"CLAUDE_PROJECT_DIR="+filepath.Join(t.TempDir(), "gone"))
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Empty(t, stdout)
 }
 
 func TestHookScriptGuideRefresh_ReportsGuideFailure(t *testing.T) {

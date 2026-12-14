@@ -474,7 +474,12 @@ func ensureEmptyOrMissing(dir string) error {
 	if err != nil {
 		return fmt.Errorf("check output directory %s: %w", dir, err)
 	}
-	if len(entries) > 0 {
+	for _, e := range entries {
+		// A repository created first (git init, then verikt new) holds only
+		// .git, which no template writes into.
+		if e.Name() == ".git" {
+			continue
+		}
 		return fmt.Errorf("%s already exists and is not empty; verikt new would overwrite its files. Choose another name, or pass --force to scaffold into it anyway", dir)
 	}
 	return nil

@@ -95,3 +95,17 @@ func TestNew_PathArgumentSplitsIntoDirectoryAndName(t *testing.T) {
 		t.Errorf("scaffold not at services/api: %v", err)
 	}
 }
+
+// `git init foo && verikt new foo` is a normal way to start: a directory that
+// holds only .git has no files verikt new could overwrite.
+func TestNew_AllowsDirectoryHoldingOnlyGit(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	if err := os.MkdirAll(filepath.Join(tmp, "repo", ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := executeCommand(t, "new", "repo", "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new into a directory holding only .git: %v", err)
+	}
+}
