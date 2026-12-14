@@ -199,12 +199,22 @@ var featureClaims = []struct {
 		evidence: regexp.MustCompile(`(?i)\bilm\b|\.IndexLifecycle|lifecycle[\s_-]*polic`),
 	},
 	{
-		feature: "search query builders",
-		// Scoped to search queries on purpose: dynamodb's page also promises
-		// "query builders" its templates lack. That is a separate overclaim,
-		// not yet covered here.
-		claim:    regexp.MustCompile(`(?i)search[\s_-]*quer(?:y|ies)[\s_-]*builders?|quer(?:y|ies)[\s_-]*builders?\s+for\s+search|builders?\s+(?:for|of)\s+search\s+quer(?:y|ies)|(?:fluent|typed)\s+search\s+quer(?:y|ies)`),
-		evidence: regexp.MustCompile(`(?i)querybuilder|func\s+(?:\(\w+\s+\*?\w+\)\s*)?(?:new)?(?:match|term|bool|range|multimatch)\w*\(`),
+		feature:  "query builders",
+		claim:    regexp.MustCompile(`(?i)quer(?:y|ies)[\s_-]*builders?|builders?\s+(?:for|of)\s+(?:search\s+)?quer(?:y|ies)|(?:fluent|typed)\s+(?:search\s+)?quer(?:y|ies)`),
+		evidence: regexp.MustCompile(`(?i)querybuilder|expression\.NewBuilder|func\s+(?:\(\w+\s+\*?\w+\)\s*)?(?:new)?(?:match|term|bool|range|multimatch)\w*\(`),
+	},
+	// dynamodb advertised the two features below beside the query builders.
+	// Its client takes a region and nothing else, and its repository holds
+	// PutItem, GetItem and Query on one table.
+	{
+		feature:  "endpoint configuration",
+		claim:    regexp.MustCompile(`(?i)region\s*/\s*endpoint|(?:custom|override)\s+endpoints?|endpoint[\s_-]*(?:override|url)s?|local\s+dynamodb`),
+		evidence: regexp.MustCompile(`(?i)endpoint`),
+	},
+	{
+		feature:  "table management",
+		claim:    regexp.MustCompile(`(?i)tables?[\s_-]*(?:operations?|management)|(?:create|delete|update)[\s_-]*tables?`),
+		evidence: regexp.MustCompile(`\.(?:Create|Delete|Update|Describe)Table\(`),
 	},
 	{
 		feature:  "bulk operations",
@@ -271,12 +281,25 @@ func TestFeatureClaimPatternsCatchKnownWording(t *testing.T) {
 			"index-lifecycle policies",
 			"ILM policy setup",
 		},
-		"search query builders": {
+		"query builders": {
 			"Search query builders",
+			"Query builders",
+			"DynamoDB client, table operations, query builders",
 			"Search-query-builder helpers for Elasticsearch",
 			"query builders for search",
 			"builders for search queries",
 			"typed search queries",
+		},
+		"endpoint configuration": {
+			"Config for region/endpoint",
+			"The endpoint config supports local DynamoDB for development",
+			"custom endpoint for local testing",
+		},
+		"table management": {
+			"Table operations",
+			"DynamoDB client, table operations, query builders",
+			"create tables and delete tables",
+			"table management",
 		},
 		"bulk operations": {
 			"Bulk operations",

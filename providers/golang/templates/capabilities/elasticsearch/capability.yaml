@@ -3,5 +3,4 @@ description: "Elasticsearch client with helpers to index, search and delete docu
 requires: []
 suggests:
   - observability
-  - docker
 conflicts: []

@@ -148,11 +148,11 @@ Uses [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) with WAL mode 
 **Suggests:** `migrations`
 
 ### `dynamodb`
-AWS DynamoDB document database client.
+AWS DynamoDB client built from a region, and a repository to put, get and query items in one table.
 
-**What you get:** DynamoDB client setup, table operations, query builders, config for region/endpoint.
+**What you get:** `NewDynamoDBClient`, and a `DynamoRepository` with `PutItem`, `GetItem` and `Query`.
 
-**Requires:** `config` · **Suggests:** `docker`, `observability`
+**Suggests:** `platform`, `observability`
 
 ### `redis`
 Redis connection and repository pattern.

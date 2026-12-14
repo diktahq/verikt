@@ -36,7 +36,9 @@ With [`bootstrap`](/capabilities/bootstrap/), the service creates the client at 
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/)
+**Suggests:** [`observability`](/capabilities/observability/)
+
+The docker capability's compose file has no Elasticsearch service, so it is no longer suggested. Run Elasticsearch locally with your own container.
 
 ## Add to Your Service
 
@@ -49,7 +51,6 @@ verikt add elasticsearch
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="docker" href="/capabilities/docker/">Docker Compose for local dependencies. Its compose file has no Elasticsearch service, so add one to run it locally.</Card>
   <Card title="observability" href="/capabilities/observability/">OpenTelemetry tracing and Prometheus metrics. The Elasticsearch client is not instrumented, so searches appear in traces only once you add that.</Card>
   <Card title="outbox" href="/capabilities/outbox/">Its relay hands entries to a `Publisher` you write. One that indexes into Elasticsearch is how you would sync from your primary database.</Card>
 </CardGrid>
