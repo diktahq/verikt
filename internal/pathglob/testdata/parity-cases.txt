@@ -111,3 +111,8 @@ internal/./x	-	invalid
 .	-	invalid
 internal//x	-	invalid
 C:/repo/**	-	invalid
+# "[^x]" negates on both sides; "[!x]" negates in globset but is a literal "!"
+# in Go, so it is refused in favour of "[^x]".
+[^x]/**	y/a.go	match
+[^x]/**	x/a.go	no-match
+[!x]/**	-	invalid

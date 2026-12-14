@@ -216,7 +216,7 @@ The structural rules are enforced when verikt writes the file — `verikt new`, 
 
 `components[].in`, `check.exclude`, `severity_overrides` `paths`, and a proxy rule's `scope` and `exclude` are glob patterns, matched against paths relative to the project root:
 
-- `*` matches within one directory, `?` one character, and `**` any number of directories, including none. `[abc]`, `[a-z]` and `[^a-z]` match one character from a class.
+- `*` matches within one directory, `?` one character, and `**` any number of directories, including none. `[abc]`, `[a-z]` and `[^a-z]` match one character from a class. Negate with `^`: `[!a-z]` is refused, because the engine and Go read `!` differently.
 - `dir/**` and `dir/` cover the directory and everything below it, and so does a bare name such as `internal`.
 - One leading `./` is allowed and means the same as without it. `./` alone is refused as empty.
 - Patterns use `/` between directories on every platform. `\` is a glob escape, not a separator, so it is refused; the message shows the `/` form when that form is valid. To match `[`, `*` or `?` literally, use a bracket class: `[[]slug]/**` matches the directory `[slug]`, and `[*]` matches `*`.

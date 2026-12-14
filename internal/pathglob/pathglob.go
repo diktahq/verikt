@@ -116,7 +116,8 @@ func MatchAny(path string, patterns []string) bool {
 //   - an absolute pattern, a drive letter, or an empty, "." or ".." segment,
 //     since paths are clean and project-relative;
 //   - a malformed bracket class: unclosed, empty, a reversed range, or a "-"
-//     that is not between two characters. filepath.Match alone misses these
+//     that is not between two characters; and "[!", which negates in globset
+//     but not in Go ("[^" negates in both). filepath.Match alone misses these
 //     after a "*", and globset refuses to compile them.
 //
 // internal/pathglob/testdata/parity-cases.txt lists these as "invalid" rows.
@@ -212,6 +213,10 @@ func validateClasses(seg string) error {
 // classEnd returns the index of the "]" closing the class whose body starts at
 // j, or why the class is malformed.
 func classEnd(r []rune, j int) (int, error) {
+	if j < len(r) && r[j] == '!' {
+		// globset negates on "!" and "^"; filepath.Match only on "^".
+		return 0, errors.New(`"[!" means "not" in the engine but a literal "!" in Go; write "[^" instead`)
+	}
 	if j < len(r) && r[j] == '^' {
 		j++
 	}

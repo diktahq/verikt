@@ -112,3 +112,15 @@ func TestValidate_BackslashHintOnlyWhenTheSlashFormIsValid(t *testing.T) {
 		t.Fatalf("want the bracket-class hint for an escaped metacharacter, got %v", err)
 	}
 }
+
+// "[!x]" means "not x" to the engine and "! or x" to Go; "[^x]" means
+// "not x" to both, so the error points there.
+func TestValidate_BangNegationPointsToCaret(t *testing.T) {
+	err := Validate("app/[!x]*.go")
+	if err == nil || !strings.Contains(err.Error(), "[^") {
+		t.Fatalf("want an error suggesting [^, got %v", err)
+	}
+	if err := Validate("app/[a!]*.go"); err != nil {
+		t.Errorf("a \"!\" that does not open a class is literal on both sides: %v", err)
+	}
+}
