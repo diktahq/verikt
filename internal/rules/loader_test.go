@@ -3,6 +3,7 @@ package rules
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -284,4 +285,16 @@ func writeFile(t *testing.T, dir, name, content string) {
 	require.NoError(t, err)
 	err = os.WriteFile(path, []byte(content), 0o644)
 	require.NoError(t, err)
+}
+
+func TestValidateRule_RejectsBackslashInScopeOrExclude(t *testing.T) {
+	for _, r := range []Rule{
+		{ID: "a", Engine: "grep", Pattern: "x", Scope: []string{"internal\\**\\*.go"}},
+		{ID: "b", Engine: "grep", Pattern: "x", Scope: []string{"**/*.go"}, Exclude: []string{"gen\\**"}},
+	} {
+		got := ValidateRule(r, r.ID+".yaml", t.TempDir())
+		if got.Status != "invalid" || !strings.Contains(got.Error, `"/"`) {
+			t.Errorf("rule %s: want invalid with a separator message, got %s %q", r.ID, got.Status, got.Error)
+		}
+	}
 }

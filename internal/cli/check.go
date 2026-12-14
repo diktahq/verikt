@@ -268,6 +268,8 @@ func validateCheckConfig(cfg *config.VeriktConfig, veriktPath string) error {
 	// An allowlist entry outside the project can never match, so cmd_allowlist
 	// would check something other than what was written.
 	errs = append(errs, config.ValidateAllowedEntrypoints(cfg.Check)...)
+	// A pattern that can never match excludes, waives or claims nothing.
+	errs = append(errs, config.ValidatePathPatterns(cfg)...)
 	if len(errs) > 0 {
 		return fmt.Errorf("%s: %w", veriktPath, errors.Join(errs...))
 	}

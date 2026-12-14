@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -74,6 +75,11 @@ func runGuide(notices io.Writer, target string, catalogOnly bool) error {
 
 	if err := validateConfigCapabilities(cfg); err != nil {
 		return err
+	}
+	// guide writes component patterns into the agent's rules; one that can
+	// never match would hand every session a directory that does not exist.
+	if errs := config.ValidatePathPatterns(cfg); len(errs) > 0 {
+		return fmt.Errorf("%s: %w", cfgPath, errors.Join(errs...))
 	}
 
 	opts := guide.OptionsFromConfig(projectDir, cfg, target)

@@ -434,3 +434,44 @@ func TestValidateVeriktYAML_RejectsAllowedEntrypointsOutsideTheProject(t *testin
 		}
 	}
 }
+
+// Patterns are slash-separated on every platform. A backslash is a glob escape
+// to both matchers, so ".\internal\**" matched nothing, silently.
+func TestValidatePathPatterns_RejectsBackslashes(t *testing.T) {
+	cfg := &VeriktConfig{
+		Components: []Component{{Name: "domain", In: []string{"internal\\domain\\**"}}},
+		Check:      CheckConfig{Exclude: []string{".\\gen\\**"}},
+		SeverityOverrides: SeverityOverrides{
+			"orphan_package": {{Severity: "ignore", Reason: "x", Paths: []string{"tools\\**"}}},
+		},
+	}
+
+	errs := ValidatePathPatterns(cfg)
+
+	if len(errs) != 3 {
+		t.Fatalf("got %d errors, want one per backslashed pattern: %v", len(errs), errs)
+	}
+	for _, want := range []string{`components[0].in`, `check.exclude`, `severity_overrides["orphan_package"][0].paths`} {
+		if !strings.Contains(errors.Join(errs...).Error(), want) {
+			t.Errorf("no error names %s: %v", want, errs)
+		}
+	}
+}
+
+func TestValidatePathPatterns_AcceptsSlashPatterns(t *testing.T) {
+	cfg := &VeriktConfig{
+		Components: []Component{{Name: "domain", In: []string{"./internal/domain/**"}}},
+		Check:      CheckConfig{Exclude: []string{"gen/**"}},
+	}
+	if errs := ValidatePathPatterns(cfg); len(errs) != 0 {
+		t.Errorf("slash patterns rejected: %v", errs)
+	}
+}
+
+// Saving refuses the pattern too, so add, decide and new cannot write one.
+func TestSaveVeriktYAML_RejectsAnInvalidPattern(t *testing.T) {
+	cfg := &VeriktConfig{Language: "go", Architecture: "flat", Check: CheckConfig{Exclude: []string{"/abs/**"}}}
+	if err := SaveVeriktYAML(filepath.Join(t.TempDir(), "verikt.yaml"), cfg); err == nil {
+		t.Fatal("saved a config with an absolute pattern")
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/diktahq/verikt/internal/pathglob"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -103,6 +104,13 @@ func ValidateRule(r Rule, filename, projectRoot string) RuleStatus {
 		status.Error = "missing required field: scope"
 		return status
 	}
+	// Before the stale check: a pattern that cannot match makes the scope
+	// empty, and "scope matches 0 files" would name the symptom, not the cause.
+	if err := validateScopePatterns(r); err != nil {
+		status.Status = "invalid"
+		status.Error = err.Error()
+		return status
+	}
 
 	// Engine-specific validation.
 	switch r.Engine {
@@ -165,4 +173,17 @@ func ValidateRule(r Rule, filename, projectRoot string) RuleStatus {
 	}
 
 	return status
+}
+
+// validateScopePatterns refuses a scope or exclude pattern pathglob.Validate
+// refuses. Both are globs, not regular expressions.
+func validateScopePatterns(r Rule) error {
+	for field, patterns := range map[string][]string{"scope": r.Scope, "exclude": r.Exclude} {
+		for i, p := range patterns {
+			if err := pathglob.Validate(p); err != nil {
+				return fmt.Errorf("%s[%d] %q: %w", field, i, p, err)
+			}
+		}
+	}
+	return nil
 }

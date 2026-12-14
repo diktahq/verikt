@@ -12,6 +12,8 @@
 package pathglob
 
 import (
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 )
@@ -99,4 +101,40 @@ func MatchAny(path string, patterns []string) bool {
 		}
 	}
 	return false
+}
+
+// Validate reports why pattern can never mean what was written, or nil.
+//
+// It refuses what Match would silently match nothing with, or what the engine's
+// globset would read differently:
+//
+//   - "\", which both matchers read as a glob escape, never as a separator, so
+//     "internal\domain\**" matched nothing (a bracket class such as "[[]"
+//     matches a metacharacter literally on both sides);
+//   - an empty pattern, including a bare "./";
+//   - an absolute pattern, or one with a ".." segment, since paths are
+//     project-relative;
+//   - a segment filepath.Match cannot parse, such as an unclosed "[".
+//
+// internal/pathglob/testdata/parity-cases.txt lists these as "invalid" rows.
+func Validate(pattern string) error {
+	if strings.Contains(pattern, `\`) {
+		return fmt.Errorf(`patterns use "/" between directories, not "\" (write %q)`, strings.ReplaceAll(pattern, `\`, "/"))
+	}
+	p := strings.TrimPrefix(strings.TrimSpace(pattern), "./")
+	if p == "" {
+		return errors.New("pattern is empty")
+	}
+	if strings.HasPrefix(p, "/") {
+		return errors.New("patterns are relative to the project root and must not start with /")
+	}
+	for _, seg := range strings.Split(p, "/") {
+		if seg == ".." {
+			return errors.New(`patterns are relative to the project root and must not contain ".."`)
+		}
+		if _, err := filepath.Match(seg, ""); err != nil {
+			return fmt.Errorf("segment %q does not parse: %w", seg, err)
+		}
+	}
+	return nil
 }

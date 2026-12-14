@@ -114,7 +114,13 @@ mod tests {
             let want = match fields[2].trim() {
                 "match" => true,
                 "no-match" => false,
-                other => panic!("line {}: expected match|no-match, got {other:?}", i + 1),
+                // Go refuses these patterns at load (pathglob.Validate), so
+                // none reaches the engine; there is nothing to match here.
+                "invalid" => continue,
+                other => panic!(
+                    "line {}: expected match|no-match|invalid, got {other:?}",
+                    i + 1
+                ),
             };
 
             let set = build_globset(std::slice::from_ref(&pattern.to_string()))

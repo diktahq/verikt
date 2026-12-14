@@ -4,6 +4,10 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Path patterns that can never match are refused.** `verikt check`, `verikt guide` and every command that writes `verikt.yaml` stop on a pattern in `components[].in`, `check.exclude` or `severity_overrides` paths that contains `\`, is empty, is absolute, has a `..` segment, or does not parse; a proxy rule with one in `scope` or `exclude` is reported invalid. `\` is a glob escape to both matchers, not a separator, so `internal\domain\**` matched nothing: an exclude excluded nothing and a component claimed nothing. The error shows the `/` form. If you used `\[` to match a literal bracket, write `[[]` instead.
+
 ### Fixed
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
@@ -18,6 +22,8 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 - The symlink guard in the scaffold's empty-directory cleanup could never fire (INV-002); only WalkDir not following links kept it safe. It now checks every symlink before anything else.
 - A proxy rule scoped with a leading `./` (`./**/*.go`) matched nothing in the engine, while Go called the rule valid, so `verikt check` reported it stale instead of checking it. The engine now drops a leading `./` as Go does, and the shared glob fixture covers it. A component written `in: ["./internal/domain/**"]` was also reported as `orphan_package` for every package in it; that check now drops the `./` too.
 - `verikt new services/api --output-dir ws` dropped `services/` and scaffolded into `ws/api`. It now scaffolds into `ws/services/api`. A path argument that leaves `--output-dir` (absolute, or climbing with `..`) is refused instead of overriding it.
+- `structure.required_dirs` and `structure.forbidden_dirs` entries written with `\` (`internal\utils`) looked for a directory with a backslash in its name, so a forbidden directory was never found. They accept `\` as a separator, as `check.allowed_entrypoints` already did.
+- A proxy rule whose `scope` could not match was reported "stale: scope matches 0 files". It is reported invalid, naming the pattern.
 
 ## [0.3.0] — 2026-11-27
 

@@ -1,6 +1,9 @@
 package pathglob
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestMatch(t *testing.T) {
 	tests := []struct {
@@ -85,5 +88,14 @@ func TestMatchAny(t *testing.T) {
 	}
 	if MatchAny("internal/checker/checker.go", nil) {
 		t.Error("an empty pattern list matches nothing")
+	}
+}
+
+// The refusal for a backslash shows the pattern rewritten with "/", so the fix
+// is in the message.
+func TestValidate_BackslashErrorShowsTheSlashForm(t *testing.T) {
+	err := Validate(`internal\domain\**`)
+	if err == nil || !strings.Contains(err.Error(), `"internal/domain/**"`) {
+		t.Fatalf("want the slash form in the error, got %v", err)
 	}
 }

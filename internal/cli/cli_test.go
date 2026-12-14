@@ -927,3 +927,19 @@ func TestDiffCleanProject(t *testing.T) {
 		t.Errorf("expected drift score 0.00 in output, got:\n%s", out)
 	}
 }
+
+// guide writes component patterns into the agent's rules; a pattern that
+// cannot match would hand every agent session a directory that does not exist.
+func TestGuideRejectsAnInvalidComponentPattern(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	yaml := "language: go\narchitecture: flat\ncomponents:\n  - name: domain\n    in: ['internal\\domain\\**']\n"
+	if err := os.WriteFile(filepath.Join(tmp, "verikt.yaml"), []byte(yaml), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := executeCommand(t, "guide", "--target", "claude")
+	if err == nil || !strings.Contains(err.Error(), "components[0].in[0]") {
+		t.Fatalf("want guide to refuse the pattern, got %v", err)
+	}
+}

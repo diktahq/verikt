@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/diktahq/verikt/internal/pathglob"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -265,6 +266,7 @@ func ValidateVeriktYAML(cfg *VeriktConfig) []error {
 	}
 	errs = append(errs, ValidateSilentCISwallow(cfg.Check.SilentCISwallow)...)
 	errs = append(errs, validateSeverityOverrides(cfg.SeverityOverrides)...)
+	errs = append(errs, ValidatePathPatterns(cfg)...)
 	return errs
 }
 
@@ -586,4 +588,39 @@ func defaultTypeScriptConfig(cfg *VeriktConfig, architecture string) *VeriktConf
 		cfg.Templates = TemplateSourceConfig{Source: "verikt/typescript/hexagonal"}
 	}
 	return cfg
+}
+
+// ValidatePathPatterns refuses glob patterns that can never mean what was
+// written (see pathglob.Validate): components[].in, check.exclude and
+// severity_overrides paths. A "\" read as an escape, an absolute or ".."
+// pattern, or one that does not parse matched nothing, so an exclude excluded
+// nothing and a component claimed nothing, without a word.
+func ValidatePathPatterns(cfg *VeriktConfig) []error {
+	var errs []error
+	check := func(field, pattern string) {
+		if err := pathglob.Validate(pattern); err != nil {
+			errs = append(errs, fmt.Errorf("%s %q: %w", field, pattern, err))
+		}
+	}
+	for i, comp := range cfg.Components {
+		for j, p := range comp.In {
+			check(fmt.Sprintf("components[%d].in[%d]", i, j), p)
+		}
+	}
+	for i, p := range cfg.Check.Exclude {
+		check(fmt.Sprintf("check.exclude[%d]", i), p)
+	}
+	keys := make([]string, 0, len(cfg.SeverityOverrides))
+	for key := range cfg.SeverityOverrides {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		for i, o := range cfg.SeverityOverrides[key] {
+			for j, p := range o.Paths {
+				check(fmt.Sprintf("severity_overrides[%q][%d].paths[%d]", key, i, j), p)
+			}
+		}
+	}
+	return errs
 }
