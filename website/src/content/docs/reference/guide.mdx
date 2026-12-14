@@ -82,7 +82,7 @@ guide:
   hooks: false
 ```
 
-With `guide.hooks: false`, `verikt guide` and `verikt add` install no hooks and leave `.claude/settings.json` alone, and `verikt add` keeps the key when it rewrites `verikt.yaml`. `--no-hooks` does the same for one run. `verikt new`, `verikt init` and `verikt analyze --init` write a new `verikt.yaml` and install the hooks, because there is no choice yet to read; `verikt init` and `analyze --init` also replace an existing file, so set the key again afterwards. The flag can turn hooks off but not back on: `hooks: false` wins over leaving the flag out.
+With `guide.hooks: false`, `verikt guide` and `verikt add` install no hooks and leave `.claude/settings.json` alone, and `verikt add` keeps the key when it rewrites `verikt.yaml`. `--no-hooks` does the same for one run. `verikt new` and `verikt init` write a new `verikt.yaml` and install the hooks, because there is no choice yet to read. `verikt init` and `verikt analyze --init` also replace an existing `verikt.yaml` with one built from defaults, so set the key again afterwards; `analyze --init` writes only that file and installs no hooks. The flag can turn hooks off but not back on: `hooks: false` wins over leaving the flag out.
 
 Hooks an earlier run installed stay where they are. If the refresh hook is still installed, it compares `verikt.yaml` against the old `.verikt/.guide-hash` and regenerates the guide at the next session after you edit `verikt.yaml`, with whichever `verikt` is on `PATH`. To opt out fully, set `guide.hooks: false`, then delete both scripts, their entries in `.claude/settings.json` and `.verikt/.guide-hash`.
 
