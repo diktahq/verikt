@@ -76,12 +76,22 @@ changelog:
       - '^ci:'
       - '^chore:'
 
+# A tag with a prerelease suffix (v0.4.0-beta.1) is published as a GitHub
+# prerelease, which GitHub never marks Latest, so install.sh, which resolves
+# /releases/latest, keeps serving the newest stable release.
+release:
+  prerelease: auto
+
 brews:
   - repository:
       owner: diktahq
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Formula
+    # A prerelease tag (v0.4.0-beta.1) must not replace the stable formula: the
+    # release workflow's downgrade guard lets prereleases through, so this is the
+    # only thing keeping a beta off every `brew upgrade`.
+    skip_upload: auto
     homepage: https://github.com/diktahq/verikt
     description: Your architecture, in every agent session
     license: Elastic-2.0
