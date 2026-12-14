@@ -4,6 +4,12 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Path patterns that can never match are refused.** `verikt check`, `verikt guide`, `verikt analyze` and every command that writes `verikt.yaml` stop on a pattern in `components[].in`, `check.exclude` or `severity_overrides` paths that contains `\`, is empty (including a bare `./`), has spaces around it, is absolute, has an empty, `.` or `..` segment, or has a malformed bracket class such as an unclosed `[` or `[z-a]`. A proxy rule with one in `scope` or `exclude` is reported invalid. `\` is a glob escape to both matchers, not a separator, so `internal\domain\**` matched nothing: an exclude excluded nothing and a component claimed nothing. The error shows the `/` form. If you used `\` to match a metacharacter literally (`\[`, `\*`, `\?`), write a bracket class instead: `[[]`, `[*]`, `[?]`. A class negated with `!` (`[!x]`) is refused too: the engine read it as "not x" and Go as "`!` or `x`". Write `[^x]`, which both read as "not x".
+- **`rules.structure` directories are checked.** An empty, absolute or `..` entry in `required_dirs` or `forbidden_dirs` is refused by `check` and on save. An empty entry resolved to the project root, so a forbidden one always fired.
+- **`verikt add` and `verikt decide` check `verikt.yaml` first.** A config the save at the end would refuse now stops them before `add` writes a capability file or `decide` asks a question.
+
 ### Added
 
 - `verikt guide --no-hooks` writes the Claude rules and references without the hook scripts, the `.claude/settings.json` entries or `.verikt/.guide-hash`, for repositories that cannot let a hook run whichever `verikt` is on `PATH`. Set `guide.hooks: false` in `verikt.yaml` to make that the default for `verikt add` and every later `verikt guide`; `add` keeps the key when it rewrites the file. `verikt new` and `init` still write a new `verikt.yaml` and install the hooks, and `analyze --init` replaces `verikt.yaml` from defaults, dropping the key.
@@ -29,6 +35,8 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 - The symlink guard in the scaffold's empty-directory cleanup could never fire (INV-002); only WalkDir not following links kept it safe. It now checks every symlink before anything else.
 - A proxy rule scoped with a leading `./` (`./**/*.go`) matched nothing in the engine, while Go called the rule valid, so `verikt check` reported it stale instead of checking it. The engine now drops a leading `./` as Go does, and the shared glob fixture covers it. A component written `in: ["./internal/domain/**"]` was also reported as `orphan_package` for every package in it; that check now drops the `./` too.
 - `verikt new services/api --output-dir ws` dropped `services/` and scaffolded into `ws/api`. It now scaffolds into `ws/services/api`. A path argument that leaves `--output-dir` (absolute, or climbing with `..`) is refused instead of overriding it.
+- `rules.structure.required_dirs` and `forbidden_dirs` entries written with `\` (`internal\utils`) looked for a directory with a backslash in its name, so a forbidden directory was never found. They accept `\` as a separator and are trimmed, as `check.allowed_entrypoints` already was.
+- A proxy rule whose `scope` could not match was reported "stale: scope matches 0 files". It is reported invalid, naming the pattern.
 
 ### Changed
 

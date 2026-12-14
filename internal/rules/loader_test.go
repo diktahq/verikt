@@ -3,6 +3,7 @@ package rules
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -284,4 +285,26 @@ func writeFile(t *testing.T, dir, name, content string) {
 	require.NoError(t, err)
 	err = os.WriteFile(path, []byte(content), 0o644)
 	require.NoError(t, err)
+}
+
+func TestValidateRule_RejectsAnInvalidScopeOrExcludePattern(t *testing.T) {
+	cases := []struct {
+		rule Rule
+		want string
+	}{
+		{Rule{ID: "a", Engine: "grep", Pattern: "x", Scope: []string{`internal\**\*.go`}}, `scope[0]`},
+		{Rule{ID: "b", Engine: "grep", Pattern: "x", Scope: []string{"**/*.go"}, Exclude: []string{`gen\**`}}, `exclude[0]`},
+		{Rule{ID: "c", Engine: "grep", Pattern: "x", Scope: []string{"[abc/**"}}, `scope[0]`},
+		{Rule{ID: "d", Engine: "grep", Pattern: "x", Scope: []string{"**/*.go"}, Exclude: []string{"/abs/**"}}, `exclude[0]`},
+		// Both bad: scope is reported, every time.
+		{Rule{ID: "e", Engine: "grep", Pattern: "x", Scope: []string{"/abs/**"}, Exclude: []string{`gen\**`}}, `scope[0]`},
+	}
+	for _, c := range cases {
+		for run := 0; run < 20; run++ {
+			got := ValidateRule(c.rule, c.rule.ID+".yaml", t.TempDir())
+			if got.Status != "invalid" || !strings.Contains(got.Error, c.want) {
+				t.Fatalf("rule %s: want invalid naming %s, got %s %q", c.rule.ID, c.want, got.Status, got.Error)
+			}
+		}
+	}
 }

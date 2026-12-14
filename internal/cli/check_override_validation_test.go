@@ -161,3 +161,18 @@ func TestCheckRecordsProxyWaiversWhenDetectorsAreSkipped(t *testing.T) {
 	assert.Contains(t, out, "WAIVED (1)")
 	assert.Contains(t, out, "panics are fatal by design")
 }
+
+// A "\" in a pattern is a glob escape to both matchers, so "gen\**" excluded
+// nothing. check refuses it, naming the file and the field.
+func TestCheckRejectsABackslashInAPattern(t *testing.T) {
+	dir := writeCheckProject(t, `check:
+  exclude: ['gen\**']
+`)
+
+	_, err := runCheckJSON(t, &checkFlags{projectPath: dir, proxyRules: true})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "verikt.yaml")
+	assert.Contains(t, err.Error(), "check.exclude[0]")
+	assert.Contains(t, err.Error(), `"gen/**"`)
+}

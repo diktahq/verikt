@@ -399,3 +399,22 @@ func writeGoFile(t *testing.T, dir, rel, content string) {
 		t.Fatal(err)
 	}
 }
+
+// required_dirs and forbidden_dirs are directory paths, not patterns, and take
+// "\" as a separator like allowed_entrypoints does. "utils\" looked for a
+// directory literally named "utils\", so the forbidden one was never found.
+func TestCheckStructure_BackslashSeparatedDirs(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "internal", "utils"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	violations := checkStructure(config.StructureConfig{
+		RequiredDirs:  []string{`internal\utils`, " internal/utils "},
+		ForbiddenDirs: []string{`internal\utils\`},
+	}, dir)
+
+	if len(violations) != 1 || violations[0].Rule != "forbidden_dir" {
+		t.Fatalf("want only the forbidden_dir violation, got %+v", violations)
+	}
+}

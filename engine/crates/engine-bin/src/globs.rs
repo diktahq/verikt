@@ -109,12 +109,19 @@ mod tests {
             let fields: Vec<&str> = line.split('\t').collect();
             assert_eq!(fields.len(), 3, "line {} is malformed: {line:?}", i + 1);
 
-            let pattern = fields[0].trim();
+            // Untrimmed: whitespace around a pattern is a case under test.
+            let pattern = fields[0];
             let path = fields[1].trim();
             let want = match fields[2].trim() {
                 "match" => true,
                 "no-match" => false,
-                other => panic!("line {}: expected match|no-match, got {other:?}", i + 1),
+                // Go refuses these patterns at load (pathglob.Validate), so
+                // none reaches the engine; there is nothing to match here.
+                "invalid" => continue,
+                other => panic!(
+                    "line {}: expected match|no-match|invalid, got {other:?}",
+                    i + 1
+                ),
             };
 
             let set = build_globset(std::slice::from_ref(&pattern.to_string()))

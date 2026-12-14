@@ -7,7 +7,10 @@
 # defect where five Go matchers disagreed about `in: ["**"]` — one pattern
 # string, several implementations, agreement asserted only in prose.
 #
-# Format: <pattern> <TAB> <path> <TAB> match|no-match
+# Format: <pattern> <TAB> <path> <TAB> match|no-match|invalid
+# An invalid row names a pattern pathglob.Validate refuses (its path is unused,
+# write "-"). The engine skips those rows: Go refuses the pattern at load, so it
+# never reaches the engine.
 # Lines starting with # and blank lines are ignored.
 
 # The catch-all. globset matches "**" against any path; the Go side needed a
@@ -76,5 +79,40 @@ v?/**	v10/handler.go	no-match
 ./internal/**	internal/app/x.go	match
 ./internal	internal/app/x.go	match
 ./internal/**	cmd/main.go	no-match
-./	internal/a.go	no-match
-./	main.go	no-match
+
+# A bracket class is the way to match a metacharacter literally, on both sides.
+[[]slug]/**	[slug]/page.tsx	match
+[[]slug]/**	s/page.tsx	no-match
+app/[*]/**	app/*/x.ts	match
+app/[*]/**	app/a/x.ts	no-match
+
+# Patterns that can never mean what was written. "\" is a glob escape to both
+# matchers, never a separator, so "internal\domain\**" matched nothing; the
+# rest can never match a project-relative path or do not parse.
+internal\domain\**	-	invalid
+.\gen\**	-	invalid
+a\	-	invalid
+	-	invalid
+./	-	invalid
+/abs/**	-	invalid
+../shared/**	-	invalid
+internal/../x	-	invalid
+[abc/**	-	invalid
+# filepath.Match stops at the first "*" against an empty name, so these passed a
+# Match-based check; globset refuses to compile them and drops the pattern.
+a*[abc	-	invalid
+*a*[bad	-	invalid
+[z-a]/**	-	invalid
+# Shapes that can never match a clean project-relative path.
+ internal/**	-	invalid
+internal/** 	-	invalid
+././internal/**	-	invalid
+internal/./x	-	invalid
+.	-	invalid
+internal//x	-	invalid
+C:/repo/**	-	invalid
+# "[^x]" negates on both sides; "[!x]" negates in globset but is a literal "!"
+# in Go, so it is refused in favour of "[^x]".
+[^x]/**	y/a.go	match
+[^x]/**	x/a.go	no-match
+[!x]/**	-	invalid

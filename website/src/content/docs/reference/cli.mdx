@@ -326,7 +326,7 @@ For a whole file or directory, use `severity_overrides` with the rule id and
 | Code | Meaning |
 |------|---------|
 | 0 | No finding at or above the fail threshold. Warnings may be present. |
-| 1 | A finding at or above the fail threshold was found, a proxy rule could not run, or the check itself failed: no `verikt.yaml`, an unknown capability, an invalid `check.fail_on`, `check.silent_ci_swallow.extra_commands`, `check.allowed_entrypoints` or `severity_overrides` entry in it, an unresolvable `--diff` ref, or the analysis engine unavailable without `--allow-degraded` |
+| 1 | A finding at or above the fail threshold was found, a proxy rule could not run, or the check itself failed: no `verikt.yaml`, an unknown capability, an invalid `check.fail_on`, `check.silent_ci_swallow.extra_commands`, `check.allowed_entrypoints`, `severity_overrides`, `rules.structure` directory or path-pattern entry in it, an unresolvable `--diff` ref, or the analysis engine unavailable without `--allow-degraded` |
 
 One rule decides pass or fail for every finding — built-in detectors,
 anti-patterns, proxy rules and decision gates alike — after `severity_overrides`

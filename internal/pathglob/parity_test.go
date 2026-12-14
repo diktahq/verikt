@@ -16,6 +16,8 @@ type ParityCase struct {
 	Pattern string
 	Path    string
 	Match   bool
+	// Invalid rows name patterns pathglob.Validate refuses; Path is unused.
+	Invalid bool
 	Line    int
 }
 
@@ -41,20 +43,24 @@ func LoadParityCases(t *testing.T, path string) []ParityCase {
 		fields := strings.Split(scanner.Text(), "\t")
 		require.Len(t, fields, 3, "line %d is malformed: %q", line, text)
 
-		var want bool
+		var want, invalid bool
 		switch strings.TrimSpace(fields[2]) {
 		case "match":
 			want = true
 		case "no-match":
 			want = false
+		case "invalid":
+			invalid = true
 		default:
-			t.Fatalf("line %d: expected match|no-match, got %q", line, fields[2])
+			t.Fatalf("line %d: expected match|no-match|invalid, got %q", line, fields[2])
 		}
 
 		cases = append(cases, ParityCase{
-			Pattern: strings.TrimSpace(fields[0]),
+			// Untrimmed: whitespace around a pattern is a case under test.
+			Pattern: fields[0],
 			Path:    strings.TrimSpace(fields[1]),
 			Match:   want,
+			Invalid: invalid,
 			Line:    line,
 		})
 	}
@@ -74,12 +80,18 @@ func LoadParityCases(t *testing.T, path string) []ParityCase {
 func TestGoMatcherAgreesWithSharedParityFixture(t *testing.T) {
 	cases := LoadParityCases(t, filepath.Join("testdata", "parity-cases.txt"))
 
+	checked := 0
 	for _, c := range cases {
+		if c.Invalid {
+			continue
+		}
+		checked++
 		got := pathglob.Match(c.Pattern, c.Path)
 		require.Equal(t, c.Match, got,
 			"line %d: Match(%q, %q) = %v, fixture says %v",
 			c.Line, c.Pattern, c.Path, got, c.Match)
 	}
+	require.NotZero(t, checked, "no match rows checked; this test guards nothing")
 }
 
 // The fixture must stay reachable from the Rust side, which reads it by relative
@@ -93,4 +105,24 @@ func TestParityFixtureIsWhereTheEngineExpectsIt(t *testing.T) {
 	_, err := os.Stat(resolved)
 	require.NoError(t, err,
 		"the Rust parity test reads %q relative to engine/crates/engine-bin; keep them in step", fromEngineCrate)
+}
+
+// Validate refuses every "invalid" row and accepts every pattern the fixture
+// specifies matching for, so the two halves of the spec cannot drift apart.
+// The engine skips invalid rows: Go refuses those patterns before a rule or a
+// component reaches it.
+func TestValidateAgreesWithSharedParityFixture(t *testing.T) {
+	cases := LoadParityCases(t, filepath.Join("testdata", "parity-cases.txt"))
+
+	invalid := 0
+	for _, c := range cases {
+		err := pathglob.Validate(c.Pattern)
+		if c.Invalid {
+			invalid++
+			require.Error(t, err, "line %d: Validate(%q) accepted a pattern the fixture marks invalid", c.Line, c.Pattern)
+			continue
+		}
+		require.NoError(t, err, "line %d: Validate(%q) refused a pattern the fixture matches with", c.Line, c.Pattern)
+	}
+	require.NotZero(t, invalid, "no invalid rows; this test guards half of nothing")
 }

@@ -728,7 +728,7 @@ func computeMetrics(cfg *config.VeriktConfig, result *CheckResult) {
 func checkStructure(rules config.StructureConfig, projectPath string) []Violation {
 	var violations []Violation
 	for _, dir := range rules.RequiredDirs {
-		dirPath := filepath.Join(projectPath, filepath.FromSlash(strings.TrimSuffix(dir, "/")))
+		dirPath := structureDirPath(projectPath, dir)
 		if _, err := os.Stat(dirPath); errors.Is(err, fs.ErrNotExist) {
 			violations = append(violations, Violation{
 				Category: "structure",
@@ -739,7 +739,7 @@ func checkStructure(rules config.StructureConfig, projectPath string) []Violatio
 		}
 	}
 	for _, dir := range rules.ForbiddenDirs {
-		dirPath := filepath.Join(projectPath, filepath.FromSlash(strings.TrimSuffix(dir, "/")))
+		dirPath := structureDirPath(projectPath, dir)
 		if _, err := os.Stat(dirPath); err == nil {
 			violations = append(violations, Violation{
 				Category: "structure",
@@ -750,6 +750,14 @@ func checkStructure(rules config.StructureConfig, projectPath string) []Violatio
 		}
 	}
 	return violations
+}
+
+// structureDirPath resolves a rules.structure.required_dirs or forbidden_dirs
+// entry. These are directory paths, not patterns: like allowed_entrypoints,
+// they take "\" as a separator and are trimmed, so "utils\" no longer looks
+// for a directory with a backslash in its name.
+func structureDirPath(projectPath, dir string) string {
+	return filepath.Join(projectPath, filepath.FromSlash(config.NormalizeEntrypoint(dir)))
 }
 
 func structureRuleCount(rules config.StructureConfig) int {

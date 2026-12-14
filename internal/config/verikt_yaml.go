@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/diktahq/verikt/internal/pathglob"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -275,6 +276,8 @@ func ValidateVeriktYAML(cfg *VeriktConfig) []error {
 	}
 	errs = append(errs, ValidateSilentCISwallow(cfg.Check.SilentCISwallow)...)
 	errs = append(errs, validateSeverityOverrides(cfg.SeverityOverrides)...)
+	errs = append(errs, ValidatePathPatterns(cfg)...)
+	errs = append(errs, ValidateStructureDirs(cfg.Rules.Structure)...)
 	return errs
 }
 
@@ -596,4 +599,66 @@ func defaultTypeScriptConfig(cfg *VeriktConfig, architecture string) *VeriktConf
 		cfg.Templates = TemplateSourceConfig{Source: "verikt/typescript/hexagonal"}
 	}
 	return cfg
+}
+
+// ValidatePathPatterns refuses glob patterns that can never mean what was
+// written (see pathglob.Validate): components[].in, check.exclude and
+// severity_overrides paths. A "\" read as an escape, an absolute or ".."
+// pattern, or one that does not parse matched nothing, so an exclude excluded
+// nothing and a component claimed nothing, without a word.
+func ValidatePathPatterns(cfg *VeriktConfig) []error {
+	if cfg == nil {
+		return nil
+	}
+	var errs []error
+	check := func(field, pattern string) {
+		if err := pathglob.Validate(pattern); err != nil {
+			errs = append(errs, fmt.Errorf("%s %q: %w", field, pattern, err))
+		}
+	}
+	for i, comp := range cfg.Components {
+		for j, p := range comp.In {
+			check(fmt.Sprintf("components[%d].in[%d]", i, j), p)
+		}
+	}
+	for i, p := range cfg.Check.Exclude {
+		check(fmt.Sprintf("check.exclude[%d]", i), p)
+	}
+	keys := make([]string, 0, len(cfg.SeverityOverrides))
+	for key := range cfg.SeverityOverrides {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		for i, o := range cfg.SeverityOverrides[key] {
+			for j, p := range o.Paths {
+				check(fmt.Sprintf("severity_overrides[%q][%d].paths[%d]", key, i, j), p)
+			}
+		}
+	}
+	return errs
+}
+
+// ValidateStructureDirs refuses a rules.structure.required_dirs or
+// forbidden_dirs entry that cannot name a directory inside the project. An
+// empty entry resolved to the project root, which always exists, so a
+// forbidden one always fired; an absolute or ".." entry looked outside it.
+func ValidateStructureDirs(s StructureConfig) []error {
+	var errs []error
+	check := func(field string, dirs []string) {
+		for i, raw := range dirs {
+			d := NormalizeEntrypoint(raw)
+			switch {
+			case d == "" || d == ".":
+				errs = append(errs, fmt.Errorf("rules.structure.%s[%d] is empty", field, i))
+			case path.IsAbs(d) || filepath.IsAbs(raw):
+				errs = append(errs, fmt.Errorf("rules.structure.%s[%d] %q must be a project-relative path", field, i, raw))
+			case d == ".." || strings.HasPrefix(d, "../"):
+				errs = append(errs, fmt.Errorf("rules.structure.%s[%d] %q must not leave the project", field, i, raw))
+			}
+		}
+	}
+	check("required_dirs", s.RequiredDirs)
+	check("forbidden_dirs", s.ForbiddenDirs)
+	return errs
 }

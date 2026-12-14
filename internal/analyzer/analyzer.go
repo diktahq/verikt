@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"go/ast"
 	"os"
@@ -94,6 +95,11 @@ func (a *Analyzer) Analyze(_ context.Context) (*provider.AnalyzeResponse, error)
 
 	if veriktPath, err := config.FindVeriktYAML(a.path); err == nil {
 		if cfg, err := config.LoadVeriktYAML(veriktPath); err == nil {
+			// A component pattern that can never match claims nothing, and every
+			// package would be reported as an orphan.
+			if errs := config.ValidatePathPatterns(cfg); len(errs) > 0 {
+				return nil, fmt.Errorf("%s: %w", veriktPath, errors.Join(errs...))
+			}
 			result.Violations = graph.LayerViolations(depGraph, cfg.Components)
 			result.Violations = append(result.Violations, unclaimedPackageViolations(a.pkgs, a.path, cfg)...)
 		}

@@ -53,6 +53,11 @@ func runAdd(ctx context.Context, capabilities []string, dryRun bool) error {
 	if err != nil {
 		return fmt.Errorf("load verikt.yaml: %w", err)
 	}
+	// add writes capability files before it saves verikt.yaml; a config the
+	// save would refuse must stop it before the first file is written.
+	if errs := config.ValidateVeriktYAML(cfg); len(errs) > 0 {
+		return fmt.Errorf("%s: %w", cfgPath, errors.Join(errs...))
+	}
 
 	providerImpl, err := provider.Get(cfg.Language)
 	if err != nil {

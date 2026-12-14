@@ -3,12 +3,15 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/diktahq/verikt/internal/config"
 	_ "github.com/diktahq/verikt/providers/golang"
+	"go.yaml.in/yaml/v3"
 )
 
 func executeCommand(t *testing.T, args ...string) (string, error) {
@@ -790,6 +793,54 @@ func TestAddUnknownCapability(t *testing.T) {
 	}
 }
 
+// add writes capability files before saving verikt.yaml; a config the save
+// refuses has to stop it first, or the files are left on disk unrecorded.
+func TestAddRefusesAnInvalidConfigBeforeWriting(t *testing.T) {
+	tmp := t.TempDir()
+	svcDir := scaffoldHexagonal(t, tmp, "add-invalid")
+	cfgPath := filepath.Join(svcDir, "verikt.yaml")
+	cfg, err := config.LoadVeriktYAML(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Check.Exclude = append(cfg.Check.Exclude, `gen\**`)
+	raw, err := yaml.Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfgPath, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := listFiles(t, svcDir)
+
+	chdir(t, svcDir)
+	_, err = executeCommand(t, "add", "redis")
+	if err == nil || !strings.Contains(err.Error(), `check.exclude[`) || !strings.Contains(err.Error(), `"gen/**"`) {
+		t.Fatalf("add: want an error naming the check.exclude entry, got %v", err)
+	}
+	if after := listFiles(t, svcDir); len(after) != len(before) {
+		t.Errorf("add wrote files before refusing: %d before, %d after", len(before), len(after))
+	}
+}
+
+func listFiles(t *testing.T, root string) []string {
+	t.Helper()
+	var files []string
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			files = append(files, p)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
 func TestAddWithoutVeriktYaml(t *testing.T) {
 	tmp := t.TempDir()
 	chdir(t, tmp)
@@ -925,5 +976,21 @@ func TestDiffCleanProject(t *testing.T) {
 
 	if !strings.Contains(out, "drift score: 0.00") {
 		t.Errorf("expected drift score 0.00 in output, got:\n%s", out)
+	}
+}
+
+// guide writes component patterns into the agent's rules; a pattern that
+// cannot match would hand every agent session a directory that does not exist.
+func TestGuideRejectsAnInvalidComponentPattern(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	yaml := "language: go\narchitecture: flat\ncomponents:\n  - name: domain\n    in: ['internal\\domain\\**']\n"
+	if err := os.WriteFile(filepath.Join(tmp, "verikt.yaml"), []byte(yaml), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := executeCommand(t, "guide", "--target", "claude")
+	if err == nil || !strings.Contains(err.Error(), "components[0].in[0]") {
+		t.Fatalf("want guide to refuse the pattern, got %v", err)
 	}
 }

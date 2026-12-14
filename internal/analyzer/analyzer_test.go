@@ -2,7 +2,9 @@ package analyzer
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -79,5 +81,29 @@ func TestAnalyzerInvalidPath(t *testing.T) {
 	a := New(filepath.Join("testdata", "missing"))
 	if err := a.LoadPackages(""); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+// analyze reads components and check.exclude from verikt.yaml; a pattern that
+// can never match left every package unclaimed, reported as orphans.
+func TestAnalyzerRefusesAnInvalidPathPattern(t *testing.T) {
+	dir := t.TempDir()
+	writeFile := func(name, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile("go.mod", "module example.com/bad\n\ngo 1.22\n")
+	writeFile("main.go", "package main\n\nfunc main() {}\n")
+	writeFile("verikt.yaml", "language: go\narchitecture: flat\ncomponents:\n  - name: app\n    in: ['cmd\\**']\n")
+
+	a := New(dir)
+	if err := a.LoadPackages(""); err != nil {
+		t.Fatalf("LoadPackages() error = %v", err)
+	}
+	_, err := a.Analyze(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "components[0].in[0]") {
+		t.Fatalf("Analyze() error = %v, want one naming components[0].in[0]", err)
 	}
 }

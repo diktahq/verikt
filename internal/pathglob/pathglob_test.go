@@ -1,6 +1,9 @@
 package pathglob
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestMatch(t *testing.T) {
 	tests := []struct {
@@ -85,5 +88,39 @@ func TestMatchAny(t *testing.T) {
 	}
 	if MatchAny("internal/checker/checker.go", nil) {
 		t.Error("an empty pattern list matches nothing")
+	}
+}
+
+// The refusal for a backslash shows the pattern rewritten with "/", so the fix
+// is in the message.
+func TestValidate_BackslashErrorShowsTheSlashForm(t *testing.T) {
+	err := Validate(`internal\domain\**`)
+	if err == nil || !strings.Contains(err.Error(), `"internal/domain/**"`) {
+		t.Fatalf("want the slash form in the error, got %v", err)
+	}
+}
+
+// The "/" form is offered only when it is itself valid; "\\abs\\**" rewritten
+// is "/abs/**", which is refused next.
+func TestValidate_BackslashHintOnlyWhenTheSlashFormIsValid(t *testing.T) {
+	err := Validate(`\abs\**`)
+	if err == nil || strings.Contains(err.Error(), "/abs/**") {
+		t.Fatalf("want no rewrite hint, got %v", err)
+	}
+	err = Validate(`app/\[slug\]/**`)
+	if err == nil || !strings.Contains(err.Error(), "[[]") {
+		t.Fatalf("want the bracket-class hint for an escaped metacharacter, got %v", err)
+	}
+}
+
+// "[!x]" means "not x" to the engine and "! or x" to Go; "[^x]" means
+// "not x" to both, so the error points there.
+func TestValidate_BangNegationPointsToCaret(t *testing.T) {
+	err := Validate("app/[!x]*.go")
+	if err == nil || !strings.Contains(err.Error(), "[^") {
+		t.Fatalf("want an error suggesting [^, got %v", err)
+	}
+	if err := Validate("app/[a!]*.go"); err != nil {
+		t.Errorf("a \"!\" that does not open a class is literal on both sides: %v", err)
 	}
 }
