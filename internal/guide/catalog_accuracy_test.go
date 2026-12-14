@@ -232,6 +232,19 @@ var featureClaims = []struct {
 	},
 }
 
+// The reference pages and matrix.go describe the Go provider's capabilities, so
+// they are no evidence about a TypeScript capability that shares a name with
+// one. Checking them against TypeScript templates fails the day Go gains a
+// feature TypeScript lacks.
+func TestReferenceClaimsBelongToTheGoProviderOnly(t *testing.T) {
+	_, ok := referenceCapabilityClaims(t, "golang", "postgres")
+	require.True(t, ok, "postgres is a Go capability with a matrix row")
+	for name := range providerCapabilities(t, "typescript") {
+		_, ok := referenceCapabilityClaims(t, "typescript", name)
+		require.False(t, ok, "%s: the Go reference pages must not be read against typescript templates", name)
+	}
+}
+
 func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
 	checked := 0
 	for _, provider := range []string{"golang", "typescript"} {
@@ -244,7 +257,7 @@ func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
 			if page, ok := websiteCapabilityClaims(t, name); ok {
 				surfaces["website page"] = page
 			}
-			if rows, ok := referenceCapabilityClaims(t, name); ok {
+			if rows, ok := referenceCapabilityClaims(t, provider, name); ok {
 				surfaces["reference pages"] = rows
 			}
 			for surface, text := range surfaces {
@@ -403,8 +416,12 @@ func capabilitySources(t *testing.T, provider, name string) string {
 // ships: its row in the two capabilities matrices and its entry on the
 // concepts page. They repeat the capability's description, so a fix to the
 // capability's own page leaves them stale unless something checks them.
-func referenceCapabilityClaims(t *testing.T, name string) (string, bool) {
+func referenceCapabilityClaims(t *testing.T, provider, name string) (string, bool) {
 	t.Helper()
+	// These pages and matrix.go describe the Go provider only.
+	if provider != "golang" {
+		return "", false
+	}
 	var parts []string
 	for _, path := range []string{
 		filepath.Join("..", "..", "docs", "reference", "capabilities-matrix.md"),
