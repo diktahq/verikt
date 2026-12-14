@@ -342,7 +342,8 @@ func applyEnv(cfg *Config) error {
 	{{- end}}
 	{{- if .HasNATS}}
 	// Credential: has no yaml key, so this is the only way to supply it.
-	collect(&errs, setURL(&cfg.NATS.URL, "NATS_URL"))
+	// nats.Connect takes a comma-separated server list, so this may be one.
+	collect(&errs, setURLList(&cfg.NATS.URL, "NATS_URL"))
 	{{- end}}
 	{{- if .HasElasticsearch}}
 	// Credential: has no yaml key, so this is the only way to supply it.
@@ -422,27 +423,10 @@ func setBool(target *bool, key string) error {
 
 {{- if or .HasNATS .HasElasticsearch}}
 
-// setURL assigns a URL from the environment when it is set. A blank or
-// malformed value is an error that names the variable but not the value, which
-// may carry a password.
-func setURL(target *string, key string) error {
-	v, ok := os.LookupEnv(key)
-	if !ok {
-		return nil
-	}
-	v = strings.TrimSpace(v)
-	if v == "" {
-		return fmt.Errorf("%s is set but empty", key)
-	}
-	if _, err := url.Parse(v); err != nil {
-		return fmt.Errorf("%s is not a valid URL", key)
-	}
-	*target = v
-	return nil
-}
-
-// setURLs is setURL for a comma-separated list. A list with no URL is an error:
-// clients given none fall back to localhost without a word.
+// setURLs assigns a comma-separated URL list from the environment when it is
+// set. A list with no URL, or an entry that does not parse, is an error that
+// names the variable but not the value, which may carry a password. Clients
+// given no URL fall back to localhost without a word.
 func setURLs(target *[]string, key string) error {
 	if _, ok := os.LookupEnv(key); !ok {
 		return nil
@@ -454,12 +438,25 @@ func setURLs(target *[]string, key string) error {
 	}
 	for i, u := range urls {
 		if _, err := url.Parse(u); err != nil {
-			return fmt.Errorf("%s: entry %d is not a valid URL", key, i+1)
+			return fmt.Errorf("%s: entry %d is not a valid URL (check the host, port and any %%-escapes)", key, i+1)
 		}
 	}
 	*target = urls
 	return nil
 }
+{{- if .HasNATS}}
+
+// setURLList is setURLs for a client that takes the list as one string, as
+// nats.Connect does. The value is kept as written once every entry parses.
+func setURLList(target *string, key string) error {
+	var urls []string
+	if err := setURLs(&urls, key); err != nil || urls == nil {
+		return err
+	}
+	*target = strings.TrimSpace(os.Getenv(key))
+	return nil
+}
+{{- end}}
 {{- end}}
 
 // setStrings assigns a comma-separated environment variable to target.

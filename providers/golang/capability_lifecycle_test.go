@@ -21,8 +21,10 @@ const lifecycleGoMod = "module example.com/rendered\n\ngo 1.22\n\nrequire golang
 
 const lifecycleBehaviourTest = `import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -71,20 +73,55 @@ func TestShutdownHooksWaitForRunnablesToStop(t *testing.T) {
 	}
 }
 
-// A runnable that never stops must not hold the hooks back past the budget.
-func TestShutdownHooksRunAtTheDeadlineIfARunnableHangs(t *testing.T) {
+// A runnable that never stops must not hold the hooks back past the budget,
+// and the hooks still need time of their own: a drain or a flush handed an
+// expired context gives up at once. The shutdown was not clean, so Run says so.
+func TestShutdownHooksGetTimeWhenARunnableHangs(t *testing.T) {
 	app := quietApp().WithShutdownTimeout(200 * time.Millisecond)
-	var hooked atomic.Bool
+	var hooked, hadTime atomic.Bool
 	app.Register("stuck", runFunc(func(context.Context) error { select {} }))
-	app.OnShutdown("db", func(context.Context) error { hooked.Store(true); return nil })
+	app.OnShutdown("db", func(ctx context.Context) error {
+		hadTime.Store(ctx.Err() == nil)
+		hooked.Store(true)
+		return nil
+	})
 
 	ctx, cancel := context.WithCancel(context.Background())
-	go func() { _ = app.Run(ctx) }()
+	done := make(chan error, 1)
+	go func() { done <- app.Run(ctx) }()
 	time.Sleep(20 * time.Millisecond)
 	cancel()
-	time.Sleep(time.Second)
+	var err error
+	select {
+	case err = <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Run did not return after the shutdown deadline")
+	}
 	if !hooked.Load() {
 		t.Fatal("the shutdown hooks never ran because a runnable did not stop")
+	}
+	if !hadTime.Load() {
+		t.Fatal("the shutdown hooks were handed a context that had already expired")
+	}
+	if err == nil {
+		t.Fatal("Run reported a clean shutdown although a component never stopped")
+	}
+}
+
+// A component that failed must not be hidden by another that hangs.
+func TestRunReportsAFailureEvenWhenAnotherRunnableHangs(t *testing.T) {
+	app := quietApp().WithShutdownTimeout(200 * time.Millisecond)
+	app.Register("broken", runFunc(func(context.Context) error { return errors.New("boom") }))
+	app.Register("stuck", runFunc(func(context.Context) error { select {} }))
+	done := make(chan error, 1)
+	go func() { done <- app.Run(context.Background()) }()
+	select {
+	case err := <-done:
+		if err == nil || !strings.Contains(err.Error(), "boom") {
+			t.Fatalf("Run = %v, want the component's failure", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Run did not return")
 	}
 }
 

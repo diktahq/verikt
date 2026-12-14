@@ -59,6 +59,20 @@ func TestEmptyElasticsearchAddressesAreRefused(t *testing.T) {
 	}
 }
 
+// nats.Connect takes a comma-separated server list and trims each entry; the
+// nats.go README writes one with spaces. The config must accept what it does.
+func TestNATSServerListIsAccepted(t *testing.T) {
+	list := "nats://a:4222, nats://b:4222"
+	t.Setenv("NATS_URL", list)
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatalf("Load refused a NATS server list: %v", err)
+	}
+	if cfg.NATS.URL != list {
+		t.Fatalf("NATS.URL = %q, want %q", cfg.NATS.URL, list)
+	}
+}
+
 func TestBlankNATSURLIsRefused(t *testing.T) {
 	t.Setenv("NATS_URL", "   ")
 	if _, err := Load(""); err == nil || !strings.Contains(err.Error(), "NATS_URL") {
