@@ -2,8 +2,10 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -25,6 +27,7 @@ type newCommandOptions struct {
 	OutputDir    string
 	Sets         []string
 	GuideMode    string
+	Force        bool
 }
 
 func newNewCommand(_ *globalOptions) *cobra.Command {
@@ -65,13 +68,14 @@ This command runs an interactive wizard by default, or can be used non-interacti
 	cmd.Flags().StringVar(&opts.Name, "name", "", "Project/service name")
 	cmd.Flags().StringVar(&opts.Language, "language", "", "Project language (defaults to go)")
 	cmd.Flags().StringVar(&opts.Template, "template", "", "Legacy template name (use --arch instead)")
-	cmd.Flags().StringVar(&opts.Architecture, "arch", "", "Architecture pattern (hexagonal, flat)")
+	cmd.Flags().StringVar(&opts.Architecture, "arch", "", "Architecture pattern (hexagonal, clean, layered, flat; TypeScript: hexagonal, flat)")
 	cmd.Flags().StringVar(&opts.Capabilities, "cap", "", "Capabilities (comma-separated: http-api,mysql,redis)")
 	cmd.Flags().BoolVar(&opts.NoWizard, "no-wizard", false, "Disable interactive wizard")
 	cmd.Flags().StringVar(&opts.ModulePath, "module", "", "Go module path")
 	cmd.Flags().StringVar(&opts.OutputDir, "output-dir", ".", "Output directory")
 	cmd.Flags().StringArrayVar(&opts.Sets, "set", nil, "Template variable assignment (key=value), repeatable")
 	cmd.Flags().StringVar(&opts.GuideMode, "guide-mode", "", "AI agent guide mode: passive|audit|prompted (default: passive)")
+	cmd.Flags().BoolVar(&opts.Force, "force", false, "Scaffold into an existing directory that is not empty, overwriting files with the same names")
 
 	return cmd
 }
@@ -92,6 +96,9 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 
 	if strings.TrimSpace(opts.Name) == "" {
 		return fmt.Errorf("project name is required")
+	}
+	if err := validateProjectName(opts.Name); err != nil {
+		return err
 	}
 	if strings.TrimSpace(opts.ModulePath) == "" {
 		opts.ModulePath = fmt.Sprintf("example.com/%s", opts.Name)
@@ -134,11 +141,18 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 		options["guide_mode"] = opts.GuideMode
 	}
 
+	outputDir := filepath.Clean(filepath.Join(opts.OutputDir, opts.Name))
+	if !opts.Force {
+		if err := ensureEmptyOrMissing(outputDir); err != nil {
+			return err
+		}
+	}
+
 	request := provider.ScaffoldRequest{
 		ProjectName:  opts.Name,
 		ModulePath:   opts.ModulePath,
 		TemplateName: template,
-		OutputDir:    filepath.Clean(filepath.Join(opts.OutputDir, opts.Name)),
+		OutputDir:    outputDir,
 		Options:      options,
 	}
 
@@ -436,4 +450,32 @@ func listCapabilities(tFS fs.FS) ([]capEntry, error) {
 		})
 	}
 	return caps, nil
+}
+
+// validateProjectName rejects a name that is not a single directory name. The
+// project is written to <output-dir>/<name>, so "..", "." or a name with a
+// separator would put it somewhere other than a new directory: `--name ..`
+// scaffolded into the parent of the working directory.
+func validateProjectName(name string) error {
+	if name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+		return fmt.Errorf("invalid project name %q: it must be a single directory name (use --output-dir to choose where it is created)", name)
+	}
+	return nil
+}
+
+// ensureEmptyOrMissing refuses to scaffold into a directory that already holds
+// files. The renderer truncates every file it writes, so scaffolding over an
+// existing project replaced its go.mod, main.go and the rest without a word.
+func ensureEmptyOrMissing(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("check output directory %s: %w", dir, err)
+	}
+	if len(entries) > 0 {
+		return fmt.Errorf("%s already exists and is not empty; verikt new would overwrite its files. Choose another name, or pass --force to scaffold into it anyway", dir)
+	}
+	return nil
 }
