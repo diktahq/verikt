@@ -74,7 +74,7 @@ func RunRules(rulesDir, projectRoot string, allowedFiles []string, client *engin
 			}
 			result.GrepEngine = GrepEngineRust
 			result.Violations = append(result.Violations, violations...)
-			applyEngineStatuses(result, engineStatuses)
+			applyEngineStatuses(result, engineStatuses, len(allowedFiles) > 0)
 		} else {
 			result.GrepEngine = GrepEngineGo
 			result.Violations = append(result.Violations, runGrepFallback(grepRules, projectRoot, allowedFiles, result)...)
@@ -110,7 +110,13 @@ func runGrepFallback(grepRules []Rule, projectRoot string, allowedFiles []string
 }
 
 // applyEngineStatuses updates result.Statuses with stale/invalid signals from the engine.
-func applyEngineStatuses(result *RunResult, engineStatuses map[string]pb.RuleStatus_Status) {
+//
+// narrowed is true when the run covers only some files (--staged, --diff). The
+// engine counts a rule's scope over the files it was given, so a rule whose
+// scope holds none of the staged files comes back STALE. Staleness is a property
+// of the rule against the whole project, which LoadRules already decided, so the
+// engine's STALE is ignored for a narrowed run.
+func applyEngineStatuses(result *RunResult, engineStatuses map[string]pb.RuleStatus_Status, narrowed bool) {
 	for i, s := range result.Statuses {
 		engineStatus, ok := engineStatuses[s.Rule.ID]
 		if !ok {
@@ -118,6 +124,9 @@ func applyEngineStatuses(result *RunResult, engineStatuses map[string]pb.RuleSta
 		}
 		switch engineStatus {
 		case pb.RuleStatus_STALE:
+			if narrowed {
+				continue
+			}
 			result.Statuses[i].Status = "stale"
 			result.Statuses[i].Error = "scope matches 0 files"
 		case pb.RuleStatus_INVALID:
