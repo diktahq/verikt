@@ -7,6 +7,9 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 ### Fixed
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
+- Describe the Go `elasticsearch` capability as it is scaffolded: a client that indexes, searches and deletes one document at a time. The wizard, guide and website no longer promise index management, index lifecycle management, search query builders or bulk operations, none of which the templates contain. `TestCapabilityDescriptionsOnlyClaimShippedFeatures` now checks the capabilities matrices, the whole concepts entry and the `matrix.go` description as well as the capability's own page, so a claim that outlives its code fails the build.
+- Describe the Go `dynamodb` capability as it is scaffolded: a client built from a region and a repository with `PutItem`, `GetItem` and `Query` on one table. It no longer promises query builders, table operations or endpoint configuration. Its page said it requires `platform` while `capability.yaml` requires nothing.
+- `elasticsearch` and `dynamodb` no longer suggest `docker`: the generated compose file has no Elasticsearch or DynamoDB service.
 - `bootstrap` with `nats` or `elasticsearch` now compiles. The platform config reads `NATS_URL` and `ELASTICSEARCH_ADDRESSES` from the environment only, refuses empty or host-less values, and the NATS connection is drained on shutdown (#33).
 - `bootstrap` with `scheduler`, `worker`, `bulkhead`, `kafka-consumer`, or more than one of `mysql`, `postgres` and `redis` now compiles. The scheduler and worker pool are registered with the lifecycle app and run until shutdown.
 - A worker job that returns `ctx.Err()` on shutdown no longer makes the service exit with status 1.

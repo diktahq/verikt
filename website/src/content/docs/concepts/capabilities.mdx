@@ -148,11 +148,11 @@ Uses [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) with WAL mode 
 **Suggests:** `migrations`
 
 ### `dynamodb`
-AWS DynamoDB document database client.
+AWS DynamoDB client built from a region, and a repository to put, get and query items in one table.
 
-**What you get:** DynamoDB client setup, table operations, query builders, config for region/endpoint.
+**What you get:** `NewDynamoDBClient`, and a `DynamoRepository` with `PutItem`, `GetItem` and `Query`.
 
-**Requires:** `config` · **Suggests:** `docker`, `observability`
+**Suggests:** `platform`, `observability`
 
 ### `redis`
 Redis connection and repository pattern.
@@ -169,11 +169,11 @@ Uses [ioredis](https://github.com/redis/ioredis) with lazy connect. **What you g
 **Suggests:** `docker`
 
 ### `elasticsearch`
-Elasticsearch client with index management and search helpers.
+Elasticsearch client with helpers to index, search and delete documents.
 
-**What you get:** Client setup, index lifecycle management, search query builders, bulk operations.
+**What you get:** `NewClient`, and `Index`, `Search` and `Delete` for one document at a time.
 
-**Suggests:** `observability`, `docker`
+**Suggests:** `observability`
 
 ### `s3`
 AWS S3 object storage client.

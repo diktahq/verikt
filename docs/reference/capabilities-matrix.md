@@ -45,7 +45,7 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 | `mongodb` | Official Go driver client, base repository | Repository per collection |
 | `dynamodb` | AWS SDK v2 DynamoDB client and repository | Table-scoped repository |
 | `redis` | Connection management | Repository pattern, config-driven connection |
-| `elasticsearch` | `go-elasticsearch` v8 client | Index management and search helpers |
+| `elasticsearch` | `go-elasticsearch` v8 client | Helpers to index, search and delete documents |
 | `s3` | AWS SDK v2 S3 client with config | Object storage adapter |
 | `migrations` | golang-migrate with SQL stubs | Up/down migrations, version tracking |
 | `sqlc` | `sqlc.yaml`, `queries/`, `schema/` | SQL-first, generated type-safe Go; engine follows `postgres`/`mysql` |

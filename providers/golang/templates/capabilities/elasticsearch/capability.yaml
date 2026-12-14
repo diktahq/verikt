@@ -1,7 +1,6 @@
 name: elasticsearch
-description: "Elasticsearch client with index management and search helpers"
+description: "Elasticsearch client with helpers to index, search and delete documents"
 requires: []
 suggests:
   - observability
-  - docker
 conflicts: []

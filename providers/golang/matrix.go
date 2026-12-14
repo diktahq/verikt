@@ -57,7 +57,7 @@ var capabilityMeta = map[string]matrixEntry{
 	"mongodb":       {Category: "Data", Pattern: "MongoDB Repository", Description: "Official Go driver, base repository per collection"},
 	"dynamodb":      {Category: "Data", Pattern: "DynamoDB Repository", Description: "AWS SDK v2 client and repository"},
 	"redis":         {Category: "Data", Pattern: "Redis Repository", Description: "Connection management, repository pattern"},
-	"elasticsearch": {Category: "Data", Pattern: "Elasticsearch", Description: "go-elasticsearch v8 client with index and search helpers"},
+	"elasticsearch": {Category: "Data", Pattern: "Elasticsearch", Description: "go-elasticsearch v8 client with helpers to index, search and delete documents"},
 	"s3":            {Category: "Data", Pattern: "S3 Object Storage", Description: "AWS SDK v2 S3 client"},
 	"migrations":    {Category: "Data", Pattern: "Migrations", Description: "Versioned SQL migrations with golang-migrate"},
 	"uuid":          {Category: "Data", Pattern: "UUIDv7", Description: "Time-sortable IDs for database-friendly primary keys"},
