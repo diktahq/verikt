@@ -6,7 +6,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ### Added
 
-- `verikt guide --no-hooks` writes the Claude rules and references without the hook scripts, the `.claude/settings.json` entries or `.verikt/.guide-hash`, for repositories that cannot let a hook run whichever `verikt` is on `PATH`.
+- `verikt guide --no-hooks` writes the Claude rules and references without the hook scripts, the `.claude/settings.json` entries or `.verikt/.guide-hash`, for repositories that cannot let a hook run whichever `verikt` is on `PATH`. Set `guide.hooks: false` in `verikt.yaml` to make that the default for `verikt add` and every later `verikt guide`; `add` keeps the key when it rewrites the file. `verikt new`, `init` and `analyze --init` still write a new `verikt.yaml` and install the hooks.
 
 ### Fixed
 

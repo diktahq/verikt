@@ -144,3 +144,27 @@ func TestGenerate_NoHooksWithTargetAllStillWritesTheOtherTargets(t *testing.T) {
 	assert.FileExists(t, filepath.Join(dir, ".claude", "rules", "verikt-index.md"))
 	assert.NoDirExists(t, filepath.Join(dir, ".claude", "hooks"))
 }
+
+// verikt add, init and new regenerate the guide from verikt.yaml with no flag
+// in sight, so the opt-out has to be readable from the config.
+func TestGenerateFromConfig_HooksFalseInTheConfigInstallsNoHooks(t *testing.T) {
+	dir, settingsPath := noHooksFixture(t)
+	hooks := false
+	cfg := &config.VeriktConfig{Architecture: "flat", Guide: config.GuideConfig{Hooks: &hooks}}
+
+	require.NoError(t, GenerateFromConfig(dir, cfg, "claude"))
+
+	assert.NoDirExists(t, filepath.Join(dir, ".claude", "hooks"))
+	after, err := os.ReadFile(settingsPath)
+	require.NoError(t, err)
+	assert.Equal(t, handWrittenSettings, string(after))
+	assert.FileExists(t, filepath.Join(dir, ".claude", "rules", "verikt-index.md"))
+}
+
+func TestGenerateFromConfig_HooksUnsetInTheConfigStillInstallsHooks(t *testing.T) {
+	dir, _ := noHooksFixture(t)
+
+	require.NoError(t, GenerateFromConfig(dir, &config.VeriktConfig{Architecture: "flat"}, "claude"))
+
+	assert.FileExists(t, filepath.Join(dir, ".claude", "hooks", "verikt-check.sh"))
+}

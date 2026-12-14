@@ -19,7 +19,7 @@ verikt guide [flags]
 |------|------------|---------|
 | `--target` | Which agent's files to write (`all`, `claude`, `cursor`, `copilot`, `windsurf`, `agents`) | `all` |
 | `--catalog-only` | Write only the capability catalog, for a project without `verikt.yaml`; refuses and writes nothing when `verikt.yaml` is found | `false` |
-| `--no-hooks` | Claude target: write the rules and references but no hook scripts, and leave `.claude/settings.json` alone | `false` |
+| `--no-hooks` | Claude target: write the rules and references but no hook scripts, and leave `.claude/settings.json` alone; for this run only, see `guide.hooks` in [`verikt.yaml`](/reference/verikt-yaml/#guide) | `false` |
 
 `all` writes for every agent the project already uses, or for all of them when none is detected.
 

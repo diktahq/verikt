@@ -76,6 +76,7 @@ func OptionsFromConfig(projectDir string, cfg *config.VeriktConfig, target strin
 		Decisions:         cfg.Decisions,
 		GuideMode:         cfg.Guide.GuideMode(),
 		SeverityOverrides: cfg.SeverityOverrides,
+		NoHooks:           !cfg.Guide.InstallHooks(),
 	}
 }
 

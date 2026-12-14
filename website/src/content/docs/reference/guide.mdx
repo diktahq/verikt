@@ -23,7 +23,7 @@ The guide is normative: it describes what `verikt.yaml` declares and never scans
 |------|------------|---------|
 | `--target` | Which agent's files to write: `all`, `claude`, `cursor`, `copilot`, `windsurf`, `agents` | `all` |
 | `--catalog-only` | Write only the capability catalog, for a project without `verikt.yaml`. Refuses, and writes nothing, when `verikt.yaml` is found. | `false` |
-| `--no-hooks` | With the Claude target, write the rules and references but no hook scripts, and leave `.claude/settings.json` alone. | `false` |
+| `--no-hooks` | With the Claude target, write the rules and references but no hook scripts, and leave `.claude/settings.json` alone. For this run; `guide.hooks: false` in `verikt.yaml` does it for every run. | `false` |
 
 `verikt guide` runs in the current directory and finds `verikt.yaml` there or in a parent directory. It writes files; it does not print the guide to stdout.
 
@@ -75,9 +75,16 @@ verikt guide --target claude --no-hooks
 
 `--no-hooks` writes the rules and the references and stops there. It does not write `.claude/hooks/verikt-check.sh` or `verikt-guide-refresh.sh`, does not touch `.claude/settings.json`, and does not write `.verikt/.guide-hash`, which only the refresh hook reads. The flag has no effect on the other targets, which never install hooks.
 
-It applies to the run you pass it to. `verikt add`, `verikt init`, `verikt new` and a plain `verikt guide` regenerate the guide without it and install the hooks again, so pass it each time you regenerate by hand.
+The flag applies to the run you pass it to. `verikt add` and a later plain `verikt guide` regenerate the guide without it, so a repository that never wants the hooks sets the choice in `verikt.yaml` instead, where both read it:
 
-Hooks an earlier run installed stay where they are. If the refresh hook is still installed, it compares `verikt.yaml` against the old `.verikt/.guide-hash` and regenerates the guide at the next session after you edit `verikt.yaml`, with whichever `verikt` is on `PATH`. To opt out fully, delete both scripts, their entries in `.claude/settings.json` and `.verikt/.guide-hash`.
+```yaml
+guide:
+  hooks: false
+```
+
+With `guide.hooks: false`, `verikt guide` and `verikt add` install no hooks and leave `.claude/settings.json` alone, and `verikt add` keeps the key when it rewrites `verikt.yaml`. `--no-hooks` does the same for one run. `verikt new`, `verikt init` and `verikt analyze --init` write a new `verikt.yaml` and install the hooks, because there is no choice yet to read; `verikt init` and `analyze --init` also replace an existing file, so set the key again afterwards. The flag can turn hooks off but not back on: `hooks: false` wins over leaving the flag out.
+
+Hooks an earlier run installed stay where they are. If the refresh hook is still installed, it compares `verikt.yaml` against the old `.verikt/.guide-hash` and regenerates the guide at the next session after you edit `verikt.yaml`, with whichever `verikt` is on `PATH`. To opt out fully, set `guide.hooks: false`, then delete both scripts, their entries in `.claude/settings.json` and `.verikt/.guide-hash`.
 
 ## Two tiers: always-loaded rules and on-demand references
 

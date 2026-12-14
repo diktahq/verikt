@@ -112,3 +112,17 @@ func TestRunGuide_NoHooksLeavesClaudeSettingsAndHooksAlone(t *testing.T) {
 	assert.NoDirExists(t, filepath.Join(".claude", "hooks"))
 	assert.FileExists(t, filepath.Join(".claude", "rules", "verikt-index.md"))
 }
+
+func TestRunGuide_HooksFalseInVeriktYAMLInstallsNoHooksWithoutTheFlag(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	require.NoError(t, os.WriteFile("verikt.yaml",
+		[]byte("language: go\narchitecture: hexagonal\ncapabilities:\n  - http-api\nguide:\n  hooks: false\n"), 0o644))
+	require.NoError(t, os.MkdirAll(".claude", 0o755))
+
+	require.NoError(t, runGuide(io.Discard, guideFlags{target: "claude"}))
+
+	assert.NoDirExists(t, filepath.Join(".claude", "hooks"))
+	assert.NoFileExists(t, filepath.Join(".claude", "settings.json"))
+	assert.FileExists(t, filepath.Join(".claude", "rules", "verikt-index.md"))
+}

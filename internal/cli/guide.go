@@ -35,8 +35,8 @@ registers them in .claude/settings.json: one runs verikt check after every edit,
 the other regenerates the guide at session start. Both run whichever verikt is
 first on PATH. Pass --no-hooks to write the rules and references without them;
 the hooks and settings.json are left exactly as they are. The flag applies to
-this run only: verikt add, init and new, and a later verikt guide without the
-flag, install the hooks again.
+this run only. To make verikt add and every later verikt guide skip the hooks
+too, set guide.hooks to false in verikt.yaml.
 
 Use --catalog-only in a project without verikt.yaml to generate only the
 capability catalog. In a project with verikt.yaml it refuses and writes
@@ -93,7 +93,8 @@ func runGuide(notices io.Writer, flags guideFlags) error {
 
 	opts := guide.OptionsFromConfig(projectDir, cfg, target)
 	opts.Notices = notices
-	opts.NoHooks = flags.noHooks
+	// The flag only turns hooks off; guide.hooks: false in verikt.yaml already did.
+	opts.NoHooks = opts.NoHooks || flags.noHooks
 	// The language provider's template FS enables pattern extraction; without
 	// it the guide is still generated, just without capability patterns.
 	if p, provErr := provider.Get(cfg.Language); provErr == nil {
