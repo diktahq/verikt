@@ -21,7 +21,7 @@ type Analyzer struct {
 	pkgs         []*packages.Package
 	goModContent string
 
-	// IgnoreConfig skips the project's verikt.yaml. analyze --init sets it: the
+	// IgnoreConfig skips the project's verikt.yaml. analyze --init and init set it: the
 	// file is about to be replaced, and refusing to replace one that does not
 	// load would leave no way out of it.
 	IgnoreConfig bool

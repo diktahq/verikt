@@ -91,16 +91,34 @@ func wizardWithOptions(options string) []byte {
 // node.Decode into a string rejected a list or a map; reading Node.Value by
 // hand turned either into a blank option. A duplicated key kept the last.
 func TestFlexOption_RefusesWhatDoesNotDecodeToAString(t *testing.T) {
-	for name, options := range map[string]string{
-		"list label":    "          - {label: [A, B], value: a}\n",
-		"map value":     "          - {label: A, value: {x: 1}}\n",
-		"duplicate key": "          - {label: A, label: B, value: a}\n",
+	for name, tc := range map[string]struct{ options, want string }{
+		"list label":     {"          - {label: [A, B], value: a}\n", "option label must be a string"},
+		"map value":      {"          - {label: A, value: {x: 1}}\n", "option value must be a string"},
+		"duplicate key":  {"          - {label: A, label: B, value: a}\n", `"label" appears twice`},
+		"non-string key": {"          - {[a, b]: A}\n", "an option's keys are label and value"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := ParseWizard(wizardWithOptions(options))
+			_, err := ParseWizard(wizardWithOptions(tc.options))
 			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.want)
 		})
 	}
+}
+
+func TestFlexOption_FollowsAnAliasedKey(t *testing.T) {
+	cfg, err := ParseWizard(wizardWithOptions("          - {&k label: A, value: a}\n          - {*k : B, value: b}\n"))
+	require.NoError(t, err)
+	assert.Equal(t, FlexOption{Label: "B", Value: "b"}, cfg.Steps[0].Questions[0].Options[1])
+}
+
+// A plain option and a {label, value} one decode their scalars the same way.
+func TestFlexOption_DecodesBothFormsAlike(t *testing.T) {
+	cfg, err := ParseWizard(wizardWithOptions("          - !!binary SGVsbG8=\n          - {label: !!binary SGVsbG8=, value: !!binary SGVsbG8=}\n"))
+	require.NoError(t, err)
+	opts := cfg.Steps[0].Questions[0].Options
+	require.Len(t, opts, 2)
+	assert.Equal(t, FlexOption{Label: "Hello", Value: "Hello"}, opts[0])
+	assert.Equal(t, opts[0], opts[1])
 }
 
 func TestFlexOption_FollowsAnAlias(t *testing.T) {

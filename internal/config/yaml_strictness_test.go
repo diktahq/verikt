@@ -73,12 +73,15 @@ func TestEveryYAMLDecodeRejectsUnknownKeys(t *testing.T) {
 // a line-matching guard let through.
 func TestYAMLStrictnessGuardCatchesEvasions(t *testing.T) {
 	for name, src := range map[string]string{
-		"aliased import":         "package p\nimport y \"go.yaml.in/yaml/v3\"\nfunc f(b []byte, v any) error { return y.Unmarshal(b, v) }\n",
-		"other yaml package":     "package p\nimport \"gopkg.in/yaml.v3\"\nfunc f(b []byte, v any) error { return yaml.Unmarshal(b, v) }\n",
-		"function value":         "package p\nimport \"go.yaml.in/yaml/v3\"\nvar decode = yaml.Unmarshal\n",
-		"dot import":             "package p\nimport . \"go.yaml.in/yaml/v3\"\nfunc f(b []byte, v any) error { return Unmarshal(b, v) }\n",
-		"decoder elsewhere":      "package p\nimport (\"io\"; \"go.yaml.in/yaml/v3\")\n// KnownFields(true)\nfunc f(r io.Reader, v any) error { return yaml.NewDecoder(r).Decode(v) }\n",
-		"unlisted UnmarshalYAML": "package p\nimport \"go.yaml.in/yaml/v3\"\ntype T struct{}\nfunc (t *T) UnmarshalYAML(n *yaml.Node) error { var m map[string]any; return n.Decode(&m) }\n",
+		"aliased import":                       "package p\nimport y \"go.yaml.in/yaml/v3\"\nfunc f(b []byte, v any) error { return y.Unmarshal(b, v) }\n",
+		"other yaml package":                   "package p\nimport \"gopkg.in/yaml.v3\"\nfunc f(b []byte, v any) error { return yaml.Unmarshal(b, v) }\n",
+		"function value":                       "package p\nimport \"go.yaml.in/yaml/v3\"\nvar decode = yaml.Unmarshal\n",
+		"dot import":                           "package p\nimport . \"go.yaml.in/yaml/v3\"\nfunc f(b []byte, v any) error { return Unmarshal(b, v) }\n",
+		"decoder elsewhere":                    "package p\nimport (\"io\"; \"go.yaml.in/yaml/v3\")\n// KnownFields(true)\nfunc f(r io.Reader, v any) error { return yaml.NewDecoder(r).Decode(v) }\n",
+		"unlisted UnmarshalYAML":               "package p\nimport \"go.yaml.in/yaml/v3\"\ntype T struct{}\nfunc (t *T) UnmarshalYAML(n *yaml.Node) error { var m map[string]any; return n.Decode(&m) }\n",
+		"UnmarshalYAML without a yaml import":  "package p\ntype T struct{}\nfunc (t *T) UnmarshalYAML(unmarshal func(any) error) error { var m map[string]any; return unmarshal(&m) }\n",
+		"strict into a Node, then Node.Decode": "package p\nimport (\"go.yaml.in/yaml/v3\"; \"x/config\")\nfunc f(b []byte, v any) error { var n yaml.Node; if err := config.StrictDecode(b, &n); err != nil { return err }; return n.Decode(v) }\n",
+		"a yml import path":                    "package p\nimport y \"example.com/goyml\"\nfunc f(b []byte, v any) error { return y.Load(b, v) }\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			assert.NotEmpty(t, lenientYAMLDecodes(t, "internal/p/p.go", []byte(src)))
@@ -86,6 +89,15 @@ func TestYAMLStrictnessGuardCatchesEvasions(t *testing.T) {
 	}
 	assert.Empty(t, lenientYAMLDecodes(t, "internal/p/p.go",
 		[]byte("package p\n// yaml.Unmarshal( in a comment is not a call\nfunc f() {}\n")))
+
+	home := func(body string) []string {
+		return lenientYAMLDecodes(t, strictDecodeHome, []byte("package config\nimport (\"bytes\"; \"go.yaml.in/yaml/v3\")\n"+body))
+	}
+	assert.NotEmpty(t, home("func other(b []byte, v any) error { return yaml.NewDecoder(bytes.NewReader(b)).Decode(v) }\n"),
+		"a second decoder in StrictDecode's own file")
+	assert.NotEmpty(t, home("func StrictDecode(b []byte, v any) error { d := yaml.NewDecoder(bytes.NewReader(b)); return d.Decode(v) }\n"),
+		"StrictDecode without KnownFields(true)")
+	assert.Empty(t, home("func StrictDecode(b []byte, v any) error { d := yaml.NewDecoder(bytes.NewReader(b)); d.KnownFields(true); return d.Decode(v) }\n"))
 }
 
 // TestYAMLStrictnessGuardActuallyScans keeps the guard above from passing
@@ -127,6 +139,14 @@ func TestYAMLStrictnessGuardActuallyScans(t *testing.T) {
 	require.GreaterOrEqual(t, callers, 7, "found %d StrictDecode calls; the guard is not reaching the decode sites", callers)
 }
 
+// yamlImporters are the production files that may import a YAML package, with
+// why. Anywhere else, the import is the defect: any decode built from it, be it
+// Unmarshal, a Decoder, or a yaml.Node decoded after the fact, skips KnownFields.
+var yamlImporters = map[string]string{
+	strictDecodeHome:              "StrictDecode itself, and SaveVeriktYAML's yaml.Marshal",
+	"internal/scaffold/wizard.go": "FlexOption reads the yaml.Node it is handed (see selfDecodingTypes)",
+}
+
 // lenientYAMLDecodes returns the places in one Go source that could decode YAML
 // without rejecting an unknown key.
 func lenientYAMLDecodes(t *testing.T, path string, src []byte) []string {
@@ -135,52 +155,74 @@ func lenientYAMLDecodes(t *testing.T, path string, src []byte) []string {
 	file, err := parser.ParseFile(fset, path, src, 0)
 	require.NoError(t, err, path)
 
-	names := yamlImportNames(file)
-	if len(names) == 0 {
-		return nil
-	}
 	var offenders []string
 	report := func(pos token.Pos, why string) {
 		offenders = append(offenders, formatOffender(path, fset.Position(pos).Line, why))
 	}
+
+	names := yamlImportNames(file)
+	if _, listed := yamlImporters[path]; len(names) > 0 && !listed {
+		report(file.Imports[0].Pos(), "imports a YAML package; decode through config.StrictDecode")
+	}
 	if names["."] {
 		report(file.Package, "dot-imports a YAML package; its Unmarshal cannot be told apart from anything else")
 	}
-	ast.Inspect(file, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.SelectorExpr:
-			pkg, ok := n.X.(*ast.Ident)
-			if !ok || !names[pkg.Name] {
-				return true
-			}
-			switch n.Sel.Name {
-			case "Unmarshal":
-				report(n.Pos(), "yaml.Unmarshal cannot reject an unknown key; use config.StrictDecode")
-			case "NewDecoder":
-				if path != strictDecodeHome {
-					report(n.Pos(), "builds its own yaml.Decoder; use config.StrictDecode")
-				}
-			}
-		case *ast.FuncDecl:
-			if n.Name.Name == "UnmarshalYAML" && n.Recv != nil {
-				key := path + ":" + receiverTypeName(n.Recv)
-				if _, ok := selfDecodingTypes[key]; !ok {
-					report(n.Pos(), "UnmarshalYAML bypasses KnownFields; check the keys by hand and list it in selfDecodingTypes")
-				}
+
+	for _, decl := range file.Decls {
+		fn, _ := decl.(*ast.FuncDecl)
+		if fn != nil && fn.Name.Name == "UnmarshalYAML" && fn.Recv != nil {
+			if _, ok := selfDecodingTypes[path+":"+receiverTypeName(fn.Recv)]; !ok {
+				report(fn.Pos(), "UnmarshalYAML bypasses KnownFields; check the keys by hand and list it in selfDecodingTypes")
 			}
 		}
-		return true
-	})
+		inStrictDecode := path == strictDecodeHome && fn != nil && fn.Recv == nil && fn.Name.Name == "StrictDecode"
+		ast.Inspect(decl, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			if pkg, ok := sel.X.(*ast.Ident); ok && names[pkg.Name] {
+				switch {
+				case sel.Sel.Name == "Unmarshal":
+					report(sel.Pos(), "yaml.Unmarshal cannot reject an unknown key; use config.StrictDecode")
+				case sel.Sel.Name == "NewDecoder" && !inStrictDecode:
+					report(sel.Pos(), "builds a yaml.Decoder outside StrictDecode; use config.StrictDecode")
+				case sel.Sel.Name == "NewDecoder" && !callsKnownFieldsTrue(fn):
+					report(sel.Pos(), "StrictDecode's decoder does not call KnownFields(true)")
+				}
+			}
+			return true
+		})
+	}
 	return offenders
 }
 
+// callsKnownFieldsTrue reports whether fn calls KnownFields(true) on something.
+func callsKnownFieldsTrue(fn *ast.FuncDecl) bool {
+	found := false
+	ast.Inspect(fn, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) != 1 {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		arg, isIdent := call.Args[0].(*ast.Ident)
+		if ok && isIdent && sel.Sel.Name == "KnownFields" && arg.Name == "true" {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
+
 // yamlImportNames returns the local names a file gives YAML packages: the alias
-// when there is one, otherwise "yaml".
+// when there is one, otherwise "yaml". Any import path mentioning yaml or yml
+// counts; the guard only needs to know one is there.
 func yamlImportNames(file *ast.File) map[string]bool {
 	names := map[string]bool{}
 	for _, imp := range file.Imports {
 		importPath, err := strconv.Unquote(imp.Path.Value)
-		if err != nil || !strings.Contains(importPath, "yaml") {
+		if err != nil || (!strings.Contains(importPath, "yaml") && !strings.Contains(importPath, "yml")) {
 			continue
 		}
 		if imp.Name != nil {

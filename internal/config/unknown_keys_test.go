@@ -168,7 +168,7 @@ func TestLoadVeriktYAML_SuggestsTheIntendedKey(t *testing.T) {
 // TestUnknownFieldPhrasingIsStillYAMLsPhrasing pins the upstream message the
 // rewrite depends on.
 //
-// readableYAMLError turns yaml.v3's "field x not found in type T" into a
+// readableYAMLErrorFor turns yaml.v3's "field x not found in type T" into a
 // sentence a user can act on. That match is against prose in a dependency, so a
 // library upgrade could stop it matching — and the failure mode would be silent:
 // the user gets the raw Go type name back and nothing says why. This test makes
@@ -296,6 +296,38 @@ func TestClosestKey_ShortKeysNeedACloserMatch(t *testing.T) {
 	assert.Equal(t, "severity", closestKey("severty", known))
 }
 
+// A swapped pair of letters is one slip. Counted as two edits, it fell under
+// the short-key bound, so `naem` was not answered with "name".
+func TestClosestKey_NamesTranspositionsOfShortKeys(t *testing.T) {
+	known := []string{"id", "in", "mode", "name", "ref", "tier", "type", "when"}
+	for typo, want := range map[string]string{"naem": "name", "tyep": "type", "mdoe": "mode", "teir": "tier", "rfe": "ref"} {
+		assert.Equal(t, want, closestKey(typo, known), typo)
+	}
+	assert.Empty(t, closestKey("if", known))
+	assert.Empty(t, closestKey("go", known))
+}
+
+type inlineInner struct {
+	MaxLines int `yaml:"max_lines"`
+}
+
+type inlineOuter struct {
+	Inner inlineInner `yaml:",inline"`
+	Name  string
+}
+
+// yaml.v3 reports an inlined key against the outer struct, and names an
+// untagged field by its lowercased name; suggestions follow both.
+func TestStrictDecode_SuggestsInlinedAndUntaggedKeys(t *testing.T) {
+	err := StrictDecode([]byte("max_line: 1\n"), &inlineOuter{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `did you mean "max_lines"`)
+
+	err = StrictDecode([]byte("naem: x\n"), &inlineOuter{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `did you mean "name"`)
+}
+
 func TestSameSingular_RelatesTheSchemasPlurals(t *testing.T) {
 	for _, pair := range [][2]string{{"rules", "rule"}, {"features", "feature"}, {"templates", "template"}, {"capabilities", "capability"}, {"components", "component"}} {
 		assert.True(t, sameSingular(pair[0], pair[1]), "%s/%s", pair[0], pair[1])
@@ -318,6 +350,11 @@ func TestStrictDecode_NamesKeysWithSpacesWithoutTheGoType(t *testing.T) {
 	err = StrictDecode([]byte("stranger: x\n"), &anon)
 	require.Error(t, err)
 	assert.Equal(t, `line 1: unknown key "stranger"`, err.Error())
+
+	err = StrictDecode([]byte("rules:\n  functions:\n    \"max\\nlines\": 3\n"), &VeriktConfig{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "unknown key")
+	assert.NotContains(t, err.Error(), "config.")
 }
 
 // A second document is configuration nothing reads; so is everything after an
@@ -334,12 +371,30 @@ func TestStrictDecode_RefusesMoreThanOneDocument(t *testing.T) {
 		})
 	}
 	require.NoError(t, StrictDecode([]byte("---\nlanguage: go\n"), &VeriktConfig{}), "a leading --- is one document")
+	// A trailing marker opens a document that holds nothing; there is nothing
+	// in it to ignore. Editors and generators leave one.
+	for _, doc := range []string{"language: go\n---\n", "language: go\n---\n# note\n", "language: go\n---\n---\n"} {
+		require.NoError(t, StrictDecode([]byte(doc), &VeriktConfig{}), "%q", doc)
+	}
+	require.Error(t, StrictDecode([]byte("language: go\n---\n---\nroot: x\n"), &VeriktConfig{}), "content after empty documents")
+	for name, doc := range map[string]string{
+		"document end marker":   "language: go\n...\n",
+		"comment after the end": "language: go\n...\n# note\n",
+		"byte order mark":       "\ufefflanguage: go\n",
+		"windows line endings":  "language: go\r\narchitecture: flat\r\n",
+	} {
+		require.NoError(t, StrictDecode([]byte(doc), &VeriktConfig{}), name)
+	}
+	require.Error(t, StrictDecode([]byte("language: go\n---\n[unclosed\n"), &VeriktConfig{}), "a malformed second document")
 	require.NoError(t, StrictDecode([]byte("# only a comment\n"), &VeriktConfig{}))
 }
 
 func TestStrictDecode_NilTargetIsAnError(t *testing.T) {
 	assert.Error(t, StrictDecode([]byte("bad: ["), nil))
 	assert.Error(t, StrictDecode([]byte("a: 1\n"), nil))
+	var typedNil *VeriktConfig
+	assert.Error(t, StrictDecode([]byte("a: 1\n"), typedNil))
+	assert.Error(t, StrictDecode([]byte("language: go\n"), VeriktConfig{}), "not a pointer: nothing could be set")
 }
 
 // From a subdirectory the verikt.yaml that failed is an ancestor's; the

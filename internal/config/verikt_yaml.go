@@ -234,7 +234,7 @@ func LoadVeriktYAML(path string) (*VeriktConfig, error) {
 // matching — and the failure would be silent, handing the user back a Go type
 // name with nothing to say why. TestUnknownFieldPhrasingIsStillYAMLsPhrasing
 // pins the upstream message so that becomes a build failure instead.
-var unknownFieldPattern = regexp.MustCompile(`field (.*) not found in type (.+)$`)
+var unknownFieldPattern = regexp.MustCompile(`(?s)field (.*) not found in type (.+)$`)
 
 // maxSuggestionDistance is how far a key may be from a schema key and still be
 // treated as a typo of it.
@@ -296,8 +296,8 @@ func readableYAMLErrorFor(err error, known map[string][]string) string {
 // An empty document is not an error: Decode returns io.EOF, which yaml.Unmarshal
 // treated as success and which callers rely on for a file that exists but is blank.
 func StrictDecode(data []byte, target any) error {
-	if target == nil {
-		return errors.New("decode YAML: no target to decode into")
+	if rv := reflect.ValueOf(target); !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
+		return errors.New("decode YAML: the target must be a non-nil pointer")
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -307,15 +307,33 @@ func StrictDecode(data []byte, target any) error {
 		}
 		return errors.New(readableYAMLErrorFor(err, schemaKeysByType(reflect.TypeOf(target))))
 	}
-	var next yaml.Node
-	switch err := dec.Decode(&next); {
-	case errors.Is(err, io.EOF):
-		return nil
-	case err != nil:
-		return fmt.Errorf("after the first YAML document: %w", err)
-	default:
-		return fmt.Errorf("line %d: a second YAML document; a file holds one YAML document, and nothing would read this one", next.Line)
+	return refuseFurtherDocuments(dec)
+}
+
+// refuseFurtherDocuments fails on any document after the first that holds
+// something. An empty one, opened by a trailing `---` that editors and
+// generators leave behind, has nothing in it to ignore.
+func refuseFurtherDocuments(dec *yaml.Decoder) error {
+	for {
+		var next yaml.Node
+		err := dec.Decode(&next)
+		switch {
+		case errors.Is(err, io.EOF):
+			return nil
+		case err != nil:
+			return fmt.Errorf("after the first YAML document: %w", err)
+		case !isEmptyDocument(&next):
+			return fmt.Errorf("line %d: a second YAML document; a file holds one YAML document, and nothing would read this one", next.Line)
+		}
 	}
+}
+
+func isEmptyDocument(doc *yaml.Node) bool {
+	if len(doc.Content) == 0 {
+		return true
+	}
+	only := doc.Content[0]
+	return len(doc.Content) == 1 && only.Kind == yaml.ScalarNode && only.Tag == "!!null" && only.Value == ""
 }
 
 // knownConfigKeys returns every yaml key the verikt.yaml schema defines, at any
@@ -351,30 +369,51 @@ func collectYAMLKeys(t reflect.Type, sections map[string][]string) {
 	if t == nil {
 		return
 	}
-	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Map {
-		t = t.Elem()
-	}
+	t = elemType(t)
 	if t.Kind() != reflect.Struct {
 		return
 	}
 	if _, seen := sections[t.String()]; seen {
 		return
 	}
-	keys := []string{}
-	sections[t.String()] = keys
-
-	for i := range t.NumField() {
-		field := t.Field(i)
-		// The tag carries options after a comma ("name,omitempty"); only the
-		// name is a key. A field with no tag, or tagged "-", has no key.
-		name, _, _ := strings.Cut(field.Tag.Get("yaml"), ",")
-		if name != "" && name != "-" {
-			keys = append(keys, name)
-		}
-		collectYAMLKeys(field.Type, sections)
-	}
+	sections[t.String()] = nil // marked before recursing: a schema can refer to itself
+	keys := structYAMLKeys(t, sections)
 	sort.Strings(keys)
 	sections[t.String()] = keys
+}
+
+// structYAMLKeys returns the keys yaml.v3 accepts on t, named as yaml.v3 names
+// them: the tag's name, or the lowercased field name when the tag has none. An
+// inlined struct's keys are t's own, because yaml.v3 reports them against t.
+func structYAMLKeys(t reflect.Type, sections map[string][]string) []string {
+	var keys []string
+	for i := range t.NumField() {
+		field := t.Field(i)
+		name, opts, _ := strings.Cut(field.Tag.Get("yaml"), ",")
+		switch {
+		case name == "-" || !field.IsExported():
+			continue
+		case slices.Contains(strings.Split(opts, ","), "inline"):
+			// An inlined map takes any key, so it adds none to suggest.
+			if inner := field.Type; inner.Kind() == reflect.Struct || (inner.Kind() == reflect.Pointer && inner.Elem().Kind() == reflect.Struct) {
+				keys = append(keys, structYAMLKeys(elemType(inner), sections)...)
+			}
+			continue
+		case name == "":
+			name = strings.ToLower(field.Name)
+		}
+		keys = append(keys, name)
+		collectYAMLKeys(field.Type, sections)
+	}
+	return keys
+}
+
+// elemType strips the containers a schema nests its sections in.
+func elemType(t reflect.Type) reflect.Type {
+	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Array || t.Kind() == reflect.Map {
+		t = t.Elem()
+	}
+	return t
 }
 
 // closestKey returns the schema key key was probably meant to be, or "" when
@@ -429,25 +468,32 @@ func singularize(s string) string {
 	return s
 }
 
-// editDistance is Levenshtein distance, single-row.
+// editDistance is optimal string alignment distance: Levenshtein, plus a swap
+// of two adjacent letters counted as one edit. A transposition is one slip of
+// the fingers; counted as two, every one in a four-letter key (`tyep`) fell
+// under closestKey's short-key bound.
 func editDistance(a, b string) int {
-	prev := make([]int, len(b)+1)
-	curr := make([]int, len(b)+1)
-	for j := range prev {
-		prev[j] = j
+	d := make([][]int, len(a)+1)
+	for i := range d {
+		d[i] = make([]int, len(b)+1)
+		d[i][0] = i
+	}
+	for j := range d[0] {
+		d[0][j] = j
 	}
 	for i := 1; i <= len(a); i++ {
-		curr[0] = i
 		for j := 1; j <= len(b); j++ {
 			cost := 1
 			if a[i-1] == b[j-1] {
 				cost = 0
 			}
-			curr[j] = min(prev[j]+1, min(curr[j-1]+1, prev[j-1]+cost))
+			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
+			if i > 1 && j > 1 && a[i-1] == b[j-2] && a[i-2] == b[j-1] {
+				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
+			}
 		}
-		prev, curr = curr, prev
 	}
-	return prev[len(b)]
+	return d[len(a)][len(b)]
 }
 
 func SaveVeriktYAML(path string, cfg *VeriktConfig) error {

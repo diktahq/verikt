@@ -71,12 +71,15 @@ implied.
 
 ## Proven by
 
-- `internal/config/yaml_strictness_test.go` — the enumerating guard. It walks the Go
-  source, bans `yaml.Unmarshal` outright in production code because that function
-  cannot reject unknown keys, and requires `KnownFields(true)` at every
-  `yaml.NewDecoder` site. Its allowlist is empty. It carries a non-vacuity check
-  asserting the walk finds more than 50 files and at least one decode site, so it
-  cannot pass by scanning nothing.
+- `internal/config/yaml_strictness_test.go` — the enumerating guard. It parses the
+  Go source of production code. Only `StrictDecode`'s file and the wizard, each
+  listed with its reason, may import a YAML package, so no other file can build a
+  lenient decode of any kind. `yaml.Unmarshal` is banned outright. A
+  `yaml.NewDecoder` may appear only inside `StrictDecode`, which must call
+  `KnownFields(true)`. Every `UnmarshalYAML` method must be listed with how it
+  checks its keys. A companion test feeds it each known evasion, and a
+  non-vacuity check requires the walk to find more than 50 files and every
+  `StrictDecode` caller, so it cannot pass by scanning nothing.
 - `internal/config/unknown_keys_test.go` — that the suggestion candidates are
   derived from the schema by reflection rather than hand-listed, so a new key becomes
   a candidate without anyone remembering to add it.

@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -1006,6 +1007,45 @@ func TestInit_ForceDetectsArchitectureDespiteABrokenConfig(t *testing.T) {
 	}
 	if got := writtenArchitecture(t, "language: go\narchitecture: flat\nroot: apps/api\n"); got != detected {
 		t.Fatalf("init --force over a broken verikt.yaml wrote architecture %q, want the detected %q", got, detected)
+	}
+}
+
+// The TypeScript provider has no analyzer yet. init says so, rather than
+// reporting a failure the user can do nothing about.
+func TestInit_SaysDetectionIsUnavailableRatherThanFailed(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"package.json":  `{"name": "app", "dependencies": {"typescript": "5.6.0"}}`,
+		"tsconfig.json": `{"compilerOptions": {}}`,
+		"src/index.ts":  "export const x = 1;\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	oldStdout := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = w
+	_, execErr := executeCommand(t, "init", "--path", dir, "--no-wizard", "--language", "typescript")
+	w.Close()
+	os.Stdout = oldStdout
+	out, _ := io.ReadAll(r)
+
+	if execErr != nil {
+		t.Fatalf("init: %v", execErr)
+	}
+	if strings.Contains(string(out), "Could not analyze") {
+		t.Fatalf("init reported a failure for an analyzer that does not exist yet:\n%s", out)
+	}
+	if !strings.Contains(string(out), "not available for typescript") {
+		t.Fatalf("init did not say detection is unavailable:\n%s", out)
 	}
 }
 
