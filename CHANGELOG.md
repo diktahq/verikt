@@ -7,6 +7,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 ### Fixed
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
+- `bootstrap` with `nats` or `elasticsearch` now compiles. The platform config reads `NATS_URL` and `ELASTICSEARCH_ADDRESSES` from the environment only, refuses empty values, and the NATS connection is drained on shutdown (#33).
 
 ## [0.3.0] — 2026-11-27
 

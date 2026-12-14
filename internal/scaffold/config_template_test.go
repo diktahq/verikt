@@ -45,6 +45,10 @@ func renderPlatformConfig(t *testing.T, name string) string {
 		"HasRedis":      true,
 		"HasMailpit":    true,
 		"HasI18n":       true,
+		// Off, these sections were never rendered and none of the guards below
+		// saw a NATS URL that the committed file could set (#33).
+		"HasNATS":          true,
+		"HasElasticsearch": true,
 	})
 	if err != nil {
 		t.Fatalf("execute %s: %v", name, err)
@@ -75,6 +79,10 @@ func TestPlatformConfigCredentialsHaveNoYAMLKey(t *testing.T) {
 		"MySQLConfig.DSN":      "MYSQL_DSN",
 		"PostgresConfig.URL":   "POSTGRES_URL",
 		"RedisConfig.Password": "REDIS_PASSWORD",
+		// Both are URLs that carry credentials when the server needs them
+		// (nats://user:pass@host, https://user:pass@host), like Postgres's.
+		"NATSConfig.URL":                "NATS_URL",
+		"ElasticsearchConfig.Addresses": "ELASTICSEARCH_ADDRESSES",
 	}
 
 	found := map[string]bool{}
@@ -173,7 +181,7 @@ func TestPlatformConfigExampleShowsNoSecrets(t *testing.T) {
 	}
 
 	// And the reader has to be told where the credentials do come from.
-	for _, env := range []string{"MYSQL_DSN", "POSTGRES_URL", "REDIS_PASSWORD"} {
+	for _, env := range []string{"MYSQL_DSN", "POSTGRES_URL", "REDIS_PASSWORD", "NATS_URL", "ELASTICSEARCH_ADDRESSES"} {
 		if !strings.Contains(example, env) {
 			t.Errorf("config.yaml.example does not mention %s, so the reader cannot know how to set it", env)
 		}
