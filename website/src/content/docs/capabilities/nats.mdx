@@ -14,7 +14,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## When to Use
 
-Use `nats` for lightweight pub/sub and request-reply. The adapters take a `*nats.Conn` that your service opens and closes. The scaffold does not set up JetStream, so there are no persistent streams or durable consumers.
+Use `nats` for lightweight pub/sub and request-reply. The adapters take a `*nats.Conn`, and your service opens it and closes it on shutdown: `Subscriber.Close` drains the subscriptions but leaves the connection open. The scaffold does not set up JetStream, so there are no persistent streams or durable consumers.
 
 ## Requirements & Suggestions
 

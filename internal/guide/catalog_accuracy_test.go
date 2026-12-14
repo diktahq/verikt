@@ -108,6 +108,10 @@ func capabilityFiles(t *testing.T, provider, name string) []string {
 		if err != nil {
 			return err
 		}
+		// INV-002: skip symlinks, which are external to the capability.
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
 		if !d.IsDir() {
 			out = append(out, filepath.Base(path))
 		}
@@ -245,8 +249,12 @@ func capabilitySources(t *testing.T, provider, name string) string {
 	root := filepath.Join("..", "..", "providers", provider, "templates", "capabilities", name)
 	var b strings.Builder
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || d.Name() == "capability.yaml" {
+		if err != nil {
 			return err
+		}
+		// INV-002: a symlink is external to the capability, so it is never evidence.
+		if d.Type()&os.ModeSymlink != 0 || d.IsDir() || d.Name() == "capability.yaml" {
+			return nil
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
