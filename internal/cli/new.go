@@ -2,8 +2,10 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -25,6 +27,7 @@ type newCommandOptions struct {
 	OutputDir    string
 	Sets         []string
 	GuideMode    string
+	Force        bool
 }
 
 func newNewCommand(_ *globalOptions) *cobra.Command {
@@ -42,7 +45,9 @@ This command runs an interactive wizard by default, or can be used non-interacti
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				arg := args[0]
+				// Clean first: "existing/" from shell completion names the
+				// directory existing, not a project inside it.
+				arg := filepath.Clean(args[0])
 				// If arg contains a path separator, treat it as output dir + name.
 				if strings.Contains(arg, "/") {
 					if strings.TrimSpace(opts.OutputDir) == "" || opts.OutputDir == "." {
@@ -65,13 +70,14 @@ This command runs an interactive wizard by default, or can be used non-interacti
 	cmd.Flags().StringVar(&opts.Name, "name", "", "Project/service name")
 	cmd.Flags().StringVar(&opts.Language, "language", "", "Project language (defaults to go)")
 	cmd.Flags().StringVar(&opts.Template, "template", "", "Legacy template name (use --arch instead)")
-	cmd.Flags().StringVar(&opts.Architecture, "arch", "", "Architecture pattern (hexagonal, flat)")
+	cmd.Flags().StringVar(&opts.Architecture, "arch", "", "Architecture pattern (hexagonal, clean, layered, flat; TypeScript: hexagonal, flat)")
 	cmd.Flags().StringVar(&opts.Capabilities, "cap", "", "Capabilities (comma-separated: http-api,mysql,redis)")
 	cmd.Flags().BoolVar(&opts.NoWizard, "no-wizard", false, "Disable interactive wizard")
 	cmd.Flags().StringVar(&opts.ModulePath, "module", "", "Go module path")
 	cmd.Flags().StringVar(&opts.OutputDir, "output-dir", ".", "Output directory")
 	cmd.Flags().StringArrayVar(&opts.Sets, "set", nil, "Template variable assignment (key=value), repeatable")
 	cmd.Flags().StringVar(&opts.GuideMode, "guide-mode", "", "AI agent guide mode: passive|audit|prompted (default: passive)")
+	cmd.Flags().BoolVar(&opts.Force, "force", false, "Scaffold into an existing directory that is not empty, overwriting files with the same names")
 
 	return cmd
 }
@@ -134,11 +140,16 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 		options["guide_mode"] = opts.GuideMode
 	}
 
+	outputDir, err := resolveOutputDir(opts)
+	if err != nil {
+		return err
+	}
+
 	request := provider.ScaffoldRequest{
 		ProjectName:  opts.Name,
 		ModulePath:   opts.ModulePath,
 		TemplateName: template,
-		OutputDir:    filepath.Clean(filepath.Join(opts.OutputDir, opts.Name)),
+		OutputDir:    outputDir,
 		Options:      options,
 	}
 
@@ -186,6 +197,11 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 }
 
 func printEquivalentCommand(opts *newCommandOptions) {
+	fmt.Printf("\nEquivalent command:\n  %s\n", equivalentCommand(opts))
+}
+
+// equivalentCommand returns the non-interactive command that reproduces opts.
+func equivalentCommand(opts *newCommandOptions) string {
 	parts := []string{"verikt new", opts.Name}
 	if opts.Architecture != "" {
 		parts = append(parts, "--arch", opts.Architecture)
@@ -202,7 +218,10 @@ func printEquivalentCommand(opts *newCommandOptions) {
 		parts = append(parts, "--language", opts.Language)
 	}
 	parts = append(parts, "--no-wizard")
-	fmt.Printf("\nEquivalent command:\n  %s\n", strings.Join(parts, " "))
+	if opts.Force {
+		parts = append(parts, "--force")
+	}
+	return strings.Join(parts, " ")
 }
 
 // runCompositionWizard runs the interactive wizard for architecture + capability selection.
@@ -214,12 +233,7 @@ func runCompositionWizard(opts *newCommandOptions) (map[string]interface{}, erro
 	}
 
 	fields := []huh.Field{
-		huh.NewInput().Title("Service name").Value(&opts.Name).Validate(func(value string) error {
-			if strings.TrimSpace(value) == "" {
-				return fmt.Errorf("service name is required")
-			}
-			return nil
-		}),
+		huh.NewInput().Title("Service name").Value(&opts.Name).Validate(wizardNameCheck(opts)),
 		huh.NewInput().Title("Go module path").
 			Description("e.g. github.com/org/my-service").
 			Value(&opts.ModulePath),
@@ -436,4 +450,66 @@ func listCapabilities(tFS fs.FS) ([]capEntry, error) {
 		})
 	}
 	return caps, nil
+}
+
+// wizardNameCheck validates the wizard's first answer with the checks
+// resolveOutputDir applies at the end, so a name verikt new will refuse is
+// refused before the remaining steps are answered.
+func wizardNameCheck(opts *newCommandOptions) func(string) error {
+	return func(value string) error {
+		if strings.TrimSpace(value) == "" {
+			return fmt.Errorf("service name is required")
+		}
+		_, err := resolveOutputDir(&newCommandOptions{Name: value, OutputDir: opts.OutputDir, Force: opts.Force})
+		return err
+	}
+}
+
+// resolveOutputDir returns <output-dir>/<name>, after checking that the name is
+// a single directory name and, unless --force is set, that the target holds
+// nothing verikt new would overwrite.
+func resolveOutputDir(opts *newCommandOptions) (string, error) {
+	if err := validateProjectName(opts.Name); err != nil {
+		return "", err
+	}
+	outputDir := filepath.Clean(filepath.Join(opts.OutputDir, opts.Name))
+	if !opts.Force {
+		if err := ensureEmptyOrMissing(outputDir); err != nil {
+			return "", err
+		}
+	}
+	return outputDir, nil
+}
+
+// validateProjectName rejects a name that is not a single directory name. The
+// project is written to <output-dir>/<name>, so "..", "." or a name with a
+// separator would put it somewhere other than a new directory: `--name ..`
+// scaffolded into the parent of the working directory.
+func validateProjectName(name string) error {
+	if name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+		return fmt.Errorf("invalid project name %q: it must be a single directory name (use --output-dir to choose where it is created)", name)
+	}
+	return nil
+}
+
+// ensureEmptyOrMissing refuses to scaffold into a directory that already holds
+// files. The renderer truncates every file it writes, so scaffolding over an
+// existing project replaced its go.mod, main.go and the rest without a word.
+func ensureEmptyOrMissing(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("check output directory %s: %w", dir, err)
+	}
+	for _, e := range entries {
+		// A repository created first (git init, then verikt new) holds only
+		// .git, which no template writes into.
+		if e.Name() == ".git" {
+			continue
+		}
+		return fmt.Errorf("%s already exists and is not empty; verikt new would overwrite its files. Choose another name, or pass --force to scaffold into it anyway", dir)
+	}
+	return nil
 }

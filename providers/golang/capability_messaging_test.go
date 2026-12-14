@@ -59,12 +59,84 @@ func TestEmptyElasticsearchAddressesAreRefused(t *testing.T) {
 	}
 }
 
+// nats.Connect takes a comma-separated server list and trims each entry; the
+// nats.go README writes one with spaces. The config must accept what it does.
+func TestNATSServerListIsAccepted(t *testing.T) {
+	list := "nats://a:4222, nats://b:4222"
+	t.Setenv("NATS_URL", list)
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatalf("Load refused a NATS server list: %v", err)
+	}
+	if cfg.NATS.URL != list {
+		t.Fatalf("NATS.URL = %q, want %q", cfg.NATS.URL, list)
+	}
+}
+
+func TestBlankNATSURLIsRefused(t *testing.T) {
+	t.Setenv("NATS_URL", "   ")
+	if _, err := Load(""); err == nil || !strings.Contains(err.Error(), "NATS_URL") {
+		t.Fatalf("Load accepted a blank NATS_URL (err = %v)", err)
+	}
+}
+
+// A malformed URL is refused by name. Its value may carry a password, so the
+// error must not repeat it.
+func TestMalformedURLsAreRefusedWithoutEchoingThem(t *testing.T) {
+	for key, value := range map[string]string{
+		"NATS_URL":                "nats://user:pass@bad host:4222",
+		"ELASTICSEARCH_ADDRESSES": "https://user:pass@bad host:9200",
+	} {
+		unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
+		t.Setenv(key, value)
+		_, err := Load("")
+		if err == nil || !strings.Contains(err.Error(), key) {
+			t.Fatalf("Load accepted %s=%q (err = %v)", key, value, err)
+		}
+		if strings.Contains(err.Error(), "pass") {
+			t.Fatalf("the error for %s repeats its credentials: %v", key, err)
+		}
+	}
+}
+
+// url.Parse accepts almost anything. A value with no host, or an Elasticsearch
+// address with no http or https scheme, would reach the client, which accepts
+// it too and fails at the first request instead of at startup.
+func TestURLsWithoutAHostAreRefused(t *testing.T) {
+	for _, c := range []struct{ key, value string }{
+		{"NATS_URL", "nats://"},
+		{"NATS_URL", "nats://a:4222, nats://"},
+		{"ELASTICSEARCH_ADDRESSES", "not a url"},
+		{"ELASTICSEARCH_ADDRESSES", "http://"},
+		{"ELASTICSEARCH_ADDRESSES", "https://user:secret@"},
+		{"ELASTICSEARCH_ADDRESSES", "localhost:9200"},
+	} {
+		unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
+		t.Setenv(c.key, c.value)
+		_, err := Load("")
+		if err == nil || !strings.Contains(err.Error(), c.key) {
+			t.Errorf("Load accepted %s=%q (err = %v)", c.key, c.value, err)
+		} else if strings.Contains(err.Error(), "secret") {
+			t.Errorf("the error for %s repeats its credentials: %v", c.key, err)
+		}
+	}
+}
+
+// nats.Connect adds nats:// to a server written without a scheme.
+func TestNATSServerWithoutASchemeIsAccepted(t *testing.T) {
+	unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
+	t.Setenv("NATS_URL", "localhost:4222")
+	if _, err := Load(""); err != nil {
+		t.Fatalf("Load refused NATS_URL=localhost:4222: %v", err)
+	}
+}
+
 // Both URLs can carry credentials, so the committed file must not set them.
 func TestConfigFileCannotSetMessagingURLs(t *testing.T) {
 	unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
 	for name, body := range map[string]string{
-		"nats":          "nats:\n  url: nats://admin:s3cret@prod:4222\n",
-		"elasticsearch": "elasticsearch:\n  addresses:\n    - https://elastic:s3cret@es:9200\n",
+		"nats":          "nats:\n  url: nats://user:pass@prod:4222\n",
+		"elasticsearch": "elasticsearch:\n  addresses:\n    - https://user:pass@es:9200\n",
 	} {
 		path := filepath.Join(t.TempDir(), "config.yaml")
 		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
@@ -151,6 +223,23 @@ func TestDrainReturnsOnceTheConnectionHasClosed(t *testing.T) {
 	}
 	if !conn.IsClosed() {
 		t.Fatal("Drain returned before the connection closed")
+	}
+}
+
+// nats.go reports its own drain failures only to an async error callback and
+// closes the connection anyway. Drain must not call that a clean shutdown.
+func TestDrainReportsAFlushThatTimedOut(t *testing.T) {
+	var answer atomic.Bool
+	answer.Store(true)
+	conn, err := nats.Connect(fakeServer(t, &answer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer.Store(false)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := Drain(ctx, conn); err == nil {
+		t.Fatal("Drain returned nil although the final flush timed out")
 	}
 }
 

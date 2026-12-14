@@ -238,13 +238,13 @@ func writeExecutable(t *testing.T, path, content string) {
 }
 
 // runHook runs script with bash in dir, feeding stdin, with PATH set to path.
-func runHook(t *testing.T, bash, script, dir, path, stdin string) (string, string, error) {
+func runHook(t *testing.T, bash, script, dir, path, stdin string, env ...string) (string, string, error) {
 	t.Helper()
 	scriptPath := filepath.Join(t.TempDir(), "hook.sh")
 	writeExecutable(t, scriptPath, script)
 	cmd := exec.CommandContext(t.Context(), bash, scriptPath)
 	cmd.Dir = dir
-	cmd.Env = []string{"PATH=" + path, "HOME=" + t.TempDir()}
+	cmd.Env = append([]string{"PATH=" + path, "HOME=" + t.TempDir()}, env...)
 	cmd.Stdin = strings.NewReader(stdin)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -306,6 +306,35 @@ func TestHookScriptCheck_CountsEveryViolationCategory(t *testing.T) {
 	assert.Equal(t, "PostToolUse", out.HookSpecificOutput.HookEventName)
 	assert.Contains(t, out.HookSpecificOutput.AdditionalContext, "found 5 violation(s)")
 	assert.Contains(t, out.HookSpecificOutput.AdditionalContext, "internal/app/service.go")
+}
+
+func TestHookScriptCheck_RunsInClaudeProjectDir(t *testing.T) {
+	tools := requireTools(t, "bash", "jq")
+	dir := refreshProject(t)
+	sub := filepath.Join(dir, "internal", "app")
+	require.NoError(t, os.MkdirAll(sub, 0o755))
+	bin := t.TempDir()
+	// This verikt fails the way the real one does when run outside the project:
+	// with no report, unless verikt.yaml is in the working directory.
+	writeExecutable(t, filepath.Join(bin, "verikt"),
+		"#!/bin/sh\n[ -f verikt.yaml ] || exit 3\necho '{\"violations\": [{\"rule\": \"a\"}]}'\nexit 1\n")
+
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptCheck, sub,
+		bin+":"+os.Getenv("PATH"), postToolUseInput(t, "internal/app/service.go"),
+		"CLAUDE_PROJECT_DIR="+dir)
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Contains(t, decodeHookOutput(t, stdout).HookSpecificOutput.AdditionalContext, "found 1 violation(s)")
+}
+
+func TestHookScriptCheck_MissingProjectDirExitsQuietly(t *testing.T) {
+	tools := requireTools(t, "bash", "jq")
+	bin := fakeVeriktCheck(t, `{"violations": [{"rule": "a"}]}`, 1)
+
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptCheck, t.TempDir(),
+		bin+":"+os.Getenv("PATH"), postToolUseInput(t, "internal/app/service.go"),
+		"CLAUDE_PROJECT_DIR="+filepath.Join(t.TempDir(), "gone"))
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Empty(t, stdout)
 }
 
 // A file path containing quotes and backslashes must not break the JSON.
@@ -617,6 +646,71 @@ func TestMergeClaudeSettingsJSON_CreatesClaudeDir(t *testing.T) {
 // LLM-F2: a failed regeneration is reported to the agent through SessionStart
 // additionalContext, and the stored hash is left alone so the next session
 // retries.
+func TestHookScriptGuideRefresh_StdoutIsOnlyTheHookJSON(t *testing.T) {
+	tools := requireTools(t, "bash")
+	dir := refreshProject(t)
+	// The real `verikt guide` prints a progress line to stdout. Claude Code reads
+	// the hook's stdout as JSON, so that line must not reach it.
+	path := refreshPath(t, map[string]string{
+		"verikt":    "#!/bin/sh\n[ \"$1\" = guide ] || exit 9\necho 'Guide generated for target: claude'\n",
+		"sha256sum": "#!/bin/sh\necho \"newhash  $1\"\n",
+	})
+
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptGuideRefresh, dir, path, "")
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Equal(t, "SessionStart", decodeHookOutput(t, stdout).HookSpecificOutput.HookEventName)
+}
+
+func TestHookScriptGuideRefresh_RunsInClaudeProjectDir(t *testing.T) {
+	tools := requireTools(t, "bash")
+	dir := refreshProject(t)
+	sub := filepath.Join(dir, "internal", "pkg")
+	require.NoError(t, os.MkdirAll(sub, 0o755))
+	path := refreshPath(t, map[string]string{
+		"verikt":    fakeVeriktGuide,
+		"sha256sum": "#!/bin/sh\necho \"newhash  $1\"\n",
+	})
+
+	// Claude Code may start the hook from a subdirectory; it names the project
+	// root in CLAUDE_PROJECT_DIR.
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptGuideRefresh, sub, path, "", "CLAUDE_PROJECT_DIR="+dir)
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Equal(t, "SessionStart", decodeHookOutput(t, stdout).HookSpecificOutput.HookEventName)
+	assert.FileExists(t, filepath.Join(dir, ".verikt", ".guide-hash"))
+	assert.NoDirExists(t, filepath.Join(sub, ".verikt"))
+}
+
+// A CLAUDE_PROJECT_DIR that does not exist must not turn into a hook error on
+// every session start: the hook has nothing to refresh and exits quietly.
+func TestHookScriptGuideRefresh_MissingProjectDirExitsQuietly(t *testing.T) {
+	tools := requireTools(t, "bash")
+	path := refreshPath(t, map[string]string{
+		"verikt":    fakeVeriktGuide,
+		"sha256sum": "#!/bin/sh\necho \"changed  $1\"\n",
+	})
+
+	// The working directory is a project the hook would refresh, so only the
+	// early exit on the missing project directory keeps stdout empty.
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptGuideRefresh, refreshProject(t), path, "",
+		"CLAUDE_PROJECT_DIR="+filepath.Join(t.TempDir(), "gone"))
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Empty(t, stdout)
+}
+
+// bash's cd prints the directory it resolved through CDPATH to stdout, and the
+// SessionStart hook's stdout must hold nothing but its JSON.
+func TestHookScriptGuideRefresh_CdPathDoesNotReachStdout(t *testing.T) {
+	tools := requireTools(t, "bash")
+	path := refreshPath(t, map[string]string{"verikt": fakeVeriktGuide})
+	parent := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(parent, "proj"), 0o755))
+
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptGuideRefresh, t.TempDir(), path, "",
+		"CDPATH="+parent, "CLAUDE_PROJECT_DIR=proj")
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Empty(t, stdout)
+}
+
 func TestHookScriptGuideRefresh_ReportsGuideFailure(t *testing.T) {
 	tools := requireTools(t, "bash")
 	dir := refreshProject(t)

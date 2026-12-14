@@ -11,7 +11,7 @@
 #                    code CI rejects.
 #   lefthook       — the git hooks in lefthook.yml. Install them once per clone with
 #                    `mise exec -- lefthook install`.
-#   shellcheck     — lints scripts/*.sh in `mise run verify`.
+#   shellcheck     — lints scripts/*.sh and the published installer in `mise run verify`.
 #
 # rust and bun are exact, and every workflow pins the same value. Floating selectors
 # ("stable", "latest") meant a green local run said nothing about CI, and a toolchain
@@ -82,14 +82,14 @@ go test ./...
 golangci-lint run
 
 echo '── installer ──'
-shellcheck scripts/*.sh
+shellcheck scripts/*.sh website/public/install.sh
 bash scripts/install_test.sh
 
 echo '── fast gates passed (run `mise run release-check` before a release) ──'
 """
 
 # The full suite, run before tagging a release. It rebuilds the engine, runs the
-# race detector, compiles 28 freshly scaffolded projects (downloads Go modules,
+# race detector, compiles 44 freshly scaffolded projects (downloads Go modules,
 # so it needs network) and measures verikt against its own debt baseline. Too
 # slow for every push; nothing else runs it, so a release must not skip it.
 [tasks.release-check]

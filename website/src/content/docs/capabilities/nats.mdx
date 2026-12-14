@@ -18,9 +18,9 @@ Use `nats` for lightweight pub/sub and request-reply. The scaffold does not set 
 
 ## Configuration
 
-With [`bootstrap`](/capabilities/bootstrap/), the service connects at startup to `NATS_URL`, which defaults to `nats://localhost:4222`. The URL can carry credentials, so it is read from the environment only: a `url:` key in `config.yaml` is refused. An empty `NATS_URL` stops startup with an error. On shutdown the connection is drained with `natshandler.Drain`, which waits for in-flight messages until the shutdown timeout and then closes the connection.
+With [`bootstrap`](/capabilities/bootstrap/), the service connects at startup to `NATS_URL`, which defaults to `nats://localhost:4222`. The URL can carry credentials, so it is read from the environment only: a `url:` key in `config.yaml` is refused. `NATS_URL` can be a comma-separated list of servers, as `nats.Connect` accepts. A blank value, or a server that is not a valid URL with a host, stops startup with an error that names the variable but not its value. On shutdown the connection is drained before the datastores close, because in-flight message handlers may still need them. The drain waits for those handlers until the shutdown timeout, then closes the connection, and reports a drain that timed out.
 
-Without `bootstrap`, the adapters take a `*nats.Conn` that your service opens. Close it with `natshandler.Drain` on shutdown: `Subscriber.Close` drains the subscriptions but leaves the connection open.
+Without `bootstrap`, the adapters take a `*nats.Conn` that your service opens. Close it with the adapter package's `Drain` on shutdown: `Subscriber.Close` drains the subscriptions but leaves the connection open. The package is `natshandler` in hexagonal and `nats` in clean, layered and flat.
 
 ## Requirements & Suggestions
 

@@ -2,6 +2,7 @@ package {{index .ArchPaths "NATSHandlerPkg"}}
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -31,6 +32,11 @@ func Drain(ctx context.Context, conn *nats.Conn) error {
 			return fmt.Errorf("drain nats connection: %w", ctx.Err())
 		case <-ticker.C:
 		}
+	}
+	// nats.go reports a drain or final flush that timed out only to the async
+	// error callback, then closes the connection regardless.
+	if err := conn.LastError(); errors.Is(err, nats.ErrDrainTimeout) || errors.Is(err, nats.ErrTimeout) {
+		return fmt.Errorf("drain nats connection: %w", err)
 	}
 	return nil
 }

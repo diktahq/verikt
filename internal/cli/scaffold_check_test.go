@@ -208,3 +208,30 @@ func TestCheckFlagsProductionImportEdges(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckReportsOverlappingPatternViolationOnce: a component whose `in:`
+// patterns overlap (domain/** and domain/order/**) reported every violation in
+// the overlap once per pattern.
+func TestCheckReportsOverlappingPatternViolationOnce(t *testing.T) {
+	if _, err := engineclient.EnginePath(); err != nil {
+		t.Skipf("verikt-engine is not available: %v", err)
+	}
+	dir := writeLayeredFixture(t, map[string]string{
+		"adapter/name.go":      "package adapter\n\nconst Name = \"a\"\n",
+		"domain/order/leak.go": "package order\n\n" + domainImportsAdapter,
+		"verikt.yaml": `language: go
+architecture: hexagonal
+components:
+  - name: domain
+    in: ["domain/**", "domain/order/**"]
+    may_depend_on: []
+  - name: adapters
+    in: ["adapter/**"]
+    may_depend_on: [domain]
+`,
+	})
+	deps := dependencyViolations(t, dir)
+	if len(deps) != 1 {
+		t.Fatalf("got %d dependency violations, want exactly 1: %+v", len(deps), deps)
+	}
+}
