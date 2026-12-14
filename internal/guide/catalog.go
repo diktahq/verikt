@@ -121,7 +121,7 @@ var whenToUse = map[string]string{
 	"squirrel":        "Queries built at runtime from optional filters, without string concatenation",
 	"dynamodb":        "Serverless workloads, key-value at scale, AWS-native apps",
 	"s3":              "Object storage, file uploads, static asset hosting",
-	"elasticsearch":   "Full-text search, log analytics, document indexing",
+	"elasticsearch":   "Full-text search, document indexing",
 	"repository":      "Data access abstraction, testable persistence layer",
 	"migrations":      "Versioned database schema changes, reproducible deployments",
 	"circuit-breaker": "External service calls that may fail or slow down",

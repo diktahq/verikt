@@ -1,22 +1,34 @@
 ---
 title: "elasticsearch capability"
-description: "Add Elasticsearch to your Go service with client setup, index lifecycle management, search query builders, and bulk operations."
+description: "Add Elasticsearch to your Go service: a go-elasticsearch v8 client with methods to index, search and delete documents one at a time."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`elasticsearch` wires an Elasticsearch client into your Go service with index management and search query builders.
+`elasticsearch` gives your Go service a go-elasticsearch v8 client behind a small `Client` type. It is a starting point, not a search layer: it covers the three calls most services begin with and leaves the rest to you.
 
 ## What You Get
 
-- Client setup
-- Index lifecycle management
-- Search query builders
-- Bulk operations
+- `NewClient`, which builds the go-elasticsearch client from a list of addresses.
+- `Index`, which stores one document under an ID, marshalling your value to JSON.
+- `Search`, which takes a query as a `map[string]any`, wraps it in a `query` body and returns the `_source` of each hit.
+- `Delete`, which removes one document by ID.
+
+Each call returns an error when Elasticsearch answers with an error status.
+
+## What It Doesn't Do
+
+The template never creates an index, defines a mapping or sets up an index lifecycle policy. By default Elasticsearch creates a missing index on the first write and infers the mapping from that document, so create the index yourself first if you need a specific mapping.
+
+It doesn't build queries for you: `Search` takes the query DSL as a map. It returns only hit sources, with no scores, hit IDs, totals or aggregations, and it sets no `size`, `from` or sort, so you get Elasticsearch's default page of results. There is no bulk request; every document is its own `Index` call.
+
+`NewClient` sets only the addresses. Anything else the go-elasticsearch client takes, such as an API key, a CA certificate or retry settings, you add to its `elasticsearch.Config`.
 
 ## When to Use
 
-Use `elasticsearch` for full-text search, log analytics, or document indexing where SQL LIKE queries fall short. Commonly used alongside a primary database — write to Postgres, sync to Elasticsearch for search.
+Use `elasticsearch` for full-text search or document indexing where SQL LIKE queries fall short. Commonly used alongside a primary database — write to Postgres, sync to Elasticsearch for search. verikt doesn't scaffold that sync.
+
+It is a poor fit for log analytics as scaffolded. Ingesting logs means bulk requests and reading them back means aggregations, and the client has neither until you extend it.
 
 ## Configuration
 
@@ -37,7 +49,7 @@ verikt add elasticsearch
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="docker" href="/capabilities/docker/">Local Elasticsearch instance via Docker Compose.</Card>
-  <Card title="observability" href="/capabilities/observability/">Trace search queries with OpenTelemetry.</Card>
-  <Card title="outbox" href="/capabilities/outbox/">Reliable sync from your primary database to Elasticsearch.</Card>
+  <Card title="docker" href="/capabilities/docker/">Docker Compose for local dependencies. Its compose file has no Elasticsearch service, so add one to run it locally.</Card>
+  <Card title="observability" href="/capabilities/observability/">OpenTelemetry tracing and Prometheus metrics. The Elasticsearch client is not instrumented, so searches appear in traces only once you add that.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">Its relay hands entries to a `Publisher` you write. One that indexes into Elasticsearch is how you would sync from your primary database.</Card>
 </CardGrid>

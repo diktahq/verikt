@@ -159,10 +159,11 @@ func providerCapabilities(t *testing.T, provider string) map[string]bool {
 
 // A description must not promise a feature the capability's templates don't ship.
 //
-// The same capability is described in four places: its capability.yaml (the
+// The same capability is described in several places: its capability.yaml (the
 // wizard and the guide's purpose column), the whenToUse map (the guide's "when
-// to consider" column), and the website page's summary and "What You Get" list.
-// ddd advertised a ValueObject and nats advertised JetStream on all of them while
+// to consider" column), the website page's summary and "What You Get" list, and
+// the reference pages that repeat it (both capabilities matrices and the concepts
+// page). ddd advertised a ValueObject and nats advertised JetStream on all of them while
 // neither template contained either (#17).
 //
 // Like TestPipelineGuidanceRequiresAPipelineFile, this checks evidence instead
@@ -183,6 +184,33 @@ var featureClaims = []struct {
 		claim:    regexp.MustCompile(`(?i)jet[\s_-]*stream|durable[\s_-]*(consumer|subscription)s?|persistent[\s_-]*(messaging|streams?)`),
 		evidence: regexp.MustCompile(`(?i)jetstream`),
 	},
+	// elasticsearch shipped Index, Search and Delete for one document at a
+	// time and advertised the four features below as well. Each evidence
+	// pattern asks for the API call or function that would implement the
+	// feature, not for a word a comment could contain.
+	{
+		feature:  "index management",
+		claim:    regexp.MustCompile(`(?i)ind(?:ex(?:es)?|ices)[\s_-]*management|ind(?:ex(?:es)?|ices)[\s_-]*(?:mappings?|aliases|templates?|settings)|create[\s_,/-]*(?:and[\s_-]*)?(?:update[\s_,/-]*(?:and[\s_-]*)?)?delete[\s_-]*ind(?:ex(?:es)?|ices)`),
+		evidence: regexp.MustCompile(`\.Indices\.`),
+	},
+	{
+		feature:  "index lifecycle management",
+		claim:    regexp.MustCompile(`(?i)ind(?:ex(?:es)?|ices)[\s_-]*lifecycle|\bilm\b`),
+		evidence: regexp.MustCompile(`(?i)\bilm\b|\.IndexLifecycle|lifecycle[\s_-]*polic`),
+	},
+	{
+		feature: "search query builders",
+		// Scoped to search queries on purpose: dynamodb's page also promises
+		// "query builders" its templates lack. That is a separate overclaim,
+		// not yet covered here.
+		claim:    regexp.MustCompile(`(?i)search[\s_-]*quer(?:y|ies)[\s_-]*builders?|quer(?:y|ies)[\s_-]*builders?\s+for\s+search|builders?\s+(?:for|of)\s+search\s+quer(?:y|ies)|(?:fluent|typed)\s+search\s+quer(?:y|ies)`),
+		evidence: regexp.MustCompile(`(?i)querybuilder|func\s+(?:\(\w+\s+\*?\w+\)\s*)?(?:new)?(?:match|term|bool|range|multimatch)\w*\(`),
+	},
+	{
+		feature:  "bulk operations",
+		claim:    regexp.MustCompile(`(?i)\bbulk[\s_-]*(?:operations?|indexing|api|writes?|requests?|inserts?)|batch(?:ed)?[\s_-]*(?:indexing|writes?|inserts?)`),
+		evidence: regexp.MustCompile(`(?i)bulk`),
+	},
 }
 
 func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
@@ -196,6 +224,9 @@ func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
 			}
 			if page, ok := websiteCapabilityClaims(t, name); ok {
 				surfaces["website page"] = page
+			}
+			if rows, ok := referenceCapabilityClaims(t, name); ok {
+				surfaces["reference pages"] = rows
 			}
 			for surface, text := range surfaces {
 				for _, fc := range featureClaims {
@@ -227,6 +258,31 @@ func TestFeatureClaimPatternsCatchKnownWording(t *testing.T) {
 			"NATS messaging with Jet-Stream",
 			"durable consumers",
 			"persistent messaging and at-least-once delivery",
+		},
+		"index management": {
+			"Elasticsearch client with index management and search helpers",
+			"Client setup, index management, search query builders",
+			"Index-management helpers",
+			"create, update and delete indices",
+			"index mappings and aliases",
+		},
+		"index lifecycle management": {
+			"Index lifecycle management",
+			"index-lifecycle policies",
+			"ILM policy setup",
+		},
+		"search query builders": {
+			"Search query builders",
+			"Search-query-builder helpers for Elasticsearch",
+			"query builders for search",
+			"builders for search queries",
+			"typed search queries",
+		},
+		"bulk operations": {
+			"Bulk operations",
+			"bulk indexing of documents",
+			"Bulk API requests",
+			"batch indexing",
 		},
 	} {
 		var claim *regexp.Regexp
@@ -266,6 +322,38 @@ func capabilitySources(t *testing.T, provider, name string) string {
 	})
 	require.NoError(t, err)
 	return b.String()
+}
+
+// referenceCapabilityClaims returns what the reference pages say a capability
+// ships: its row in the two capabilities matrices and its entry on the
+// concepts page. They repeat the capability's description, so a fix to the
+// capability's own page leaves them stale unless something checks them.
+func referenceCapabilityClaims(t *testing.T, name string) (string, bool) {
+	t.Helper()
+	var parts []string
+	for _, path := range []string{
+		filepath.Join("..", "..", "docs", "reference", "capabilities-matrix.md"),
+		filepath.Join("..", "..", "website", "src", "content", "docs", "reference", "capabilities-matrix.mdx"),
+		filepath.Join("..", "..", "website", "src", "content", "docs", "concepts", "capabilities.mdx"),
+	} {
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+		lines := strings.Split(string(data), "\n")
+		for i, line := range lines {
+			if strings.HasPrefix(line, "| `"+name+"` |") {
+				parts = append(parts, line)
+			}
+			if strings.TrimSpace(line) == "### `"+name+"`" {
+				for _, next := range lines[i+1:] {
+					if strings.TrimSpace(next) != "" {
+						parts = append(parts, next)
+						break
+					}
+				}
+			}
+		}
+	}
+	return strings.Join(parts, "\n"), len(parts) > 0
 }
 
 // websiteCapabilityClaims returns the parts of a capability's website page that

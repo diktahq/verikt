@@ -7,6 +7,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 ### Fixed
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
+- Describe the Go `elasticsearch` capability as it is scaffolded: a client that indexes, searches and deletes one document at a time. The wizard, guide and website no longer promise index management, index lifecycle management, search query builders or bulk operations, none of which the templates contain. `TestCapabilityDescriptionsOnlyClaimShippedFeatures` now checks the capabilities matrices and the concepts page as well as the capability's own page, so a claim that outlives its code fails the build.
 - `bootstrap` with `nats` or `elasticsearch` now compiles. The platform config reads `NATS_URL` and `ELASTICSEARCH_ADDRESSES` from the environment only, refuses empty values, and the NATS connection is drained on shutdown (#33).
 - `bootstrap` with `scheduler`, `worker`, `bulkhead`, `kafka-consumer`, or more than one of `mysql`, `postgres` and `redis` now compiles. The scheduler and worker pool are registered with the lifecycle app and run until shutdown. In the flat and layered architectures the datastores move to `repository/{mysql,postgres,redis}` and the Kafka consumer to `handler/kafka`, where they had shared one package and overwritten each other's files.
 
