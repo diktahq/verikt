@@ -1,5 +1,5 @@
 name: ddd
-description: "Domain-Driven Design building blocks — AggregateRoot, ValueObject, DomainEvent"
+description: "Domain-Driven Design building blocks — AggregateRoot and DomainEvent"
 requires: []
 suggests:
   - event-bus
