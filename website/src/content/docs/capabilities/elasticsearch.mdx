@@ -5,16 +5,16 @@ description: "Add Elasticsearch to your Go service: a go-elasticsearch v8 client
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`elasticsearch` gives your Go service a go-elasticsearch v8 client behind a small `Client` type. It is a starting point, not a search layer: it covers the three calls most services begin with and leaves the rest to you.
+`elasticsearch` gives your Go service a go-elasticsearch v8 client behind a small `Client` type. It is a starting point, not a search layer: three calls, with the rest of the go-elasticsearch API left to you.
 
 ## What You Get
 
-- `NewClient`, which builds the go-elasticsearch client from a list of addresses.
+- `NewClient`, which builds the go-elasticsearch client from a list of addresses. It also takes a `*slog.Logger` and stores it; the three calls below don't log.
 - `Index`, which stores one document under an ID, marshalling your value to JSON.
 - `Search`, which takes a query as a `map[string]any`, wraps it in a `query` body and returns the `_source` of each hit.
 - `Delete`, which removes one document by ID.
 
-Each call returns an error when Elasticsearch answers with an error status.
+Each call returns an error when Elasticsearch answers with an error status. That includes `Delete` on a document that doesn't exist, which is a 404.
 
 ## What It Doesn't Do
 
@@ -28,7 +28,7 @@ It doesn't build queries for you: `Search` takes the query DSL as a map. It retu
 
 Use `elasticsearch` for full-text search or document indexing where SQL LIKE queries fall short. Commonly used alongside a primary database — write to Postgres, sync to Elasticsearch for search. verikt doesn't scaffold that sync.
 
-It is a poor fit for log analytics as scaffolded. Ingesting logs means bulk requests and reading them back means aggregations, and the client has neither until you extend it.
+It is a poor fit for log analytics as scaffolded: the client indexes one document per call and `Search` returns no aggregations, so you would extend it first.
 
 ## Configuration
 
@@ -38,7 +38,7 @@ With [`bootstrap`](/capabilities/bootstrap/), the service creates the client at 
 
 **Suggests:** [`observability`](/capabilities/observability/)
 
-The docker capability's compose file has no Elasticsearch service, so it is no longer suggested. Run Elasticsearch locally with your own container.
+The docker capability's compose file has no Elasticsearch service. Run Elasticsearch locally with your own container.
 
 ## Add to Your Service
 
@@ -51,6 +51,6 @@ verikt add elasticsearch
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="observability" href="/capabilities/observability/">OpenTelemetry tracing and Prometheus metrics. The Elasticsearch client is not instrumented, so searches appear in traces only once you add that.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The Elasticsearch client is not instrumented, so its calls aren't measured until you add that.</Card>
   <Card title="outbox" href="/capabilities/outbox/">Its relay hands entries to a `Publisher` you write. One that indexes into Elasticsearch is how you would sync from your primary database.</Card>
 </CardGrid>

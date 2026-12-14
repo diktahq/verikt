@@ -18,7 +18,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 The template doesn't build queries or key-condition expressions: you fill in `QueryInput` yourself. `Query` returns the items of one response and doesn't follow `LastEvaluatedKey`, so a result larger than one page is cut off. There are no update, delete or batch calls, and nothing creates or changes a table.
 
-The region is an argument to `NewDynamoDBClient`, not a config key, and there is no endpoint setting. To point the client at a local DynamoDB you change `NewDynamoDBClient` yourself.
+The region is an argument to `NewDynamoDBClient`, not a config key, and the template has no endpoint setting. The AWS SDK reads one from its environment, though: `AWS_ENDPOINT_URL`, or `AWS_ENDPOINT_URL_DYNAMODB` for DynamoDB alone, which is how you point the client at a local DynamoDB without changing code. `GetItem` on a key that doesn't exist returns a nil map and no error.
 
 ## When to Use
 
@@ -28,7 +28,7 @@ Use `dynamodb` for serverless workloads, key-value access at scale, or AWS-nativ
 
 **Suggests:** [`platform`](/capabilities/platform/), [`observability`](/capabilities/observability/)
 
-The docker capability's compose file has no DynamoDB service, so it is no longer suggested.
+The docker capability's compose file has no DynamoDB service.
 
 ## Add to Your Service
 
@@ -42,5 +42,5 @@ verikt add dynamodb
 
 <CardGrid>
   <Card title="platform" href="/capabilities/platform/">Config, logging and lifecycle for the service. It has no DynamoDB settings, so you pass the region to `NewDynamoDBClient` yourself.</Card>
-  <Card title="observability" href="/capabilities/observability/">OpenTelemetry tracing and Prometheus metrics. The DynamoDB client is not instrumented, so operations appear in traces only once you add that.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The DynamoDB client is not instrumented, so its calls aren't measured until you add that.</Card>
 </CardGrid>
