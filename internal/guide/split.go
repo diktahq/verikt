@@ -83,7 +83,11 @@ func buildIndexContent(opts GenerateOptions) string {
 }
 
 // writeArchitectureSummary writes a 2-3 sentence architecture summary.
-func writeArchitectureSummary(b *strings.Builder, arch string) {
+func writeArchitectureSummary(b *strings.Builder, arch string, components []config.Component) {
+	if !describesStockLayers(arch, components) {
+		fmt.Fprintf(b, "%s architecture with the layers declared in `verikt.yaml`. The layer rules below say what each may depend on.\n\n", strings.ToUpper(arch[:1])+arch[1:])
+		return
+	}
 	switch arch {
 	case "hexagonal":
 		b.WriteString("Hexagonal (ports & adapters). Business logic in domain + service layers, isolated by ports (interfaces) and adapters (implementations).\n\n")

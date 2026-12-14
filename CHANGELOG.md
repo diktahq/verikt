@@ -6,6 +6,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ### Fixed
 
+- `verikt guide` no longer describes the scaffolded layers of an architecture to a project that declares other components. verikt's own guide opened with "handler → service → repository → model" above a layer list of contracts, analysis and cli, and its "Adding Code" section sent agents to `internal/model/`. When `verikt.yaml` declares components that are not the scaffolded ones (layered: handler, service, repository, model; clean: entity, usecase, interface, infrastructure; hexagonal: domain, service), the summary, "Adding Code" and the architecture-specific anti-patterns give way to the project's own layer rules.
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
 
 ## [0.3.0] — 2026-11-27
