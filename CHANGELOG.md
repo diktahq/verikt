@@ -4,6 +4,10 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- `verikt guide --no-hooks` writes the Claude rules and references without the hook scripts, the `.claude/settings.json` entries or `.verikt/.guide-hash`, for repositories that cannot let a hook run whichever `verikt` is on `PATH`. Set `guide.hooks: false` in `verikt.yaml` to make that the default for `verikt add` and every later `verikt guide`; `add` keeps the key when it rewrites the file. `verikt new` and `init` still write a new `verikt.yaml` and install the hooks, and `analyze --init` replaces `verikt.yaml` from defaults, dropping the key.
+
 ### Fixed
 
 - `verikt guide` no longer describes the scaffolded layers of an architecture to a project that declares other components. verikt's own guide opened with "handler → service → repository → model" above a layer list of contracts, analysis and cli, and its "Adding Code" section sent agents to `internal/model/`. When `verikt.yaml` declares components that are not the scaffolded ones (layered: handler, service, repository, model; clean: entity, usecase, interface, infrastructure; hexagonal: domain, service), the summary, "Adding Code", the architecture-specific anti-patterns and the "Adding Code" section of the HTTP, data, patterns and frontend rule files give way to the project's own layer rules. An architecture name verikt does not scaffold no longer gets the hexagonal placement text either. The check matches component names, not directories. Projects scaffolded by verikt keep the prose, except TypeScript `hexagonal` projects, whose components (`domain`, `application`, `infrastructure`, `transport`) were never the `service`, `port` and `adapter` layers it described.

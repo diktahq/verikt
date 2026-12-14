@@ -24,6 +24,7 @@ type GenerateOptions struct {
 	GuideMode         string                   // "passive" | "audit" | "prompted" (default: "passive")
 	SeverityOverrides config.SeverityOverrides // path-scoped severity overrides from verikt.yaml
 	Notices           io.Writer                // optional: receives non-fatal notices (e.g. legacy .cursorrules migration)
+	NoHooks           bool                     // when true, the Claude target writes no hook scripts, no .guide-hash and leaves .claude/settings.json alone
 }
 
 // Generate produces guide files for the specified target(s).
@@ -46,6 +47,7 @@ func Generate(opts GenerateOptions) error {
 	writer := buildWriterRules(opts)
 	for _, t := range targets {
 		if ct, ok := t.(*claudeTarget); ok && !opts.CatalogOnly {
+			ct.skipHooks = opts.NoHooks
 			if err := ct.WriteSplit(opts.ProjectDir, buildSplitContent(opts)); err != nil {
 				return fmt.Errorf("write split guide: %w", err)
 			}
@@ -74,6 +76,7 @@ func OptionsFromConfig(projectDir string, cfg *config.VeriktConfig, target strin
 		Decisions:         cfg.Decisions,
 		GuideMode:         cfg.Guide.GuideMode(),
 		SeverityOverrides: cfg.SeverityOverrides,
+		NoHooks:           !cfg.Guide.InstallHooks(),
 	}
 }
 

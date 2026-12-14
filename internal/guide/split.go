@@ -365,6 +365,12 @@ func (t *claudeTarget) WriteSplit(projectDir string, sc SplitContent) error {
 		return err
 	}
 
+	// The hooks, their settings.json entries and the hash the refresh hook
+	// compares are one unit: with the hooks skipped nothing reads the hash.
+	if t.skipHooks {
+		return nil
+	}
+
 	// Generate Claude Code hook scripts and update settings.json.
 	if err := generateHooks(projectDir); err != nil {
 		return fmt.Errorf("generate hooks: %w", err)
