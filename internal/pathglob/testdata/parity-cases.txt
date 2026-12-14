@@ -76,3 +76,5 @@ v?/**	v10/handler.go	no-match
 ./internal/**	internal/app/x.go	match
 ./internal	internal/app/x.go	match
 ./internal/**	cmd/main.go	no-match
+./	internal/a.go	no-match
+./	main.go	no-match

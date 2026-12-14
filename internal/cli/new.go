@@ -449,15 +449,20 @@ func applyNameArgument(opts *newCommandOptions, arg string, outputDirSet bool) e
 	// Clean first: "existing/" from shell completion names the
 	// directory existing, not a project inside it.
 	arg = filepath.Clean(arg)
+	if strings.TrimSpace(opts.OutputDir) == "" {
+		opts.OutputDir = "."
+	}
+	dir := filepath.Dir(arg)
+	sep := string(filepath.Separator)
+	leaves := filepath.IsAbs(arg) || arg == ".." || strings.HasPrefix(arg, ".."+sep)
+	if leaves && outputDirSet {
+		return fmt.Errorf("%q cannot be combined with --output-dir %q; give the full path without --output-dir, or a relative path inside it", arg, opts.OutputDir)
+	}
 	// A path argument is directory + name. The directory goes under
 	// --output-dir when one is given; it was dropped, so
 	// `services/api --output-dir ws` landed in ws/api. filepath.Dir,
 	// not a "/" test, because Clean uses the OS separator.
-	if dir := filepath.Dir(arg); dir != "." {
-		leaves := filepath.IsAbs(dir) || dir == ".." || strings.HasPrefix(dir, ".."+string(filepath.Separator))
-		if leaves && outputDirSet {
-			return fmt.Errorf("%s is outside --output-dir %s; give the full path without --output-dir, or a path inside it", arg, opts.OutputDir)
-		}
+	if dir != "." {
 		if filepath.IsAbs(dir) {
 			opts.OutputDir = dir
 		} else {

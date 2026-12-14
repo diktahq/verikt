@@ -254,6 +254,9 @@ func matchesAnyRule(pkgPath string, patterns []string) bool {
 		// path.Match treats "*" as not crossing "/", so a catch-all component
 		// claimed no packages and every one of them was reported as an orphan.
 		// And "domain/**" claimed "subdomain/x" by substring.
+		// Drop a leading "./" first: "**/" in front of it left "**/./internal/..."
+		// which matches nothing.
+		pattern = strings.TrimPrefix(pattern, "./")
 		if pathglob.Match(pattern, pkgPath) || pathglob.Match("**/"+pattern, pkgPath) {
 			return true
 		}
