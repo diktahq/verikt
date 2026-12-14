@@ -41,10 +41,8 @@ func newRootCommand() *cobra.Command {
   Generate context:   verikt guide`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		// --version matches `verikt version`; the install docs verify with it.
-		Version: version,
 	}
-	cmd.SetVersionTemplate(fmt.Sprintf("verikt version %s\ncommit: %s\nbuilt: %s\n", version, commit, date))
+	addVersionFlag(cmd)
 
 	cmd.PersistentFlags().BoolVar(&opts.NoColor, "no-color", false, "Disable colored output")
 	cmd.PersistentFlags().StringVarP(&opts.Output, "output", "o", "terminal", "Output format: terminal|json|markdown")
@@ -77,4 +75,11 @@ func newRootCommand() *cobra.Command {
 	)
 
 	return cmd
+}
+
+// addVersionFlag gives the root command a --version flag that prints what
+// `verikt version` prints; the install docs verify an install with it.
+func addVersionFlag(cmd *cobra.Command) {
+	cmd.Version = version
+	cmd.SetVersionTemplate(fmt.Sprintf("verikt version %s\ncommit: %s\nbuilt: %s\n", version, commit, date))
 }

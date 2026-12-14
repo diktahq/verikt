@@ -97,9 +97,6 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 	if strings.TrimSpace(opts.Name) == "" {
 		return fmt.Errorf("project name is required")
 	}
-	if err := validateProjectName(opts.Name); err != nil {
-		return err
-	}
 	if strings.TrimSpace(opts.ModulePath) == "" {
 		opts.ModulePath = fmt.Sprintf("example.com/%s", opts.Name)
 	}
@@ -141,11 +138,9 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 		options["guide_mode"] = opts.GuideMode
 	}
 
-	outputDir := filepath.Clean(filepath.Join(opts.OutputDir, opts.Name))
-	if !opts.Force {
-		if err := ensureEmptyOrMissing(outputDir); err != nil {
-			return err
-		}
+	outputDir, err := resolveOutputDir(opts)
+	if err != nil {
+		return err
 	}
 
 	request := provider.ScaffoldRequest{
@@ -450,6 +445,22 @@ func listCapabilities(tFS fs.FS) ([]capEntry, error) {
 		})
 	}
 	return caps, nil
+}
+
+// resolveOutputDir returns <output-dir>/<name>, after checking that the name is
+// a single directory name and, unless --force is set, that the target holds
+// nothing verikt new would overwrite.
+func resolveOutputDir(opts *newCommandOptions) (string, error) {
+	if err := validateProjectName(opts.Name); err != nil {
+		return "", err
+	}
+	outputDir := filepath.Clean(filepath.Join(opts.OutputDir, opts.Name))
+	if !opts.Force {
+		if err := ensureEmptyOrMissing(outputDir); err != nil {
+			return "", err
+		}
+	}
+	return outputDir, nil
 }
 
 // validateProjectName rejects a name that is not a single directory name. The
