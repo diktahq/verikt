@@ -12,10 +12,7 @@ import (
 )
 
 func newGuideCommand(_ *globalOptions) *cobra.Command {
-	var (
-		target      string
-		catalogOnly bool
-	)
+	var flags guideFlags
 
 	cmd := &cobra.Command{
 		Use:   "guide",
@@ -33,6 +30,12 @@ shared files such as AGENTS.md, verikt only rewrites the section between its
 file whose markers are malformed. A legacy .cursorrules keeps your own content;
 only verikt's old section is removed from it.
 
+The Claude target also installs two hook scripts under .claude/hooks/ and
+registers them in .claude/settings.json: one runs verikt check after every edit,
+the other regenerates the guide at session start. Both run whichever verikt is
+first on PATH. Pass --no-hooks to write the rules and references without them;
+the hooks and settings.json are left exactly as they are.
+
 Use --catalog-only in a project without verikt.yaml to generate only the
 capability catalog. In a project with verikt.yaml it refuses and writes
 nothing: read .verikt/references/capabilities.md instead.`,
@@ -40,14 +43,16 @@ nothing: read .verikt/references/capabilities.md instead.`,
   verikt guide --target claude
   verikt guide --target cursor
   verikt guide --target agents
+  verikt guide --target claude --no-hooks
   verikt guide --catalog-only`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runGuide(cmd.ErrOrStderr(), target, catalogOnly)
+			return runGuide(cmd.ErrOrStderr(), flags)
 		},
 	}
 
-	cmd.Flags().StringVar(&target, "target", "all", "Output target: "+strings.Join(guide.TargetNames(), ", "))
-	cmd.Flags().BoolVar(&catalogOnly, "catalog-only", false, "Generate only the capability catalog, for a project without verikt.yaml")
+	cmd.Flags().StringVar(&flags.target, "target", "all", "Output target: "+strings.Join(guide.TargetNames(), ", "))
+	cmd.Flags().BoolVar(&flags.catalogOnly, "catalog-only", false, "Generate only the capability catalog, for a project without verikt.yaml")
+	cmd.Flags().BoolVar(&flags.noHooks, "no-hooks", false, "Write the rules and references but no Claude Code hooks: leave .claude/hooks and .claude/settings.json alone")
 	_ = cmd.RegisterFlagCompletionFunc("target", func(_ *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
 		return guide.TargetNames(), cobra.ShellCompDirectiveNoFileComp
 	})
@@ -55,10 +60,18 @@ nothing: read .verikt/references/capabilities.md instead.`,
 	return cmd
 }
 
-func runGuide(notices io.Writer, target string, catalogOnly bool) error {
-	projectDir := "."
+// guideFlags holds the flags of `verikt guide`.
+type guideFlags struct {
+	target      string
+	catalogOnly bool
+	noHooks     bool
+}
 
-	if catalogOnly {
+func runGuide(notices io.Writer, flags guideFlags) error {
+	projectDir := "."
+	target := flags.target
+
+	if flags.catalogOnly {
 		return runGuideCatalogOnly(notices, projectDir, target)
 	}
 
@@ -78,6 +91,7 @@ func runGuide(notices io.Writer, target string, catalogOnly bool) error {
 
 	opts := guide.OptionsFromConfig(projectDir, cfg, target)
 	opts.Notices = notices
+	opts.NoHooks = flags.noHooks
 	// The language provider's template FS enables pattern extraction; without
 	// it the guide is still generated, just without capability patterns.
 	if p, provErr := provider.Get(cfg.Language); provErr == nil {

@@ -4,6 +4,10 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- `verikt guide --no-hooks` writes the Claude rules and references without the hook scripts, the `.claude/settings.json` entries or `.verikt/.guide-hash`, for repositories that cannot let a hook run whichever `verikt` is on `PATH`.
+
 ### Fixed
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).

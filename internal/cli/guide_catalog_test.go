@@ -19,11 +19,11 @@ func TestRunGuide_CatalogOnlyRefusesConfiguredProject(t *testing.T) {
 	t.Chdir(dir)
 	require.NoError(t, os.WriteFile("verikt.yaml",
 		[]byte("language: go\narchitecture: hexagonal\ncapabilities:\n  - http-api\n"), 0o644))
-	require.NoError(t, runGuide(io.Discard, "agents", false))
+	require.NoError(t, runGuide(io.Discard, guideFlags{target: "agents"}))
 	before := readTree(t, dir)
 	require.Contains(t, before, filepath.Join(".verikt", "references", "architecture.md"))
 
-	err := runGuide(io.Discard, "agents", true)
+	err := runGuide(io.Discard, guideFlags{target: "agents", catalogOnly: true})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "verikt.yaml")
@@ -35,7 +35,7 @@ func TestRunGuide_CatalogOnlyWithoutConfigWritesCatalog(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 
-	require.NoError(t, runGuide(io.Discard, "agents", true))
+	require.NoError(t, runGuide(io.Discard, guideFlags{target: "agents", catalogOnly: true}))
 
 	assert.FileExists(t, filepath.Join(dir, ".verikt", "references", "capabilities.md"))
 	assert.FileExists(t, filepath.Join(dir, "AGENTS.md"))
@@ -57,4 +57,29 @@ func readTree(t *testing.T, dir string) map[string]string {
 		return nil
 	}))
 	return out
+}
+
+func TestNewGuideCommand_NoHooksFlag(t *testing.T) {
+	flag := newGuideCommand(nil).Flags().Lookup("no-hooks")
+
+	require.NotNil(t, flag, "verikt guide must accept --no-hooks")
+	assert.Equal(t, "false", flag.DefValue)
+}
+
+func TestRunGuide_NoHooksLeavesClaudeSettingsAndHooksAlone(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	require.NoError(t, os.WriteFile("verikt.yaml",
+		[]byte("language: go\narchitecture: hexagonal\ncapabilities:\n  - http-api\n"), 0o644))
+	require.NoError(t, os.MkdirAll(".claude", 0o755))
+	settings := "{\n  \"permissions\": {\"allow\": []}\n}\n"
+	require.NoError(t, os.WriteFile(filepath.Join(".claude", "settings.json"), []byte(settings), 0o644))
+
+	require.NoError(t, runGuide(io.Discard, guideFlags{target: "claude", noHooks: true}))
+
+	got, err := os.ReadFile(filepath.Join(".claude", "settings.json"))
+	require.NoError(t, err)
+	assert.Equal(t, settings, string(got))
+	assert.NoDirExists(t, filepath.Join(".claude", "hooks"))
+	assert.FileExists(t, filepath.Join(".claude", "rules", "verikt-index.md"))
 }

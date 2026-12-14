@@ -224,7 +224,11 @@ func targetInUse(t Target, projectDir string) bool {
 
 // claudeTarget writes .claude/rules/verikt.md in catalog-only output; a guide
 // generated from verikt.yaml uses WriteSplit instead.
-type claudeTarget struct{}
+type claudeTarget struct {
+	// skipHooks stops WriteSplit from installing the hook scripts, registering
+	// them in .claude/settings.json and writing the refresh hook's hash.
+	skipHooks bool
+}
 
 func (t *claudeTarget) Name() string { return "claude" }
 
