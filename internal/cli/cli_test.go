@@ -678,6 +678,27 @@ func TestAnalyze_HexagonalProject(t *testing.T) {
 	}
 }
 
+// analyze --init is how a broken verikt.yaml gets replaced, so it must not
+// refuse to run because the file it is about to replace does not load.
+func TestAnalyzeInitReplacesAConfigThatDoesNotLoad(t *testing.T) {
+	tmp := t.TempDir()
+	svcDir := scaffoldHexagonal(t, tmp, "analyze-init-broken")
+	cfgPath := filepath.Join(svcDir, "verikt.yaml")
+	if err := os.WriteFile(cfgPath, []byte("language: go\narchitecture: hexagonal\nroot: apps/api\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := executeCommand(t, "analyze", "--path", svcDir); err == nil || !strings.Contains(err.Error(), `unknown key "root"`) {
+		t.Fatalf("analyze: want an error naming the unknown key, got %v", err)
+	}
+	if _, err := executeCommand(t, "analyze", "--path", svcDir, "--init"); err != nil {
+		t.Fatalf("analyze --init: %v", err)
+	}
+	if _, err := config.LoadVeriktYAML(cfgPath); err != nil {
+		t.Fatalf("the regenerated verikt.yaml does not load: %v", err)
+	}
+}
+
 func TestAnalyze_EmptyDir(t *testing.T) {
 	tmp := t.TempDir()
 

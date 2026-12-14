@@ -7,7 +7,7 @@ import (
 	"path"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"github.com/diktahq/verikt/internal/config"
 )
 
 // CapabilityManifest describes a composable capability module.
@@ -38,7 +38,7 @@ type CompositionPlan struct {
 // ParseCapabilityManifest parses a capability.yaml file.
 func ParseCapabilityManifest(data []byte) (*CapabilityManifest, error) {
 	m := &CapabilityManifest{}
-	if err := yaml.Unmarshal(data, m); err != nil {
+	if err := config.StrictDecode(data, m); err != nil {
 		return nil, fmt.Errorf("parse capability manifest: %w", err)
 	}
 	if strings.TrimSpace(m.Name) == "" {

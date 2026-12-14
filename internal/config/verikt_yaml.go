@@ -1,10 +1,15 @@
 package config
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -210,10 +215,212 @@ func LoadVeriktYAML(path string) (*VeriktConfig, error) {
 		return nil, fmt.Errorf("read verikt.yaml: %w", err)
 	}
 	cfg := &VeriktConfig{}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
+	// A key the schema does not define fails the load (INV-007): ignored, it
+	// reads as configuration and does nothing.
+	if err := StrictDecode(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse verikt.yaml: %w", err)
 	}
 	return cfg, nil
+}
+
+// unknownFieldPattern matches yaml.v3's phrasing for a key with no matching
+// struct field, capturing the key name.
+//
+// This matches prose in a dependency, so a yaml.v3 upgrade could stop it
+// matching — and the failure would be silent, handing the user back a Go type
+// name with nothing to say why. TestUnknownFieldPhrasingIsStillYAMLsPhrasing
+// pins the upstream message so that becomes a build failure instead.
+var unknownFieldPattern = regexp.MustCompile(`field (\S+) not found in type \S+`)
+
+// maxSuggestionDistance is how far a key may be from a schema key and still be
+// treated as a typo of it.
+//
+// Two edits covers the slips people actually make — a missing plural
+// (component/components), a transposition, a dropped letter (max_line/max_lines)
+// — and stops short of guessing. `root` is 4 edits from `rules`, which is
+// correct: it is not a misspelling, it is a feature verikt does not have, and
+// suggesting a rename would send the user to write a key that still does nothing.
+const maxSuggestionDistance = 2
+
+// readableYAMLErrorFor rewrites a decode error for someone editing YAML,
+// drawing suggestions from known, the key set of the schema being decoded.
+//
+// yaml.v3 reports an unknown key as `field root not found in type
+// config.VeriktConfig`, which names a Go type the reader cannot look up and
+// calls their key a "field". The line number it carries is the actionable part
+// and is preserved. Where the key is close to a real one, the real one is named:
+// a typo means the user intended enforcement and got none, so telling them which
+// key they meant is the entire remedy. Anything that is not an unknown-field
+// error passes through untouched.
+func readableYAMLErrorFor(err error, known []string) string {
+	var typeErr *yaml.TypeError
+	if !errors.As(err, &typeErr) {
+		return err.Error()
+	}
+
+	lines := make([]string, 0, len(typeErr.Errors))
+	for _, e := range typeErr.Errors {
+		match := unknownFieldPattern.FindStringSubmatch(e)
+		if match == nil {
+			lines = append(lines, e)
+			continue
+		}
+		line := unknownFieldPattern.ReplaceAllString(e, `unknown key "$1"`)
+		if suggestion := closestKey(match[1], known); suggestion != "" {
+			line += fmt.Sprintf(` (did you mean "%s"?)`, suggestion)
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "; ")
+}
+
+// StrictDecode decodes a YAML document into target, rejecting any key target's
+// schema does not define.
+//
+// This is the one decode every schema verikt owns goes through. `yaml.Unmarshal`
+// discards an unmatched key and cannot be told not to, and the same defect was
+// found in three different schemas in one audit: a verikt.yaml carrying `root:`,
+// a proxy rule carrying `must_not_contain:`, and an architecture manifest whose
+// `components:` block had no field. Each read as configuration and behaved as
+// nothing. INV-007 states the rule.
+//
+// Suggestions are drawn from target's own type, so a mistyped rule key is
+// answered with a rule key rather than a verikt.yaml key.
+//
+// An empty document is not an error: Decode returns io.EOF, which yaml.Unmarshal
+// treated as success and which callers rely on for a file that exists but is blank.
+func StrictDecode(data []byte, target any) error {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(target); err != nil && !errors.Is(err, io.EOF) {
+		return errors.New(readableYAMLErrorFor(err, knownYAMLKeys(reflect.TypeOf(target))))
+	}
+	return nil
+}
+
+// knownConfigKeys returns every yaml key the verikt.yaml schema defines, at any
+// depth.
+func knownConfigKeys() []string {
+	return knownYAMLKeys(reflect.TypeOf(VeriktConfig{}))
+}
+
+// knownYAMLKeys returns every yaml key a schema defines, at any depth.
+//
+// Reflected off the structs rather than hand-listed. A hand-maintained list
+// drifts from the schema without anything noticing, which is how the
+// severity_overrides documentation came to name function-rule keys that matched
+// nothing — the same defect one level up.
+func knownYAMLKeys(t reflect.Type) []string {
+	seen := make(map[string]bool)
+	visited := make(map[reflect.Type]bool)
+	collectYAMLKeys(t, seen, visited)
+
+	keys := make([]string, 0, len(seen))
+	for k := range seen {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func collectYAMLKeys(t reflect.Type, seen map[string]bool, visited map[reflect.Type]bool) {
+	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Map {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct || visited[t] {
+		return
+	}
+	visited[t] = true
+
+	for i := range t.NumField() {
+		field := t.Field(i)
+		// The tag carries options after a comma ("name,omitempty"); only the
+		// name is a key. A field with no tag, or tagged "-", has no key.
+		name, _, _ := strings.Cut(field.Tag.Get("yaml"), ",")
+		if name != "" && name != "-" {
+			seen[name] = true
+		}
+		collectYAMLKeys(field.Type, seen, visited)
+	}
+}
+
+// closestKey returns the schema key key was probably meant to be, or "" when
+// nothing is close enough to name without guessing.
+//
+// Two error classes, matched separately, because they are different mistakes and
+// one distance threshold cannot express both:
+//
+//   - a number slip — `capability` for `capabilities`, `component` for
+//     `components`. Singular-to-plural is three edits (y→i, +e, +s), so a
+//     threshold loose enough to catch it is loose enough to answer `root` with
+//     `mode`, which is 3 away and plainly not what the user meant.
+//   - a typo — a dropped letter, a transposition. Bounded at two edits.
+//
+// Candidates come from every nesting level, because yaml.v3's error names the
+// field but not the path to it. The bounds make that safe in practice: the
+// near-misses of "max_lines" are not also near-misses of a top-level key.
+func closestKey(key string, known []string) string {
+	for _, candidate := range known {
+		if candidate != key && sameSingular(candidate, key) {
+			return candidate
+		}
+	}
+
+	best, bestDist := "", maxSuggestionDistance+1
+	for _, candidate := range known {
+		if candidate == key {
+			continue
+		}
+		if d := editDistance(key, candidate); d < bestDist {
+			best, bestDist = candidate, d
+		}
+	}
+	if bestDist > maxSuggestionDistance {
+		return ""
+	}
+	return best
+}
+
+// sameSingular reports whether two keys differ only in grammatical number.
+func sameSingular(a, b string) bool {
+	return singularize(a) == singularize(b)
+}
+
+// singularize strips the plural suffixes the config schema actually uses:
+// capabilities, components, paths, extends, required_dirs. It is not
+// a general English rule and does not need to be — it only has to relate two
+// spellings of one schema key.
+func singularize(s string) string {
+	switch {
+	case strings.HasSuffix(s, "ies"):
+		return strings.TrimSuffix(s, "ies") + "y"
+	case strings.HasSuffix(s, "es"):
+		return strings.TrimSuffix(s, "es")
+	case strings.HasSuffix(s, "s"):
+		return strings.TrimSuffix(s, "s")
+	}
+	return s
+}
+
+// editDistance is Levenshtein distance, single-row.
+func editDistance(a, b string) int {
+	prev := make([]int, len(b)+1)
+	curr := make([]int, len(b)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		curr[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			curr[j] = min(prev[j]+1, min(curr[j-1]+1, prev[j-1]+cost))
+		}
+		prev, curr = curr, prev
+	}
+	return prev[len(b)]
 }
 
 func SaveVeriktYAML(path string, cfg *VeriktConfig) error {

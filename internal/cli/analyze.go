@@ -67,7 +67,7 @@ func runAnalyze(ctx context.Context, opts *analyzeCommandOptions) error {
 		return err
 	}
 
-	result, err := providerImpl.Analyze(ctx, provider.AnalyzeRequest{Path: opts.Path})
+	result, err := providerImpl.Analyze(ctx, provider.AnalyzeRequest{Path: opts.Path, IgnoreConfig: opts.Init})
 	if err != nil {
 		return err
 	}

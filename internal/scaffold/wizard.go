@@ -3,6 +3,7 @@ package scaffold
 import (
 	"fmt"
 
+	"github.com/diktahq/verikt/internal/config"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -20,16 +21,22 @@ func (o *FlexOption) UnmarshalYAML(value *yaml.Node) error {
 		o.Value = value.Value
 		return nil
 	}
-	type raw struct {
-		Label string `yaml:"label"`
-		Value string `yaml:"value"`
+	if value.Kind != yaml.MappingNode {
+		return fmt.Errorf("line %d: an option is a string or a {label, value} map", value.Line)
 	}
-	var r raw
-	if err := value.Decode(&r); err != nil {
-		return err
+	// Checked by hand: node.Decode does not inherit the decoder's KnownFields,
+	// so a misspelt "lable" would be dropped and the option shown blank (INV-007).
+	for i := 0; i+1 < len(value.Content); i += 2 {
+		key, val := value.Content[i], value.Content[i+1]
+		switch key.Value {
+		case "label":
+			o.Label = val.Value
+		case "value":
+			o.Value = val.Value
+		default:
+			return fmt.Errorf("line %d: unknown key %q in an option; options take label and value", key.Line, key.Value)
+		}
 	}
-	o.Label = r.Label
-	o.Value = r.Value
 	return nil
 }
 
@@ -53,7 +60,7 @@ type WizardQuestion struct {
 
 func ParseWizard(data []byte) (*WizardConfig, error) {
 	cfg := &WizardConfig{}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
+	if err := config.StrictDecode(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse wizard: %w", err)
 	}
 	for i := range cfg.Steps {
@@ -87,7 +94,7 @@ type FastPath struct {
 
 func ParseProviderWizard(data []byte) (*ProviderWizardConfig, error) {
 	cfg := &ProviderWizardConfig{}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
+	if err := config.StrictDecode(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse provider wizard: %w", err)
 	}
 	for i := range cfg.Steps {

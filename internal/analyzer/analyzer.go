@@ -20,6 +20,11 @@ type Analyzer struct {
 	path         string
 	pkgs         []*packages.Package
 	goModContent string
+
+	// IgnoreConfig skips the project's verikt.yaml. analyze --init sets it: the
+	// file is about to be replaced, and refusing to replace one that does not
+	// load would leave no way out of it.
+	IgnoreConfig bool
 }
 
 func New(path string) *Analyzer {
@@ -93,18 +98,37 @@ func (a *Analyzer) Analyze(_ context.Context) (*provider.AnalyzeResponse, error)
 		},
 	}
 
-	if veriktPath, err := config.FindVeriktYAML(a.path); err == nil {
-		if cfg, err := config.LoadVeriktYAML(veriktPath); err == nil {
-			// A component pattern that can never match claims nothing, and every
-			// package would be reported as an orphan.
-			if errs := config.ValidatePathPatterns(cfg); len(errs) > 0 {
-				return nil, fmt.Errorf("%s: %w", veriktPath, errors.Join(errs...))
-			}
-			result.Violations = graph.LayerViolations(depGraph, cfg.Components)
-			result.Violations = append(result.Violations, unclaimedPackageViolations(a.pkgs, a.path, cfg)...)
-		}
+	violations, err := a.configViolations(depGraph)
+	if err != nil {
+		return nil, err
 	}
+	result.Violations = violations
 	return result, nil
+}
+
+// configViolations checks the code against the components verikt.yaml declares.
+// A project with no verikt.yaml has none to check. One that does not load stops
+// the run: reporting without it would drop every component check silently, and
+// under INV-007 a single misspelt key is enough to make it not load.
+func (a *Analyzer) configViolations(depGraph provider.DependencyGraph) ([]provider.Violation, error) {
+	if a.IgnoreConfig {
+		return nil, nil
+	}
+	veriktPath, err := config.FindVeriktYAML(a.path)
+	if err != nil {
+		return nil, nil //nolint:nilerr // no verikt.yaml: nothing declared to check against
+	}
+	cfg, err := config.LoadVeriktYAML(veriktPath)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", veriktPath, err)
+	}
+	// A component pattern that can never match claims nothing, and every
+	// package would be reported as an orphan.
+	if errs := config.ValidatePathPatterns(cfg); len(errs) > 0 {
+		return nil, fmt.Errorf("%s: %w", veriktPath, errors.Join(errs...))
+	}
+	violations := graph.LayerViolations(depGraph, cfg.Components)
+	return append(violations, unclaimedPackageViolations(a.pkgs, a.path, cfg)...), nil
 }
 
 // unclaimedPackageViolations reports project packages that no declared component
