@@ -2,6 +2,7 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -11,6 +12,12 @@ import (
 )
 
 const defaultShutdownTimeout = 30 * time.Second
+
+// hookGraceTimeout is the least time the shutdown hooks get, even when the
+// components used up the shutdown timeout or were still running at its end.
+// Handed an expired or nearly expired context, a drain or a telemetry flush
+// gives up at once.
+const hookGraceTimeout = 5 * time.Second
 
 // Runnable represents a long-running component that can be started and stopped.
 type Runnable interface {
@@ -69,35 +76,78 @@ func (a *App) OnShutdown(name string, fn ShutdownFunc) {
 }
 
 // Run starts all registered Runnables and blocks until the context is cancelled
-// or any Runnable returns an error. On shutdown, it calls shutdown functions in
-// reverse registration order with a timeout.
+// or any Runnable returns an error. It then waits for the Runnables to stop and
+// calls the shutdown functions in reverse registration order, all within the
+// shutdown timeout.
+//
+// The shutdown functions close what the Runnables use, such as database pools
+// and broker connections, so they wait for the Runnables to finish their
+// in-flight work. A Runnable still running at the deadline does not hold them
+// back.
 func (a *App) Run(ctx context.Context) error {
 	g, gCtx := errgroup.WithContext(ctx)
+	failure := a.start(g, gCtx)
 
-	for _, nr := range a.runnables {
-		g.Go(func() error {
-			a.logger.Info("starting component", "component", nr.name)
-			if err := nr.runnable.Run(gCtx); err != nil {
-				return fmt.Errorf("%s: %w", nr.name, err)
-			}
-			return nil
-		})
-	}
-
-	g.Go(func() error {
-		<-gCtx.Done()
-		a.logger.Info("shutdown signal received, draining...")
-		a.shutdown()
-		return nil
-	})
-
-	return g.Wait()
-}
-
-func (a *App) shutdown() {
+	<-gCtx.Done()
+	a.logger.Info("shutdown signal received, draining...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), a.shutdownTimeout)
 	defer cancel()
 
+	// Wait only now: errgroup cancels gCtx when Wait returns, so waiting from the
+	// start would shut down an app whose Runnables all returned early.
+	stopped := make(chan error, 1)
+	go func() { stopped <- g.Wait() }()
+
+	var err error
+	select {
+	case err = <-stopped:
+	case <-shutdownCtx.Done():
+		a.logger.Error("components still running at the shutdown deadline; shutting down anyway")
+		// errgroup reports a failure only once every component has returned,
+		// so take the one recorded as it happened.
+		err = errors.Join(failure(), errors.New("shutdown deadline passed with components still running"))
+	}
+	if deadline, _ := shutdownCtx.Deadline(); time.Until(deadline) < hookGraceTimeout {
+		var cancelHooks context.CancelFunc
+		shutdownCtx, cancelHooks = context.WithTimeout(context.Background(), hookGraceTimeout)
+		defer cancelHooks()
+	}
+	a.shutdown(shutdownCtx)
+	return err
+}
+
+// start runs every Runnable in g and returns a function that reports the first
+// one to fail.
+func (a *App) start(g *errgroup.Group, gCtx context.Context) func() error {
+	var (
+		mu    sync.Mutex
+		first error
+	)
+	for _, nr := range a.runnables {
+		g.Go(func() error {
+			a.logger.Info("starting component", "component", nr.name)
+			err := nr.runnable.Run(gCtx)
+			if err == nil || (gCtx.Err() != nil && errors.Is(err, gCtx.Err())) {
+				// Stopping because of shutdown, or at the deadline Run was given, is not a failure.
+				return nil
+			}
+			err = fmt.Errorf("%s: %w", nr.name, err)
+			mu.Lock()
+			if first == nil {
+				first = err
+			}
+			mu.Unlock()
+			return err
+		})
+	}
+	return func() error {
+		mu.Lock()
+		defer mu.Unlock()
+		return first
+	}
+}
+
+func (a *App) shutdown(shutdownCtx context.Context) {
 	// Shutdown in reverse order.
 	for i := len(a.shutdownFns) - 1; i >= 0; i-- {
 		ns := a.shutdownFns[i]

@@ -7,6 +7,9 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 ### Fixed
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
+- `bootstrap` with `nats` or `elasticsearch` now compiles. The platform config reads `NATS_URL` and `ELASTICSEARCH_ADDRESSES` from the environment only, refuses empty or host-less values, and the NATS connection is drained on shutdown (#33).
+- `bootstrap` with `scheduler`, `worker`, `bulkhead`, `kafka-consumer`, or more than one of `mysql`, `postgres` and `redis` now compiles. The scheduler and worker pool are registered with the lifecycle app and run until shutdown.
+- A worker job that returns `ctx.Err()` on shutdown no longer makes the service exit with status 1.
 - `curl -fsSL https://verikt.dev/install.sh | bash` returned 404. The installer lived in `scripts/`, which the docs deploy does not publish; it now lives at `website/public/install.sh`, and its test fails if a second copy appears.
 - The SessionStart hook put `verikt guide`'s progress line on stdout ahead of its JSON, so Claude Code could not read it. Both generated hooks now run from `$CLAUDE_PROJECT_DIR` instead of whatever directory Claude Code started them in. Run `verikt guide` once to rewrite existing hooks.
 - `verikt check --staged` failed any grep rule whose scope held none of the staged files, reporting it stale. Staleness is decided against the whole project; a narrowed run no longer overrides it. A rule with a staged file in its scope that the engine still matched nothing in is reported stale, as before, since passing it would hide a violation in that file.
@@ -16,6 +19,11 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 - `verikt --version` was an unknown flag, though the install docs use it to verify an install. `verikt new --help` listed two of the four Go architectures.
 - The release workflow's downgrade guard refused the stable release that follows its own prerelease (`sort -V` orders `v0.3.0` before `v0.3.0-beta.1`). Prereleases are now outside the comparison, `skip_upload: auto` keeps them out of the Homebrew formula, and `release.prerelease: auto` publishes them as GitHub prereleases, so `install.sh`, which follows the latest release, keeps installing the newest stable one. A tag that is not `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-PRERELEASE` is refused before anything is built.
 - The symlink guard in the scaffold's empty-directory cleanup could never fire (INV-002); only WalkDir not following links kept it safe. It now checks every symlink before anything else.
+
+### Changed
+
+- **Flat and layered layout.** The datastores move from `repository/` to `repository/mysql`, `repository/postgres` and `repository/redis`, and the Kafka consumer from `handler/` to `handler/kafka`. They had shared one package and overwritten each other's `connection.go` and `handler.go`. A project scaffolded before this change keeps its layout, but `verikt add` now writes to the new paths, so `verikt add bootstrap` on such a project imports packages that don't exist. To migrate, move each `connection.go` into `repository/<backend>/` and change its package clause to `package <backend>` (`mysql`, `postgres` or `redis`), move the Kafka consumer's `consumer.go` and `handler.go` into `handler/kafka/` with `package kafka`, then update the imports. Layered projects use the same paths under `internal/`.
+- **Shutdown order.** `lifecycle.App` now waits for its components to stop before running the shutdown hooks, within the shutdown timeout, so a connection is no longer closed under a job that is still running. The hooks always get at least 5 seconds, even when the components used up the timeout. If a component is still running at the deadline, `Run` returns an error that includes the failure of any component that failed. In `bootstrap`, otel shuts down last, and a new `main_drain` partial runs before the connections close. NATS uses it, so in-flight handlers can still reach the datastores.
 
 ## [0.3.0] — 2026-11-27
 

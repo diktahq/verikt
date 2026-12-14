@@ -15,12 +15,12 @@ variables:
     description: "Go version for go.mod"
 path_mappings:
   adapter/httphandler: internal/handler
-  adapter/pgxrepo: internal/repository
+  adapter/pgxrepo: internal/repository/postgres
   adapter/grpchandler: internal/handler
-  adapter/mysqlrepo: internal/repository
-  adapter/redisrepo: internal/repository
+  adapter/mysqlrepo: internal/repository/mysql
+  adapter/redisrepo: internal/repository/redis
   adapter/esrepo: internal/repository/elasticsearch
-  adapter/kafkahandler: internal/handler
+  adapter/kafkahandler: internal/handler/kafka
   adapter/natshandler: internal/handler/nats
   adapter/bffgateway: internal/handler/bff
   adapter/mailpit: internal/repository/mailpit

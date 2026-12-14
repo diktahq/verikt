@@ -73,7 +73,7 @@ When you run `verikt new`, here's what happens:
 
 ### Partial Injection Points
 
-The bootstrap pattern provides four injection points where capabilities wire themselves in:
+The bootstrap pattern provides five injection points where capabilities wire themselves in:
 
 | Partial | Purpose | Example |
 |---------|---------|---------|
@@ -81,6 +81,7 @@ The bootstrap pattern provides four injection points where capabilities wire the
 | `main_init` | Initialize connections | `db, err := mysqlrepo.NewConnection(...)` |
 | `main_register` | Register with lifecycle | `app.Register("http", httpServer)` |
 | `main_shutdown` | Cleanup hooks | `app.OnShutdown("mysql", ...)` |
+| `main_drain` | Hooks that must run before `main_shutdown` closes connections | `app.OnShutdown("nats", ...)` |
 
 ### Capability Relationships
 

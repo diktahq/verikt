@@ -85,6 +85,12 @@ mailpit:
 {{- if .HasRedis}}
 #   REDIS_PASSWORD            the Redis password, empty for a local instance without auth
 {{- end}}
+{{- if .HasNATS}}
+#   NATS_URL                  nats://localhost:4222 by default; nats://user:...@host:4222 with auth
+{{- end}}
+{{- if .HasElasticsearch}}
+#   ELASTICSEARCH_ADDRESSES   http://localhost:9200 by default; comma-separated URL list
+{{- end}}
 #
 # And the rest, each overriding the value above:
 #
