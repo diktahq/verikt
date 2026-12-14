@@ -82,6 +82,10 @@ brews:
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Formula
+    # A prerelease tag (v0.4.0-beta.1) must not replace the stable formula: the
+    # release workflow's downgrade guard lets prereleases through, so this is the
+    # only thing keeping a beta off every `brew upgrade`.
+    skip_upload: auto
     homepage: https://github.com/diktahq/verikt
     description: Your architecture, in every agent session
     license: Elastic-2.0

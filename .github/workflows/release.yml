@@ -52,11 +52,27 @@ jobs:
             exit 0
           fi
 
-          newest=$(git tag --list 'v*' | sort -V | tail -1)
-          if [ "$TAG" != "$newest" ]; then
-            echo "::error::$TAG is older than $newest. Publishing it would overwrite the Homebrew formula with $TAG and downgrade every install."
-            exit 1
-          fi
+          # Prereleases are excluded from the comparison, and a prerelease being
+          # pushed skips the guard entirely.
+          #
+          # `sort -V` orders end-of-string before a trailing alphabetic suffix, so
+          # v0.3.0 sorts BEFORE v0.3.0-beta.1. Comparing against all tags therefore
+          # refused the real release that follows any prerelease, as "older than"
+          # its own beta, with a message about downgrading Homebrew that describes
+          # nothing that happened. The guard exists to stop an OLD stable tag
+          # overwriting a NEWER stable one; a prerelease is neither side of that.
+          case "$TAG" in
+            *-*)
+              echo "::notice::$TAG is a prerelease; the downgrade guard compares stable tags only."
+              ;;
+            *)
+              newest=$(git tag --list 'v*' | grep -v '[-]' | sort -V | tail -1)
+              if [ -n "$newest" ] && [ "$TAG" != "$newest" ]; then
+                echo "::error::$TAG is older than $newest. Publishing it would overwrite the Homebrew formula with $TAG and downgrade every install."
+                exit 1
+              fi
+              ;;
+          esac
 
           echo "already-released=false" >> "$GITHUB_OUTPUT"
 

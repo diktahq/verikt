@@ -516,9 +516,12 @@ func removeEmptyDirs(rootDir string) {
 			// Unreadable directory: skip its subtree and keep cleaning the rest.
 			return filepath.SkipDir
 		}
-		// Skip symlinked directories — they point outside the project boundary (INV-002).
-		if d.IsDir() && d.Type()&fs.ModeSymlink != 0 {
-			return filepath.SkipDir
+		// Skip every symlink, file or directory: it points outside the project
+		// boundary (INV-002). WalkDir reports entries from Lstat, so a link to a
+		// directory has IsDir() == false; the check must not sit behind one.
+		// Returning nil skips only this entry, not its siblings.
+		if d.Type()&fs.ModeSymlink != 0 {
+			return nil
 		}
 		if d.IsDir() {
 			dirs = append(dirs, p)
