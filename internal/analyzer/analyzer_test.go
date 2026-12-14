@@ -107,3 +107,34 @@ func TestAnalyzerRefusesAnInvalidPathPattern(t *testing.T) {
 		t.Fatalf("Analyze() error = %v, want one naming components[0].in[0]", err)
 	}
 }
+
+// analyze dropped every component check, without a word, when verikt.yaml did
+// not load. Under strict decoding (INV-007) one stray key is enough to make it
+// not load, so the silence would hide the whole config.
+func TestAnalyzerRefusesAConfigItCannotLoad(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"go.mod":      "module example.com/bad\n\ngo 1.22\n",
+		"main.go":     "package main\n\nfunc main() {}\n",
+		"verikt.yaml": "language: go\narchitecture: flat\nroot: apps/api\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	a := New(dir)
+	if err := a.LoadPackages(""); err != nil {
+		t.Fatalf("LoadPackages() error = %v", err)
+	}
+	_, err := a.Analyze(context.Background())
+	if err == nil || !strings.Contains(err.Error(), `unknown key "root"`) {
+		t.Fatalf("Analyze() error = %v, want one naming the unknown key", err)
+	}
+
+	// analyze --init replaces verikt.yaml, so it does not read the one it replaces.
+	a.IgnoreConfig = true
+	if _, err := a.Analyze(context.Background()); err != nil {
+		t.Fatalf("Analyze() with IgnoreConfig error = %v", err)
+	}
+}

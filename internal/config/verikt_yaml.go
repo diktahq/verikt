@@ -1,10 +1,16 @@
 package config
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -210,10 +216,284 @@ func LoadVeriktYAML(path string) (*VeriktConfig, error) {
 		return nil, fmt.Errorf("read verikt.yaml: %w", err)
 	}
 	cfg := &VeriktConfig{}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
-		return nil, fmt.Errorf("parse verikt.yaml: %w", err)
+	// A key the schema does not define fails the load (INV-007): ignored, it
+	// reads as configuration and does nothing.
+	if err := StrictDecode(data, cfg); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 	return cfg, nil
+}
+
+// unknownFieldPattern matches yaml.v3's phrasing for a key with no matching
+// struct field, capturing the key and the Go type it was looked up in.
+//
+// The key may hold spaces (a quoted `"max lines":`) and the type may too (an
+// anonymous struct), so neither is matched as a single word.
+//
+// This matches prose in a dependency, so a yaml.v3 upgrade could stop it
+// matching — and the failure would be silent, handing the user back a Go type
+// name with nothing to say why. TestUnknownFieldPhrasingIsStillYAMLsPhrasing
+// pins the upstream message so that becomes a build failure instead.
+var unknownFieldPattern = regexp.MustCompile(`(?s)field (.*) not found in type (.+)$`)
+
+// maxSuggestionDistance is how far a key may be from a schema key and still be
+// treated as a typo of it.
+//
+// Two edits covers the slips people actually make — a transposition, a dropped
+// letter (max_line/max_lines) — and stops short of guessing. `root` is 4 edits
+// from `rules`, which is correct: it is not a misspelling, it is a feature
+// verikt does not have, and suggesting a rename would send the user to write a
+// key that still does nothing. closestKey tightens it further for short keys.
+const maxSuggestionDistance = 2
+
+// readableYAMLErrorFor rewrites a decode error for someone editing YAML,
+// drawing suggestions from known: the keys of each struct type in the schema
+// being decoded, by type name.
+//
+// yaml.v3 reports an unknown key as `field root not found in type
+// config.VeriktConfig`, which names a Go type the reader cannot look up and
+// calls their key a "field". The line number it carries is the actionable part
+// and is preserved. The type it names is the section the key sits in, so a
+// suggestion is drawn from that section alone: a key valid somewhere else in the
+// file would still fail where the user wrote it. Anything that is not an
+// unknown-field error passes through untouched.
+func readableYAMLErrorFor(err error, known map[string][]string) string {
+	var typeErr *yaml.TypeError
+	if !errors.As(err, &typeErr) {
+		return err.Error()
+	}
+
+	lines := make([]string, 0, len(typeErr.Errors))
+	for _, e := range typeErr.Errors {
+		loc := unknownFieldPattern.FindStringSubmatchIndex(e)
+		if loc == nil {
+			lines = append(lines, e)
+			continue
+		}
+		key, typeName := e[loc[2]:loc[3]], e[loc[4]:loc[5]]
+		line := e[:loc[0]] + fmt.Sprintf("unknown key %q", key)
+		if suggestion := closestKey(key, known[typeName]); suggestion != "" {
+			line += fmt.Sprintf(" (did you mean %q?)", suggestion)
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "; ")
+}
+
+// StrictDecode decodes a YAML document into target, rejecting any key target's
+// schema does not define.
+//
+// This is the one decode every schema verikt owns goes through. `yaml.Unmarshal`
+// discards an unmatched key and cannot be told not to, and the same defect was
+// found in three different schemas in one audit: a verikt.yaml carrying `root:`,
+// a proxy rule carrying `must_not_contain:`, and an architecture manifest whose
+// `components:` block had no field. Each read as configuration and behaved as
+// nothing. INV-007 states the rule.
+//
+// A file holds one document. A second one, after `---`, is configuration
+// nothing reads, so it is refused rather than dropped.
+//
+// An empty document is not an error: Decode returns io.EOF, which yaml.Unmarshal
+// treated as success and which callers rely on for a file that exists but is blank.
+func StrictDecode(data []byte, target any) error {
+	if rv := reflect.ValueOf(target); !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
+		return errors.New("decode YAML: the target must be a non-nil pointer")
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(target); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		return errors.New(readableYAMLErrorFor(err, schemaKeysByType(reflect.TypeOf(target))))
+	}
+	return refuseFurtherDocuments(dec)
+}
+
+// refuseFurtherDocuments fails on any document after the first that holds
+// something. An empty one, opened by a trailing `---` that editors and
+// generators leave behind, has nothing in it to ignore.
+func refuseFurtherDocuments(dec *yaml.Decoder) error {
+	for {
+		var next yaml.Node
+		err := dec.Decode(&next)
+		switch {
+		case errors.Is(err, io.EOF):
+			return nil
+		case err != nil:
+			return fmt.Errorf("after the first YAML document: %w", err)
+		case !isEmptyDocument(&next):
+			return fmt.Errorf("line %d: a second YAML document; a file holds one YAML document, and nothing would read this one", next.Line)
+		}
+	}
+}
+
+func isEmptyDocument(doc *yaml.Node) bool {
+	if len(doc.Content) == 0 {
+		return true
+	}
+	only := doc.Content[0]
+	return len(doc.Content) == 1 && only.Kind == yaml.ScalarNode && only.Tag == "!!null" && only.Value == ""
+}
+
+// knownConfigKeys returns every yaml key the verikt.yaml schema defines, at any
+// depth.
+func knownConfigKeys() []string {
+	return knownYAMLKeys(reflect.TypeOf(VeriktConfig{}))
+}
+
+// knownYAMLKeys returns every yaml key a schema defines, at any depth.
+func knownYAMLKeys(t reflect.Type) []string {
+	var keys []string
+	for _, section := range schemaKeysByType(t) {
+		keys = append(keys, section...)
+	}
+	sort.Strings(keys)
+	return slices.Compact(keys)
+}
+
+// schemaKeysByType returns the yaml keys of each struct type a schema reaches,
+// indexed by the type's name as yaml.v3 prints it (config.Component).
+//
+// Reflected off the structs rather than hand-listed. A hand-maintained list
+// drifts from the schema without anything noticing, which is how the
+// verikt.yaml reference came to document function-rule keys that matched
+// nothing — the same defect one level up.
+func schemaKeysByType(t reflect.Type) map[string][]string {
+	sections := make(map[string][]string)
+	collectYAMLKeys(t, sections)
+	return sections
+}
+
+func collectYAMLKeys(t reflect.Type, sections map[string][]string) {
+	if t == nil {
+		return
+	}
+	t = elemType(t)
+	if t.Kind() != reflect.Struct {
+		return
+	}
+	if _, seen := sections[t.String()]; seen {
+		return
+	}
+	sections[t.String()] = nil // marked before recursing: a schema can refer to itself
+	keys := structYAMLKeys(t, sections)
+	sort.Strings(keys)
+	sections[t.String()] = keys
+}
+
+// structYAMLKeys returns the keys yaml.v3 accepts on t, named as yaml.v3 names
+// them: the tag's name, or the lowercased field name when the tag has none. An
+// inlined struct's keys are t's own, because yaml.v3 reports them against t.
+func structYAMLKeys(t reflect.Type, sections map[string][]string) []string {
+	var keys []string
+	for i := range t.NumField() {
+		field := t.Field(i)
+		name, opts, _ := strings.Cut(field.Tag.Get("yaml"), ",")
+		switch {
+		case name == "-" || !field.IsExported():
+			continue
+		case slices.Contains(strings.Split(opts, ","), "inline"):
+			// An inlined map takes any key, so it adds none to suggest.
+			if inner := field.Type; inner.Kind() == reflect.Struct || (inner.Kind() == reflect.Pointer && inner.Elem().Kind() == reflect.Struct) {
+				keys = append(keys, structYAMLKeys(elemType(inner), sections)...)
+			}
+			continue
+		case name == "":
+			name = strings.ToLower(field.Name)
+		}
+		keys = append(keys, name)
+		collectYAMLKeys(field.Type, sections)
+	}
+	return keys
+}
+
+// elemType strips the containers a schema nests its sections in.
+func elemType(t reflect.Type) reflect.Type {
+	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Array || t.Kind() == reflect.Map {
+		t = t.Elem()
+	}
+	return t
+}
+
+// closestKey returns the schema key key was probably meant to be, or "" when
+// nothing is close enough to name without guessing.
+//
+// Two error classes, matched separately, because they are different mistakes and
+// one distance threshold cannot express both:
+//
+//   - a number slip — `capability` for `capabilities`, `component` for
+//     `components`. Singular-to-plural is three edits (y→i, +e, +s), so a
+//     threshold loose enough to catch it is loose enough to answer `root` with
+//     `mode`, which is 3 away and plainly not what the user meant.
+//   - a typo — a dropped letter, a transposition. Bounded at two edits, and at
+//     less than half the longer key: two-letter keys like `id` and `in` are one
+//     edit from `if`, `go` and most other short words.
+func closestKey(key string, known []string) string {
+	for _, candidate := range known {
+		if candidate != key && sameSingular(candidate, key) {
+			return candidate
+		}
+	}
+
+	best, bestDist := "", maxSuggestionDistance+1
+	for _, candidate := range known {
+		if candidate == key {
+			continue
+		}
+		if d := editDistance(key, candidate); d < bestDist && 2*d < max(len(key), len(candidate)) {
+			best, bestDist = candidate, d
+		}
+	}
+	return best
+}
+
+// sameSingular reports whether two keys differ only in grammatical number.
+func sameSingular(a, b string) bool {
+	return singularize(a) == singularize(b)
+}
+
+// singularize strips the plural suffixes the schemas actually use:
+// capabilities, components, rules, features, extends. It is not a general
+// English rule and does not need to be — it only has to relate two spellings of
+// one schema key. Every -es key verikt has is a stem ending in e plus s, so -es
+// is not stripped whole.
+func singularize(s string) string {
+	switch {
+	case strings.HasSuffix(s, "ies"):
+		return strings.TrimSuffix(s, "ies") + "y"
+	case strings.HasSuffix(s, "s"):
+		return strings.TrimSuffix(s, "s")
+	}
+	return s
+}
+
+// editDistance is optimal string alignment distance: Levenshtein, plus a swap
+// of two adjacent letters counted as one edit. A transposition is one slip of
+// the fingers; counted as two, every one in a four-letter key (`tyep`) fell
+// under closestKey's short-key bound.
+func editDistance(a, b string) int {
+	d := make([][]int, len(a)+1)
+	for i := range d {
+		d[i] = make([]int, len(b)+1)
+		d[i][0] = i
+	}
+	for j := range d[0] {
+		d[0][j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
+			if i > 1 && j > 1 && a[i-1] == b[j-2] && a[i-2] == b[j-1] {
+				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
+			}
+		}
+	}
+	return d[len(a)][len(b)]
 }
 
 func SaveVeriktYAML(path string, cfg *VeriktConfig) error {

@@ -48,11 +48,13 @@ components:
     may_depend_on: [domain, ports, service, adapters, platform]
 
 rules:
-  max_function_lines: 80
-  max_function_params: 5
-  max_function_returns: 3
-  required_dirs: []
-  forbidden_dirs: []
+  functions:
+    max_lines: 80
+    max_params: 4
+    max_return_values: 2
+  structure:
+    required_dirs: []
+    forbidden_dirs: []
 ```
 
 ## Fields
@@ -94,15 +96,15 @@ When two components' patterns can claim the same package, the first one declared
 
 ### `rules`
 
-Optional rules for function complexity and project structure:
+Optional rules for function complexity and project structure. A limit that is unset or `0` is not checked; `verikt new`, `verikt init` and `verikt analyze --init` write 80, 4 and 2.
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `max_function_lines` | int | 80 | Maximum lines per function |
-| `max_function_params` | int | 5 | Maximum parameters per function |
-| `max_function_returns` | int | 3 | Maximum return values per function |
-| `required_dirs` | string[] | [] | Directories that must exist |
-| `forbidden_dirs` | string[] | [] | Directories that must not exist |
+| Field | Type | Description |
+|-------|------|-------------|
+| `functions.max_lines` | int | Maximum lines per function |
+| `functions.max_params` | int | Maximum parameters per function |
+| `functions.max_return_values` | int | Maximum return values per function |
+| `structure.required_dirs` | string[] | Directories that must exist |
+| `structure.forbidden_dirs` | string[] | Directories that must not exist |
 
 ### `guide`
 
@@ -210,6 +212,8 @@ When `os_root` is true (Go >= 1.24): `root.go.tmpl` is rendered, `fallback.go.tm
 ## Validation
 
 Validation happens at two points, and they check different things.
+
+Every command that reads `verikt.yaml` refuses a key the schema does not define, at any depth, and names the key and its line. When the key is a likely typo of a real one, the message names that key: `line 5: unknown key "max_line" (did you mean "max_lines"?)`. A key verikt simply does not have, such as `root:`, gets no suggestion, and neither does a key that is valid only in another section. The file holds one YAML document; a second one after `---` is refused. Proxy rule files in `.verikt/rules/` follow the same rule: a rule with an unknown key is reported invalid and does not run.
 
 `verikt check` and `verikt guide` reject a `capabilities` entry that is empty or names a capability the language provider does not have, and a path pattern that can never match (see [Path patterns](#path-patterns)), and name the entry. `verikt analyze` rejects such a path pattern too.
 

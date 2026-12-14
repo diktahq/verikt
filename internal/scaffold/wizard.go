@@ -3,6 +3,7 @@ package scaffold
 import (
 	"fmt"
 
+	"github.com/diktahq/verikt/internal/config"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -15,21 +16,56 @@ type FlexOption struct {
 }
 
 func (o *FlexOption) UnmarshalYAML(value *yaml.Node) error {
-	if value.Kind == yaml.ScalarNode {
-		o.Label = value.Value
-		o.Value = value.Value
+	switch value.Kind {
+	case yaml.ScalarNode:
+		var s string
+		if err := value.Decode(&s); err != nil {
+			return fmt.Errorf("line %d: an option must be a string", value.Line)
+		}
+		o.Label, o.Value = s, s
 		return nil
+	case yaml.MappingNode:
+		return o.decodeLabelled(value)
+	default:
+		return fmt.Errorf("line %d: an option is a string or a {label, value} map", value.Line)
 	}
-	type raw struct {
-		Label string `yaml:"label"`
-		Value string `yaml:"value"`
+}
+
+// decodeLabelled reads a {label, value} option.
+//
+// The keys are checked by hand: node.Decode does not inherit the decoder's
+// KnownFields, so a misspelt "lable" would be dropped and the option shown blank
+// (INV-007). Each value still goes through Decode, so a list or a map where a
+// string belongs is refused, and an alias, as a key or a value, is followed.
+func (o *FlexOption) decodeLabelled(value *yaml.Node) error {
+	seen := make(map[string]bool, 2)
+	for i := 0; i+1 < len(value.Content); i += 2 {
+		key, val := value.Content[i], value.Content[i+1]
+		for key.Kind == yaml.AliasNode && key.Alias != nil {
+			key = key.Alias
+		}
+		if key.Kind != yaml.ScalarNode {
+			return fmt.Errorf("line %d: an option's keys are label and value", key.Line)
+		}
+		var dst *string
+		switch key.Value {
+		case "label":
+			dst = &o.Label
+		case "value":
+			dst = &o.Value
+		default:
+			return fmt.Errorf("line %d: unknown key %q in an option; an option's keys are label and value", key.Line, key.Value)
+		}
+		if seen[key.Value] {
+			return fmt.Errorf("line %d: %q appears twice in one option", key.Line, key.Value)
+		}
+		seen[key.Value] = true
+		// Not wrapped: StrictDecode rewrites a *yaml.TypeError from its parts,
+		// which would drop the name of the field.
+		if err := val.Decode(dst); err != nil {
+			return fmt.Errorf("line %d: option %s must be a string", val.Line, key.Value)
+		}
 	}
-	var r raw
-	if err := value.Decode(&r); err != nil {
-		return err
-	}
-	o.Label = r.Label
-	o.Value = r.Value
 	return nil
 }
 
@@ -53,7 +89,7 @@ type WizardQuestion struct {
 
 func ParseWizard(data []byte) (*WizardConfig, error) {
 	cfg := &WizardConfig{}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
+	if err := config.StrictDecode(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse wizard: %w", err)
 	}
 	for i := range cfg.Steps {
@@ -87,7 +123,7 @@ type FastPath struct {
 
 func ParseProviderWizard(data []byte) (*ProviderWizardConfig, error) {
 	cfg := &ProviderWizardConfig{}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
+	if err := config.StrictDecode(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse provider wizard: %w", err)
 	}
 	for i := range cfg.Steps {

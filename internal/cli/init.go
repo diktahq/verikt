@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -187,7 +188,15 @@ func runBrownfieldInit(ctx context.Context, opts *initCommandOptions) error {
 	}
 
 	fmt.Println("  Analyzing codebase...")
-	analysis, analyzeErr := providerImpl.Analyze(ctx, provider.AnalyzeRequest{Path: opts.Path})
+	// The verikt.yaml there, if any, is the file init is about to replace: one
+	// that does not load must not stop init detecting the codebase.
+	analysis, analyzeErr := providerImpl.Analyze(ctx, provider.AnalyzeRequest{Path: opts.Path, IgnoreConfig: true})
+	switch {
+	case errors.Is(analyzeErr, provider.ErrNotImplemented):
+		fmt.Printf("  Codebase detection is not available for %s yet; using defaults.\n", opts.Language)
+	case analyzeErr != nil:
+		fmt.Printf("  Could not analyze the codebase, so nothing was detected: %v\n", analyzeErr)
+	}
 
 	if analyzeErr == nil && analysis != nil {
 		if analysis.Architecture.Pattern != "" {

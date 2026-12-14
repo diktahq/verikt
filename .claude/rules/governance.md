@@ -20,6 +20,7 @@ These are invariants. Violation is never acceptable.
 - Templates MUST be secure by default. NEVER ship hardcoded secrets or fallback credentials. NEVER default CORS to `*`, gRPC reflection to `true`, or TLS to disabled. Auth middleware MUST validate tokens, not just check they exist. Docker images MUST pin versions. SQL MUST use parameterized queries. (ref: INV-003)
 - Detectors MUST NEVER see test files. Keep `Tests` disabled in `packages.Config` and exclude `_test.go` from the engine's `collect_go_files`. Gather test statistics separately, and NEVER infer a testing pattern when a project has zero test files. The exclusion MUST be stated in `check --help` and the CLI reference — it applies to dependency rules too, and a gap the user cannot see is one they will design around. (ref: INV-004)
 - A detector MUST establish that the risk it names is reachable, not merely that a shape matched. NEVER report a construct the language forces on the author, or code they cannot change: generated files, another module's packages, a string that merely resembles SQL. A detector ships at **warning** severity and earns error severity by demonstrating precision on real repositories. Findings clustered in one file or directory are presumed wrong until shown otherwise. Prefer a false negative: a miss is a gap, a false positive costs the reader their trust in every other finding. (ref: INV-005)
+- Every YAML schema verikt owns MUST decode strictly: a key the schema does not define fails the load, naming the key and its line. NEVER decode with `yaml.Unmarshal` in production code; go through `config.StrictDecode`. A type with its own `UnmarshalYAML` MUST check its keys itself, because `yaml.Node.Decode` does not inherit `KnownFields`. (ref: INV-007)
 
 ## Architecture Decisions
 
@@ -44,3 +45,4 @@ Do not violate them under any circumstances.
 - Templates MUST be secure by default: no hardcoded secrets, no permissive defaults, no unpinned images, auth MUST validate, SQL MUST be parameterized. (ref: INV-003)
 - Detectors NEVER see test files: `Tests` stays disabled, `_test.go` excluded from the engine's file walk, and the exclusion is documented. (ref: INV-004)
 - Detectors establish evidence, not shape. Heuristics ship at warning. NEVER report what the author cannot change. (ref: INV-005)
+- Unknown YAML keys fail the load, in every schema verikt owns. NEVER `yaml.Unmarshal`. (ref: INV-007)

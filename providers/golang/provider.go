@@ -218,6 +218,7 @@ func (p *GoProvider) Analyze(ctx context.Context, req provider.AnalyzeRequest) (
 		path = "."
 	}
 	a := analyzer.New(path)
+	a.IgnoreConfig = req.IgnoreConfig
 	if err := a.LoadPackages(""); err != nil {
 		return nil, err
 	}

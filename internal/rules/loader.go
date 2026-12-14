@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/diktahq/verikt/internal/config"
 	"github.com/diktahq/verikt/internal/pathglob"
-	"go.yaml.in/yaml/v3"
 )
 
 // LoadRules reads all .yaml files from rulesDir, parses them, and validates each rule.
@@ -43,7 +43,7 @@ func LoadRules(rulesDir, projectRoot string) ([]Rule, []RuleStatus, error) {
 		}
 
 		var rule Rule
-		if err := yaml.Unmarshal(data, &rule); err != nil {
+		if err := config.StrictDecode(data, &rule); err != nil {
 			statuses = append(statuses, RuleStatus{
 				Filename: name,
 				Status:   "invalid",

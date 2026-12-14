@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
-
 	"github.com/diktahq/verikt/internal/config"
 )
 
@@ -92,7 +90,7 @@ type VariableDefinition struct {
 
 func ParseManifest(data []byte) (*Manifest, error) {
 	m := &Manifest{}
-	if err := yaml.Unmarshal(data, m); err != nil {
+	if err := config.StrictDecode(data, m); err != nil {
 		return nil, fmt.Errorf("parse manifest: %w", err)
 	}
 	if strings.TrimSpace(m.Name) == "" {

@@ -18,7 +18,7 @@ func TestLoadVeriktYAML_MalformedYAML(t *testing.T) {
 
 	_, err := LoadVeriktYAML(path)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "parse verikt.yaml")
+	assert.Contains(t, err.Error(), "parse "+path)
 }
 
 func TestLoadVeriktYAML_ValidButEmptyComponents(t *testing.T) {

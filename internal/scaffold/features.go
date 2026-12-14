@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"github.com/diktahq/verikt/internal/config"
 )
 
 // Feature represents a language feature gated by a minimum version.
@@ -23,7 +23,7 @@ type FeatureMatrix struct {
 // ParseFeatureMatrix parses a features.yaml file into a FeatureMatrix.
 func ParseFeatureMatrix(data []byte) (*FeatureMatrix, error) {
 	fm := &FeatureMatrix{}
-	if err := yaml.Unmarshal(data, fm); err != nil {
+	if err := config.StrictDecode(data, fm); err != nil {
 		return nil, fmt.Errorf("parse feature matrix: %w", err)
 	}
 	for _, f := range fm.Features {

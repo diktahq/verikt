@@ -49,6 +49,8 @@ type ScaffoldResponse struct {
 
 type AnalyzeRequest struct {
 	Path string `json:"path"`
+	// IgnoreConfig skips the project's verikt.yaml; analyze --init and init replace it.
+	IgnoreConfig bool `json:"ignore_config,omitempty"`
 }
 
 type AnalyzeResponse struct {

@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -678,6 +679,27 @@ func TestAnalyze_HexagonalProject(t *testing.T) {
 	}
 }
 
+// analyze --init is how a broken verikt.yaml gets replaced, so it must not
+// refuse to run because the file it is about to replace does not load.
+func TestAnalyzeInitReplacesAConfigThatDoesNotLoad(t *testing.T) {
+	tmp := t.TempDir()
+	svcDir := scaffoldHexagonal(t, tmp, "analyze-init-broken")
+	cfgPath := filepath.Join(svcDir, "verikt.yaml")
+	if err := os.WriteFile(cfgPath, []byte("language: go\narchitecture: hexagonal\nroot: apps/api\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := executeCommand(t, "analyze", "--path", svcDir); err == nil || !strings.Contains(err.Error(), `unknown key "root"`) {
+		t.Fatalf("analyze: want an error naming the unknown key, got %v", err)
+	}
+	if _, err := executeCommand(t, "analyze", "--path", svcDir, "--init"); err != nil {
+		t.Fatalf("analyze --init: %v", err)
+	}
+	if _, err := config.LoadVeriktYAML(cfgPath); err != nil {
+		t.Fatalf("the regenerated verikt.yaml does not load: %v", err)
+	}
+}
+
 func TestAnalyze_EmptyDir(t *testing.T) {
 	tmp := t.TempDir()
 
@@ -944,6 +966,86 @@ func TestInit_ExistingVeriktYAML(t *testing.T) {
 	_, err = executeCommand(t, "init", "--path", tmp, "--no-wizard", "--force")
 	if err != nil {
 		t.Fatalf("init --force should succeed: %v", err)
+	}
+}
+
+// init --force replaces verikt.yaml, so the file it replaces must not stop it
+// detecting the codebase. When analyze refused the broken file, init dropped
+// the detection without a word and wrote the default architecture instead.
+func TestInit_ForceDetectsArchitectureDespiteABrokenConfig(t *testing.T) {
+	writtenArchitecture := func(t *testing.T, existing string) string {
+		t.Helper()
+		dir := t.TempDir()
+		for name, body := range map[string]string{
+			"go.mod":  "module example.com/flat\n\ngo 1.24\n",
+			"main.go": "package main\n\nfunc main() {}\n",
+		} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		args := []string{"init", "--path", dir, "--no-wizard"}
+		if existing != "" {
+			if err := os.WriteFile(filepath.Join(dir, "verikt.yaml"), []byte(existing), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			args = append(args, "--force")
+		}
+		if _, err := executeCommand(t, args...); err != nil {
+			t.Fatalf("init: %v", err)
+		}
+		cfg, err := config.LoadVeriktYAML(filepath.Join(dir, "verikt.yaml"))
+		if err != nil {
+			t.Fatalf("init wrote a verikt.yaml that does not load: %v", err)
+		}
+		return cfg.Architecture
+	}
+
+	detected := writtenArchitecture(t, "")
+	if detected == "hexagonal" {
+		t.Fatalf("precondition: the fixture must detect something other than the hexagonal default")
+	}
+	if got := writtenArchitecture(t, "language: go\narchitecture: flat\nroot: apps/api\n"); got != detected {
+		t.Fatalf("init --force over a broken verikt.yaml wrote architecture %q, want the detected %q", got, detected)
+	}
+}
+
+// The TypeScript provider has no analyzer yet. init says so, rather than
+// reporting a failure the user can do nothing about.
+func TestInit_SaysDetectionIsUnavailableRatherThanFailed(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"package.json":  `{"name": "app", "dependencies": {"typescript": "5.6.0"}}`,
+		"tsconfig.json": `{"compilerOptions": {}}`,
+		"src/index.ts":  "export const x = 1;\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	oldStdout := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = w
+	_, execErr := executeCommand(t, "init", "--path", dir, "--no-wizard", "--language", "typescript")
+	w.Close()
+	os.Stdout = oldStdout
+	out, _ := io.ReadAll(r)
+
+	if execErr != nil {
+		t.Fatalf("init: %v", execErr)
+	}
+	if strings.Contains(string(out), "Could not analyze") {
+		t.Fatalf("init reported a failure for an analyzer that does not exist yet:\n%s", out)
+	}
+	if !strings.Contains(string(out), "not available for typescript") {
+		t.Fatalf("init did not say detection is unavailable:\n%s", out)
 	}
 }
 
