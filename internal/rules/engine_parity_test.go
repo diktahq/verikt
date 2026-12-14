@@ -188,7 +188,7 @@ func TestApplyEngineStatusesOverridesTheLoaderVerdict(t *testing.T) {
 		"reached-nothing": pb.RuleStatus_STALE,
 		"bad-pattern":     pb.RuleStatus_INVALID,
 		"agreed":          pb.RuleStatus_VALID,
-	})
+	}, "", nil)
 
 	byID := make(map[string]RuleStatus, len(result.Statuses))
 	for _, s := range result.Statuses {

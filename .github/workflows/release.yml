@@ -52,11 +52,40 @@ jobs:
             exit 0
           fi
 
-          newest=$(git tag --list 'v*' | sort -V | tail -1)
-          if [ "$TAG" != "$newest" ]; then
-            echo "::error::$TAG is older than $newest. Publishing it would overwrite the Homebrew formula with $TAG and downgrade every install."
+          # Prereleases are excluded from the comparison, and a prerelease being
+          # pushed skips the guard entirely.
+          #
+          # `sort -V` orders end-of-string before a trailing alphabetic suffix, so
+          # v0.3.0 sorts BEFORE v0.3.0-beta.1. Comparing against all tags therefore
+          # refused the real release that follows any prerelease, as "older than"
+          # its own beta, with a message about downgrading Homebrew that describes
+          # nothing that happened. The guard exists to stop an OLD stable tag
+          # overwriting a NEWER stable one; a prerelease is neither side of that.
+          #
+          # Only vMAJOR.MINOR.PATCH and vMAJOR.MINOR.PATCH-PRERELEASE are released.
+          # Anything else is refused before the comparison: build metadata
+          # (v0.2.0+build-1) has a hyphen that would read as a prerelease and skip
+          # the guard while GoReleaser publishes it as stable, and a tag such as
+          # v0.3.0rc1 is not a semantic version at all. Same pattern as install.sh.
+          if ! printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::$TAG is not a release tag. Tag vMAJOR.MINOR.PATCH, or vMAJOR.MINOR.PATCH-PRERELEASE for a prerelease."
             exit 1
           fi
+          case "$TAG" in
+            *-*)
+              echo "::notice::$TAG is a prerelease; the downgrade guard compares stable tags only."
+              ;;
+            *)
+              # Stable tags only, by the same strict pattern; a stray tag such as
+              # vnext would otherwise sort last and block every release. $TAG is
+              # one of them, so grep always matches something.
+              newest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+              if [ -n "$newest" ] && [ "$TAG" != "$newest" ]; then
+                echo "::error::$TAG is older than $newest. Publishing it would overwrite the Homebrew formula with $TAG and downgrade every install."
+                exit 1
+              fi
+              ;;
+          esac
 
           echo "already-released=false" >> "$GITHUB_OUTPUT"
 

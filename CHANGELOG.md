@@ -7,9 +7,18 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 ### Fixed
 
 - Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
-- `bootstrap` with `nats` or `elasticsearch` now compiles. The platform config reads `NATS_URL` and `ELASTICSEARCH_ADDRESSES` from the environment only, refuses empty values, and the NATS connection is drained on shutdown (#33).
+- `bootstrap` with `nats` or `elasticsearch` now compiles. The platform config reads `NATS_URL` and `ELASTICSEARCH_ADDRESSES` from the environment only, refuses empty or host-less values, and the NATS connection is drained on shutdown (#33).
 - `bootstrap` with `scheduler`, `worker`, `bulkhead`, `kafka-consumer`, or more than one of `mysql`, `postgres` and `redis` now compiles. The scheduler and worker pool are registered with the lifecycle app and run until shutdown.
 - A worker job that returns `ctx.Err()` on shutdown no longer makes the service exit with status 1.
+- `curl -fsSL https://verikt.dev/install.sh | bash` returned 404. The installer lived in `scripts/`, which the docs deploy does not publish; it now lives at `website/public/install.sh`, and its test fails if a second copy appears.
+- The SessionStart hook put `verikt guide`'s progress line on stdout ahead of its JSON, so Claude Code could not read it. Both generated hooks now run from `$CLAUDE_PROJECT_DIR` instead of whatever directory Claude Code started them in. Run `verikt guide` once to rewrite existing hooks.
+- `verikt check --staged` failed any grep rule whose scope held none of the staged files, reporting it stale. Staleness is decided against the whole project; a narrowed run no longer overrides it. A rule with a staged file in its scope that the engine still matched nothing in is reported stale, as before, since passing it would hide a violation in that file.
+- A component whose `in:` patterns overlap (`domain/**` and `domain/order/**`) reported each dependency violation once per matching pattern. It is reported once; two different imports in one file are still reported separately.
+- `verikt new` overwrote an existing directory's files without warning. It now refuses a non-empty target unless `--force` is given (a directory holding only `.git` is fine), and rejects a name that is not a single directory name (`--name ..` scaffolded into the parent directory). The wizard applies both checks to its first answer, and `verikt new existing/` names `existing`, not `existing/existing`.
+- `git init repo && verikt new repo` broke the repository: the scaffold's empty-directory cleanup deleted the empty directories git init leaves under `.git` (`objects/pack`, `refs/heads`). The cleanup no longer enters `.git`, and leaves alone any empty directory that existed before the scaffold.
+- `verikt --version` was an unknown flag, though the install docs use it to verify an install. `verikt new --help` listed two of the four Go architectures.
+- The release workflow's downgrade guard refused the stable release that follows its own prerelease (`sort -V` orders `v0.3.0` before `v0.3.0-beta.1`). Prereleases are now outside the comparison, `skip_upload: auto` keeps them out of the Homebrew formula, and `release.prerelease: auto` publishes them as GitHub prereleases, so `install.sh`, which follows the latest release, keeps installing the newest stable one. A tag that is not `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-PRERELEASE` is refused before anything is built.
+- The symlink guard in the scaffold's empty-directory cleanup could never fire (INV-002); only WalkDir not following links kept it safe. It now checks every symlink before anything else.
 
 ### Changed
 

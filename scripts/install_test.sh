@@ -1,5 +1,6 @@
 #!/bin/bash
-# Tests for scripts/install.sh. Self-contained: builds fake release fixtures
+# Tests for website/public/install.sh, the installer verikt.dev serves at
+# https://verikt.dev/install.sh. Self-contained: builds fake release fixtures
 # under a temp dir and points the installer at them via file:// URLs.
 # Bash 3.2 compatible (macOS default bash).
 #
@@ -7,7 +8,16 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-INSTALLER="$SCRIPT_DIR/install.sh"
+REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
+# The installer lives where the docs deploy publishes it. A copy anywhere else is
+# one the deploy never ships, so it would drift unseen: there must be exactly one.
+INSTALLER="$REPO_ROOT/website/public/install.sh"
+COPIES=$(cd "$REPO_ROOT" && git ls-files -- 'install.sh' '*/install.sh' || true)
+if [ "$COPIES" != "website/public/install.sh" ]; then
+  echo "FAIL: expected exactly one installer at website/public/install.sh, found:" >&2
+  echo "${COPIES:-<none>}" >&2
+  exit 1
+fi
 # Run the installer under the same bash that runs this test, so
 # `/bin/bash scripts/install_test.sh` exercises bash 3.2 on macOS.
 BASH_BIN="$BASH"

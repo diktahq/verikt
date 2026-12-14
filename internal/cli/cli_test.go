@@ -36,6 +36,28 @@ func chdir(t *testing.T, dir string) {
 	})
 }
 
+func TestRootVersionFlag_PrintsVersion(t *testing.T) {
+	// The install docs verify an install with `verikt --version`.
+	out, err := executeCommand(t, "--version")
+	if err != nil {
+		t.Fatalf("verikt --version: %v", err)
+	}
+	if !strings.Contains(out, "verikt version "+version) {
+		t.Errorf("verikt --version output = %q, want it to contain %q", out, "verikt version "+version)
+	}
+}
+
+func TestNewHelp_ListsEveryGoArchitecture(t *testing.T) {
+	out, err := executeCommand(t, "new", "--help")
+	if err != nil {
+		t.Fatalf("verikt new --help: %v", err)
+	}
+	want := "Architecture pattern (hexagonal, clean, layered, flat"
+	if !strings.Contains(out, want) {
+		t.Errorf("new --help does not list every Go architecture; want %q in:\n%s", want, out)
+	}
+}
+
 func TestVersionCommand(t *testing.T) {
 	_, err := executeCommand(t, "version")
 	if err != nil {
