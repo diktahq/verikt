@@ -20,7 +20,7 @@ Use `elasticsearch` for full-text search, log analytics, or document indexing wh
 
 ## Configuration
 
-With [`bootstrap`](/capabilities/bootstrap/), the service creates the client at startup from `ELASTICSEARCH_ADDRESSES`, a comma-separated URL list that defaults to `http://localhost:9200`. Addresses can carry credentials, so they are read from the environment only: an `addresses:` key in `config.yaml` is refused. A value that lists no address, or an address that is not a valid URL, stops startup with an error that names the variable but not its value. The client would otherwise fall back to localhost without saying so.
+With [`bootstrap`](/capabilities/bootstrap/), the service creates the client at startup from `ELASTICSEARCH_ADDRESSES`, a comma-separated URL list that defaults to `http://localhost:9200`. Addresses can carry credentials, so they are read from the environment only: an `addresses:` key in `config.yaml` is refused. A value that lists no address, or an address that is not an `http://` or `https://` URL with a host, stops startup with an error that names the variable but not its value. The client would otherwise fall back to localhost without saying so.
 
 ## Requirements & Suggestions
 

@@ -99,6 +99,38 @@ func TestMalformedURLsAreRefusedWithoutEchoingThem(t *testing.T) {
 	}
 }
 
+// url.Parse accepts almost anything. A value with no host, or an Elasticsearch
+// address with no http or https scheme, would reach the client, which accepts
+// it too and fails at the first request instead of at startup.
+func TestURLsWithoutAHostAreRefused(t *testing.T) {
+	for _, c := range []struct{ key, value string }{
+		{"NATS_URL", "nats://"},
+		{"NATS_URL", "nats://a:4222, nats://"},
+		{"ELASTICSEARCH_ADDRESSES", "not a url"},
+		{"ELASTICSEARCH_ADDRESSES", "http://"},
+		{"ELASTICSEARCH_ADDRESSES", "https://user:secret@"},
+		{"ELASTICSEARCH_ADDRESSES", "localhost:9200"},
+	} {
+		unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
+		t.Setenv(c.key, c.value)
+		_, err := Load("")
+		if err == nil || !strings.Contains(err.Error(), c.key) {
+			t.Errorf("Load accepted %s=%q (err = %v)", c.key, c.value, err)
+		} else if strings.Contains(err.Error(), "secret") {
+			t.Errorf("the error for %s repeats its credentials: %v", c.key, err)
+		}
+	}
+}
+
+// nats.Connect adds nats:// to a server written without a scheme.
+func TestNATSServerWithoutASchemeIsAccepted(t *testing.T) {
+	unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")
+	t.Setenv("NATS_URL", "localhost:4222")
+	if _, err := Load(""); err != nil {
+		t.Fatalf("Load refused NATS_URL=localhost:4222: %v", err)
+	}
+}
+
 // Both URLs can carry credentials, so the committed file must not set them.
 func TestConfigFileCannotSetMessagingURLs(t *testing.T) {
 	unsetEnv(t, "NATS_URL", "ELASTICSEARCH_ADDRESSES")

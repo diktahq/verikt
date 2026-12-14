@@ -343,11 +343,11 @@ func applyEnv(cfg *Config) error {
 	{{- if .HasNATS}}
 	// Credential: has no yaml key, so this is the only way to supply it.
 	// nats.Connect takes a comma-separated server list, so this may be one.
-	collect(&errs, setURLList(&cfg.NATS.URL, "NATS_URL"))
+	collect(&errs, setNATSServers(&cfg.NATS.URL, "NATS_URL"))
 	{{- end}}
 	{{- if .HasElasticsearch}}
 	// Credential: has no yaml key, so this is the only way to supply it.
-	collect(&errs, setURLs(&cfg.Elasticsearch.Addresses, "ELASTICSEARCH_ADDRESSES"))
+	collect(&errs, setURLs(&cfg.Elasticsearch.Addresses, "ELASTICSEARCH_ADDRESSES", isHTTPServer, "an http:// or https:// URL with a host"))
 	{{- end}}
 	{{- if .HasMailpit}}
 	setString(&cfg.Mailpit.Host, "MAILPIT_HOST")
@@ -424,10 +424,11 @@ func setBool(target *bool, key string) error {
 {{- if or .HasNATS .HasElasticsearch}}
 
 // setURLs assigns a comma-separated URL list from the environment when it is
-// set. A list with no URL, or an entry that does not parse, is an error that
-// names the variable but not the value, which may carry a password. Clients
-// given no URL fall back to localhost without a word.
-func setURLs(target *[]string, key string) error {
+// set. A list with no URL, or an entry valid rejects, is an error that names the
+// variable but not the value, which may carry a password. Clients given no URL
+// fall back to localhost, and clients given a URL without a host accept it and
+// fail at the first request; both would pass startup without a word.
+func setURLs(target *[]string, key string, valid func(string) bool, want string) error {
 	if _, ok := os.LookupEnv(key); !ok {
 		return nil
 	}
@@ -437,8 +438,8 @@ func setURLs(target *[]string, key string) error {
 		return fmt.Errorf("%s is set but lists no URL", key)
 	}
 	for i, u := range urls {
-		if _, err := url.Parse(u); err != nil {
-			return fmt.Errorf("%s: entry %d is not a valid URL (check the host, port and any %%-escapes)", key, i+1)
+		if !valid(u) {
+			return fmt.Errorf("%s: entry %d is not %s", key, i+1, want)
 		}
 	}
 	*target = urls
@@ -446,15 +447,33 @@ func setURLs(target *[]string, key string) error {
 }
 {{- if .HasNATS}}
 
-// setURLList is setURLs for a client that takes the list as one string, as
-// nats.Connect does. The value is kept as written once every entry parses.
-func setURLList(target *string, key string) error {
+// setNATSServers is setURLs for nats.Connect, which takes the list as one
+// string. The value is kept as written once every server checks out.
+func setNATSServers(target *string, key string) error {
 	var urls []string
-	if err := setURLs(&urls, key); err != nil || urls == nil {
+	if err := setURLs(&urls, key, isNATSServer, "a NATS server URL with a host"); err != nil || urls == nil {
 		return err
 	}
 	*target = strings.TrimSpace(os.Getenv(key))
 	return nil
+}
+
+// isNATSServer mirrors nats.Connect, which adds nats:// to a server written
+// without a scheme and then needs a host.
+func isNATSServer(s string) bool {
+	if !strings.Contains(s, "://") {
+		s = "nats://" + s
+	}
+	u, err := url.Parse(s)
+	return err == nil && u.Hostname() != ""
+}
+{{- end}}
+{{- if .HasElasticsearch}}
+
+// isHTTPServer accepts what the Elasticsearch client can send a request to.
+func isHTTPServer(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
 }
 {{- end}}
 {{- end}}

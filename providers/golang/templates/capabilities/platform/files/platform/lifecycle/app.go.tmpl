@@ -13,9 +13,10 @@ import (
 
 const defaultShutdownTimeout = 30 * time.Second
 
-// hookGraceTimeout is the time the shutdown hooks get when components were
-// still running at the shutdown deadline. Handed the expired context instead, a
-// drain or a telemetry flush gives up at once.
+// hookGraceTimeout is the least time the shutdown hooks get, even when the
+// components used up the shutdown timeout or were still running at its end.
+// Handed an expired or nearly expired context, a drain or a telemetry flush
+// gives up at once.
 const hookGraceTimeout = 5 * time.Second
 
 // Runnable represents a long-running component that can be started and stopped.
@@ -105,6 +106,8 @@ func (a *App) Run(ctx context.Context) error {
 		// errgroup reports a failure only once every component has returned,
 		// so take the one recorded as it happened.
 		err = errors.Join(failure(), errors.New("shutdown deadline passed with components still running"))
+	}
+	if deadline, _ := shutdownCtx.Deadline(); time.Until(deadline) < hookGraceTimeout {
 		var cancelHooks context.CancelFunc
 		shutdownCtx, cancelHooks = context.WithTimeout(context.Background(), hookGraceTimeout)
 		defer cancelHooks()
@@ -124,8 +127,8 @@ func (a *App) start(g *errgroup.Group, gCtx context.Context) func() error {
 		g.Go(func() error {
 			a.logger.Info("starting component", "component", nr.name)
 			err := nr.runnable.Run(gCtx)
-			if err == nil || (gCtx.Err() != nil && errors.Is(err, context.Canceled)) {
-				// Stopping because of shutdown is not a failure.
+			if err == nil || (gCtx.Err() != nil && errors.Is(err, gCtx.Err())) {
+				// Stopping because of shutdown, or at the deadline Run was given, is not a failure.
 				return nil
 			}
 			err = fmt.Errorf("%s: %w", nr.name, err)

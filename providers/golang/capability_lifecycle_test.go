@@ -152,6 +152,43 @@ func TestRunnableStoppingWithContextCanceledIsACleanExit(t *testing.T) {
 		t.Fatalf("Run = %v; a runnable that stopped because of shutdown is not a failure", err)
 	}
 }
+
+func TestRunnableStoppingAtTheParentDeadlineIsACleanExit(t *testing.T) {
+	app := quietApp()
+	app.Register("job", runFunc(func(ctx context.Context) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}))
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if err := app.Run(ctx); err != nil {
+		t.Fatalf("Run = %v; a runnable that stopped at the deadline it was given is not a failure", err)
+	}
+}
+
+// A component that stops just inside the budget must not leave the hooks with
+// next to no time: they get at least the grace a hung component would give.
+func TestShutdownHooksGetTheGraceWhenComponentsUseUpTheBudget(t *testing.T) {
+	app := quietApp().WithShutdownTimeout(300 * time.Millisecond)
+	var left atomic.Int64
+	app.Register("slow", runFunc(func(ctx context.Context) error {
+		<-ctx.Done()
+		time.Sleep(280 * time.Millisecond)
+		return nil
+	}))
+	app.OnShutdown("db", func(ctx context.Context) error {
+		if d, ok := ctx.Deadline(); ok {
+			left.Store(int64(time.Until(d)))
+		}
+		return nil
+	})
+	if err := runUntilCancelled(t, app); err != nil {
+		t.Fatalf("Run = %v", err)
+	}
+	if got := time.Duration(left.Load()); got < time.Second {
+		t.Fatalf("the shutdown hooks had %v left; want the grace period", got)
+	}
+}
 `
 
 // Hooks run in reverse registration order. The NATS drain waits for in-flight

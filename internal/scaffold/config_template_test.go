@@ -204,7 +204,7 @@ func TestPlatformConfigEnvCoverageMatchesTheExample(t *testing.T) {
 	example := renderPlatformConfig(t, "config.yaml.example.tmpl")
 
 	inCode := map[string]bool{}
-	for _, m := range regexp.MustCompile(`set(?:String|Int|Int32|Bool|Strings|URLs|URLList)\(&[^,]+,\s*"([A-Z0-9_]+)"\)`).FindAllStringSubmatch(code, -1) {
+	for _, m := range regexp.MustCompile(`set(?:String|Int|Int32|Bool|Strings|URLs|NATSServers)\(&[^,]+,\s*"([A-Z0-9_]+)"[,)]`).FindAllStringSubmatch(code, -1) {
 		inCode[m[1]] = true
 	}
 	require.NotEmpty(t, inCode, "no environment variables parsed from config.go — did the setter shape change?")

@@ -19,7 +19,7 @@ Use `worker` for background job processing — sending emails, processing upload
 
 ## Running It
 
-With [`bootstrap`](/capabilities/bootstrap/), the pool is created at startup and registered with the lifecycle app, which runs it until shutdown. Add your jobs with `workers.Add` in `internal/bootstrap/bootstrap.go`, before the app starts. A job that returns `ctx.Err()` when the service shuts down is a clean stop, not a failure. A job that fails earlier is logged, and the pool reports it when it stops.
+With [`bootstrap`](/capabilities/bootstrap/), the pool is created at startup and registered with the lifecycle app, which runs it until shutdown. Add your jobs with `workers.Add` in `internal/bootstrap/bootstrap.go`, before the app starts. A job that returns `ctx.Err()` when its context is cancelled or runs out is a clean stop, not a failure. A job that fails earlier is logged, and the pool reports it when it stops.
 
 Without `bootstrap`, call `Run(ctx)`. It starts every job and returns once `ctx` is cancelled and the jobs have stopped.
 

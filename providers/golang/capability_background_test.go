@@ -113,4 +113,19 @@ func TestRunTreatsAJobStoppedByShutdownAsClean(t *testing.T) {
 		t.Fatalf("Run = %v", err)
 	}
 }
+
+// Run without bootstrap may be bounded by a deadline instead of a cancel; a
+// job that returns ctx.Err() then is stopping as asked, too.
+func TestRunTreatsAJobStoppedByADeadlineAsClean(t *testing.T) {
+	p := NewPool(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	p.Add(Job{Name: "poller", Execute: func(ctx context.Context) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}})
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if err := p.Run(ctx); err != nil {
+		t.Fatalf("Run = %v", err)
+	}
+}
 `
