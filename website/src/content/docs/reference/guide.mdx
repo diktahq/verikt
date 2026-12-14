@@ -73,7 +73,11 @@ Both scripts run whichever `verikt` is first on `PATH`. If that binary is older 
 verikt guide --target claude --no-hooks
 ```
 
-`--no-hooks` writes the rules and the references and stops there. It does not write `.claude/hooks/verikt-check.sh` or `verikt-guide-refresh.sh`, does not touch `.claude/settings.json`, and does not write `.verikt/.guide-hash`, which only the refresh hook reads. Hooks an earlier run installed stay where they are; delete them and their `settings.json` entries yourself. The flag has no effect on the other targets, which never install hooks.
+`--no-hooks` writes the rules and the references and stops there. It does not write `.claude/hooks/verikt-check.sh` or `verikt-guide-refresh.sh`, does not touch `.claude/settings.json`, and does not write `.verikt/.guide-hash`, which only the refresh hook reads. The flag has no effect on the other targets, which never install hooks.
+
+It applies to the run you pass it to. `verikt add`, `verikt init`, `verikt new` and a plain `verikt guide` regenerate the guide without it and install the hooks again, so pass it each time you regenerate by hand.
+
+Hooks an earlier run installed stay where they are. If the refresh hook is still installed, it compares `verikt.yaml` against the old `.verikt/.guide-hash` and regenerates the guide at the next session after you edit `verikt.yaml`, with whichever `verikt` is on `PATH`. To opt out fully, delete both scripts, their entries in `.claude/settings.json` and `.verikt/.guide-hash`.
 
 ## Two tiers: always-loaded rules and on-demand references
 

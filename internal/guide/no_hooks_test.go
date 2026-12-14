@@ -96,3 +96,51 @@ func TestGenerate_WithoutNoHooksInstallsHooksAndRewritesSettings(t *testing.T) {
 	assert.Contains(t, string(after), "verikt-check.sh")
 	assert.Contains(t, string(after), "stop-hook.sh", "the project's own hook must survive")
 }
+
+// Hooks an earlier run installed are the project's now: the docs promise
+// --no-hooks leaves them where they are, not that it removes or refreshes them.
+func TestGenerate_NoHooksLeavesEarlierHooksUntouched(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "verikt.yaml"), []byte("architecture: flat\n"), 0o644))
+	generateClaude(t, dir, false)
+	tracked := []string{
+		filepath.Join(".claude", "hooks", "verikt-check.sh"),
+		filepath.Join(".claude", "hooks", "verikt-guide-refresh.sh"),
+		filepath.Join(".claude", "settings.json"),
+		filepath.Join(".verikt", ".guide-hash"),
+	}
+	before := map[string][]byte{}
+	for _, rel := range tracked {
+		data, err := os.ReadFile(filepath.Join(dir, rel))
+		require.NoError(t, err)
+		before[rel] = data
+	}
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "verikt.yaml"), []byte("architecture: flat\n# edited\n"), 0o644))
+
+	generateClaude(t, dir, true)
+
+	for _, rel := range tracked {
+		after, err := os.ReadFile(filepath.Join(dir, rel))
+		require.NoError(t, err)
+		assert.Equal(t, string(before[rel]), string(after), "%s changed", rel)
+	}
+}
+
+// --no-hooks concerns the Claude target only; every other agent's file is
+// still written.
+func TestGenerate_NoHooksWithTargetAllStillWritesTheOtherTargets(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".claude"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte("# My notes\n"), 0o644))
+	opts := OptionsFromConfig(dir, &config.VeriktConfig{Architecture: "flat"}, "all")
+	opts.NoHooks = true
+
+	require.NoError(t, Generate(opts))
+
+	agents, err := os.ReadFile(filepath.Join(dir, "AGENTS.md"))
+	require.NoError(t, err)
+	assert.Contains(t, string(agents), "<!-- verikt:start -->")
+	assert.Contains(t, string(agents), "# My notes")
+	assert.FileExists(t, filepath.Join(dir, ".claude", "rules", "verikt-index.md"))
+	assert.NoDirExists(t, filepath.Join(dir, ".claude", "hooks"))
+}

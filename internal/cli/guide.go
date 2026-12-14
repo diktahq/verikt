@@ -34,7 +34,9 @@ The Claude target also installs two hook scripts under .claude/hooks/ and
 registers them in .claude/settings.json: one runs verikt check after every edit,
 the other regenerates the guide at session start. Both run whichever verikt is
 first on PATH. Pass --no-hooks to write the rules and references without them;
-the hooks and settings.json are left exactly as they are.
+the hooks and settings.json are left exactly as they are. The flag applies to
+this run only: verikt add, init and new, and a later verikt guide without the
+flag, install the hooks again.
 
 Use --catalog-only in a project without verikt.yaml to generate only the
 capability catalog. In a project with verikt.yaml it refuses and writes

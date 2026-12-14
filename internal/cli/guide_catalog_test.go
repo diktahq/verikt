@@ -59,11 +59,40 @@ func readTree(t *testing.T, dir string) map[string]string {
 	return out
 }
 
-func TestNewGuideCommand_NoHooksFlag(t *testing.T) {
-	flag := newGuideCommand(nil).Flags().Lookup("no-hooks")
+// Runs the command itself, so a flag that is declared but not bound to
+// guideFlags fails here and not only in production.
+func TestNewGuideCommand_NoHooksFlagSkipsTheHooks(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	require.NoError(t, os.WriteFile("verikt.yaml",
+		[]byte("language: go\narchitecture: hexagonal\ncapabilities:\n  - http-api\n"), 0o644))
+	require.NoError(t, os.MkdirAll(".claude", 0o755))
+	cmd := newGuideCommand(nil)
+	cmd.SetArgs([]string{"--target", "claude", "--no-hooks"})
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
 
-	require.NotNil(t, flag, "verikt guide must accept --no-hooks")
-	assert.Equal(t, "false", flag.DefValue)
+	require.NoError(t, cmd.Execute())
+
+	assert.NoDirExists(t, filepath.Join(".claude", "hooks"))
+	assert.NoFileExists(t, filepath.Join(".claude", "settings.json"))
+	assert.FileExists(t, filepath.Join(".claude", "rules", "verikt-index.md"))
+}
+
+func TestNewGuideCommand_InstallsTheHooksWithoutTheFlag(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	require.NoError(t, os.WriteFile("verikt.yaml",
+		[]byte("language: go\narchitecture: hexagonal\ncapabilities:\n  - http-api\n"), 0o644))
+	require.NoError(t, os.MkdirAll(".claude", 0o755))
+	cmd := newGuideCommand(nil)
+	cmd.SetArgs([]string{"--target", "claude"})
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+
+	require.NoError(t, cmd.Execute())
+
+	assert.FileExists(t, filepath.Join(".claude", "hooks", "verikt-check.sh"))
 }
 
 func TestRunGuide_NoHooksLeavesClaudeSettingsAndHooksAlone(t *testing.T) {
