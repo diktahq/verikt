@@ -684,10 +684,29 @@ func TestHookScriptGuideRefresh_RunsInClaudeProjectDir(t *testing.T) {
 // every session start: the hook has nothing to refresh and exits quietly.
 func TestHookScriptGuideRefresh_MissingProjectDirExitsQuietly(t *testing.T) {
 	tools := requireTools(t, "bash")
+	path := refreshPath(t, map[string]string{
+		"verikt":    fakeVeriktGuide,
+		"sha256sum": "#!/bin/sh\necho \"changed  $1\"\n",
+	})
+
+	// The working directory is a project the hook would refresh, so only the
+	// early exit on the missing project directory keeps stdout empty.
+	stdout, stderr, err := runHook(t, tools["bash"], hookScriptGuideRefresh, refreshProject(t), path, "",
+		"CLAUDE_PROJECT_DIR="+filepath.Join(t.TempDir(), "gone"))
+	require.NoError(t, err, "stderr: %s", stderr)
+	assert.Empty(t, stdout)
+}
+
+// bash's cd prints the directory it resolved through CDPATH to stdout, and the
+// SessionStart hook's stdout must hold nothing but its JSON.
+func TestHookScriptGuideRefresh_CdPathDoesNotReachStdout(t *testing.T) {
+	tools := requireTools(t, "bash")
 	path := refreshPath(t, map[string]string{"verikt": fakeVeriktGuide})
+	parent := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(parent, "proj"), 0o755))
 
 	stdout, stderr, err := runHook(t, tools["bash"], hookScriptGuideRefresh, t.TempDir(), path, "",
-		"CLAUDE_PROJECT_DIR="+filepath.Join(t.TempDir(), "gone"))
+		"CDPATH="+parent, "CLAUDE_PROJECT_DIR=proj")
 	require.NoError(t, err, "stderr: %s", stderr)
 	assert.Empty(t, stdout)
 }

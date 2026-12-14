@@ -76,6 +76,12 @@ changelog:
       - '^ci:'
       - '^chore:'
 
+# A tag with a prerelease suffix (v0.4.0-beta.1) is published as a GitHub
+# prerelease, which GitHub never marks Latest, so install.sh, which resolves
+# /releases/latest, keeps serving the newest stable release.
+release:
+  prerelease: auto
+
 brews:
   - repository:
       owner: diktahq

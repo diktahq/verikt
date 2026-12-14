@@ -1219,14 +1219,16 @@ func (a *engineDepAdapter) CheckDependencies(projectPath string, components []co
 // overlapping patterns (domain/**, domain/order/**) has the engine report the
 // same import once per pattern; the user must see it once.
 func uniqueDependencyViolations(findings []*pb.Finding) []checker.Violation {
+	// Match is part of the key: the engine reports line 0 for imports, so two
+	// forbidden imports in one file can differ only in the import matched.
 	type findingKey struct {
-		rule, file, message string
-		line                uint32
+		rule, file, message, match string
+		line                       uint32
 	}
 	seen := make(map[findingKey]bool, len(findings))
 	out := make([]checker.Violation, 0, len(findings))
 	for _, f := range findings {
-		k := findingKey{rule: f.RuleId, file: f.File, message: f.Message, line: f.Line}
+		k := findingKey{rule: f.RuleId, file: f.File, message: f.Message, match: f.Match, line: f.Line}
 		if seen[k] {
 			continue
 		}

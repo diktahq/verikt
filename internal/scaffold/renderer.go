@@ -92,6 +92,7 @@ func (r *Renderer) RenderTemplate(templateDir, outputDir string, vars map[string
 	if err != nil {
 		return nil, fmt.Errorf("resolve output dir: %w", err)
 	}
+	before := existingDirs(absOutputDir)
 
 	// Ensure the output directory exists before opening an os.Root on it.
 	if err := os.MkdirAll(absOutputDir, 0o755); err != nil {
@@ -175,7 +176,7 @@ func (r *Renderer) RenderTemplate(templateDir, outputDir string, vars map[string
 	}
 
 	// Remove empty directories left behind by conditionally-skipped files.
-	removeEmptyDirs(absOutputDir)
+	removeEmptyDirs(absOutputDir, before)
 
 	return result, nil
 }
@@ -184,6 +185,7 @@ func (r *Renderer) RenderTemplate(templateDir, outputDir string, vars map[string
 func (r *Renderer) RenderComposition(plan *CompositionPlan, outputDir string) (*RenderResult, error) {
 	vars, features, pm := prepareCompositionVars(plan)
 	result := &RenderResult{}
+	before := existingDirs(outputDir)
 
 	// Render architecture files — no path mapping needed (arch templates use native paths).
 	archOut, err := r.renderFilesDir(path.Join(plan.ArchDir, "files"), outputDir, vars, filesDirOptions{
@@ -204,7 +206,7 @@ func (r *Renderer) RenderComposition(plan *CompositionPlan, outputDir string) (*
 		result.FilesCreated = append(result.FilesCreated, capOut.created...)
 	}
 
-	removeEmptyDirs(outputDir)
+	removeEmptyDirs(outputDir, before)
 	return result, nil
 }
 
@@ -505,8 +507,36 @@ func (r *Renderer) PreviewCapabilityFiles(capDir, outputDir string, vars map[str
 	return out.created, out.skipped, nil
 }
 
-// removeEmptyDirs walks bottom-up and removes directories that contain no files.
-func removeEmptyDirs(rootDir string) {
+// existingDirs records the directories under rootDir before a render, so the
+// cleanup after it removes only directories the render left empty. A missing
+// rootDir yields an empty set.
+func existingDirs(rootDir string) map[string]bool {
+	dirs := map[string]bool{}
+	// Best-effort, like the cleanup it feeds: an unreadable directory is
+	// skipped, and the cleanup then treats it as one the render made.
+	_ = filepath.WalkDir(rootDir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return filepath.SkipDir
+		}
+		if d.Type()&fs.ModeSymlink != 0 {
+			return nil
+		}
+		if d.IsDir() {
+			if d.Name() == ".git" {
+				return filepath.SkipDir
+			}
+			dirs[p] = true
+		}
+		return nil
+	})
+	return dirs
+}
+
+// removeEmptyDirs walks bottom-up and removes directories that contain no
+// files, except those in keep (directories that existed before the render)
+// and anything under .git, where git init leaves directories empty that git
+// needs to recognise the repository.
+func removeEmptyDirs(rootDir string, keep map[string]bool) {
 	// Collect dirs in reverse depth order (deepest first).
 	var dirs []string
 	// Best-effort cleanup: walk errors are intentionally ignored because failing
@@ -524,12 +554,15 @@ func removeEmptyDirs(rootDir string) {
 			return nil
 		}
 		if d.IsDir() {
+			if d.Name() == ".git" {
+				return filepath.SkipDir
+			}
 			dirs = append(dirs, p)
 		}
 		return nil
 	})
 	for i := len(dirs) - 1; i >= 0; i-- {
-		if dirs[i] == rootDir {
+		if dirs[i] == rootDir || keep[dirs[i]] {
 			continue
 		}
 		entries, err := os.ReadDir(dirs[i])

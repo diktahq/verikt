@@ -12,7 +12,7 @@ REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 # The installer lives where the docs deploy publishes it. A copy anywhere else is
 # one the deploy never ships, so it would drift unseen: there must be exactly one.
 INSTALLER="$REPO_ROOT/website/public/install.sh"
-COPIES=$(cd "$REPO_ROOT" && git ls-files -- '*install.sh' | grep -v '_test\.sh$' || true)
+COPIES=$(cd "$REPO_ROOT" && git ls-files -- 'install.sh' '*/install.sh' || true)
 if [ "$COPIES" != "website/public/install.sh" ]; then
   echo "FAIL: expected exactly one installer at website/public/install.sh, found:" >&2
   echo "${COPIES:-<none>}" >&2

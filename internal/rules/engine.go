@@ -74,7 +74,7 @@ func RunRules(rulesDir, projectRoot string, allowedFiles []string, client *engin
 			}
 			result.GrepEngine = GrepEngineRust
 			result.Violations = append(result.Violations, violations...)
-			applyEngineStatuses(result, engineStatuses, len(allowedFiles) > 0)
+			applyEngineStatuses(result, engineStatuses, projectRoot, allowedFiles)
 		} else {
 			result.GrepEngine = GrepEngineGo
 			result.Violations = append(result.Violations, runGrepFallback(grepRules, projectRoot, allowedFiles, result)...)
@@ -111,12 +111,14 @@ func runGrepFallback(grepRules []Rule, projectRoot string, allowedFiles []string
 
 // applyEngineStatuses updates result.Statuses with stale/invalid signals from the engine.
 //
-// narrowed is true when the run covers only some files (--staged, --diff). The
+// allowedFiles is non-empty when the run covers only some files (--staged). The
 // engine counts a rule's scope over the files it was given, so a rule whose
-// scope holds none of the staged files comes back STALE. Staleness is a property
-// of the rule against the whole project, which LoadRules already decided, so the
-// engine's STALE is ignored for a narrowed run.
-func applyEngineStatuses(result *RunResult, engineStatuses map[string]pb.RuleStatus_Status, narrowed bool) {
+// scope holds none of them comes back STALE. Staleness of the rule against the
+// whole project is LoadRules' decision, so that STALE is ignored. When Go puts
+// a checked file in the rule's scope and the engine still matched nothing, the
+// two disagree about the scope; that STALE stands, because passing silently
+// would hide a violation in that file.
+func applyEngineStatuses(result *RunResult, engineStatuses map[string]pb.RuleStatus_Status, projectRoot string, allowedFiles []string) {
 	for i, s := range result.Statuses {
 		engineStatus, ok := engineStatuses[s.Rule.ID]
 		if !ok {
@@ -124,7 +126,7 @@ func applyEngineStatuses(result *RunResult, engineStatuses map[string]pb.RuleSta
 		}
 		switch engineStatus {
 		case pb.RuleStatus_STALE:
-			if narrowed {
+			if len(allowedFiles) > 0 && !scopeHoldsAny(s.Rule, projectRoot, allowedFiles) {
 				continue
 			}
 			result.Statuses[i].Status = "stale"
@@ -158,4 +160,11 @@ func markRuleError(result *RunResult, ruleID string, err error) {
 			return
 		}
 	}
+}
+
+// scopeHoldsAny reports whether Go's scope matching puts any of files in the
+// rule's scope. An error counts as a match, so the engine's STALE is kept.
+func scopeHoldsAny(r Rule, projectRoot string, files []string) bool {
+	matched, err := ExpandScope(r.Scope, r.Exclude, projectRoot, files)
+	return err != nil || len(matched) > 0
 }

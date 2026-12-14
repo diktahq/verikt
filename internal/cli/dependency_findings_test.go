@@ -32,3 +32,14 @@ func TestDependencyViolations_KeepsSameFileUnderDifferentRules(t *testing.T) {
 		t.Fatalf("got %d violations, want 2: %+v", len(got), got)
 	}
 }
+
+// The engine reports line 0 for import findings, so two different forbidden
+// imports in one file differ only in Match. Both must be reported.
+func TestDependencyViolations_KeepsDistinctImportsInTheSameFile(t *testing.T) {
+	a := &pb.Finding{RuleId: "arch/domain", File: "domain/x.go", Message: "domain must not import log", Match: "log"}
+	b := &pb.Finding{RuleId: "arch/domain", File: "domain/x.go", Message: "domain must not import log", Match: "example.com/app/log"}
+
+	if got := uniqueDependencyViolations([]*pb.Finding{a, b}); len(got) != 2 {
+		t.Fatalf("got %d violations, want 2 (distinct imports): %+v", len(got), got)
+	}
+}

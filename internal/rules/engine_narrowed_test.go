@@ -1,6 +1,8 @@
 package rules
 
 import (
+	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -60,4 +62,28 @@ scope:
 
 	require.Len(t, result.Statuses, 1)
 	assert.Equal(t, "stale", result.Statuses[0].Status)
+}
+
+// A narrowed run ignores the engine's STALE only for a rule with no checked
+// file in its scope. When Go puts a checked file in the rule's scope and the
+// engine still matched nothing, the two disagree about the scope, and passing
+// silently would hide a violation in that file.
+func TestApplyEngineStatuses_NarrowedRunKeepsStaleWhenACheckedFileIsInScope(t *testing.T) {
+	dir := setupTestProject(t, map[string]string{"main.go": "package main\n"})
+	rule := Rule{ID: "r", Engine: "grep", Scope: []string{"**/*.go"}}
+	result := &RunResult{Statuses: []RuleStatus{{Rule: rule, Status: "valid"}}}
+
+	applyEngineStatuses(result, map[string]pb.RuleStatus_Status{"r": pb.RuleStatus_STALE}, dir, []string{"main.go"})
+
+	assert.Equal(t, "stale", result.Statuses[0].Status)
+}
+
+func TestApplyEngineStatuses_NarrowedRunIgnoresStaleWhenNoCheckedFileIsInScope(t *testing.T) {
+	dir := setupTestProject(t, map[string]string{"main.go": "package main\n", "README.md": "# x\n"})
+	rule := Rule{ID: "r", Engine: "grep", Scope: []string{"**/*.go"}}
+	result := &RunResult{Statuses: []RuleStatus{{Rule: rule, Status: "valid"}}}
+
+	applyEngineStatuses(result, map[string]pb.RuleStatus_Status{"r": pb.RuleStatus_STALE}, dir, []string{"README.md"})
+
+	assert.Equal(t, "valid", result.Statuses[0].Status)
 }

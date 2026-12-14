@@ -45,7 +45,9 @@ This command runs an interactive wizard by default, or can be used non-interacti
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				arg := args[0]
+				// Clean first: "existing/" from shell completion names the
+				// directory existing, not a project inside it.
+				arg := filepath.Clean(args[0])
 				// If arg contains a path separator, treat it as output dir + name.
 				if strings.Contains(arg, "/") {
 					if strings.TrimSpace(opts.OutputDir) == "" || opts.OutputDir == "." {
@@ -195,6 +197,11 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 }
 
 func printEquivalentCommand(opts *newCommandOptions) {
+	fmt.Printf("\nEquivalent command:\n  %s\n", equivalentCommand(opts))
+}
+
+// equivalentCommand returns the non-interactive command that reproduces opts.
+func equivalentCommand(opts *newCommandOptions) string {
 	parts := []string{"verikt new", opts.Name}
 	if opts.Architecture != "" {
 		parts = append(parts, "--arch", opts.Architecture)
@@ -211,7 +218,10 @@ func printEquivalentCommand(opts *newCommandOptions) {
 		parts = append(parts, "--language", opts.Language)
 	}
 	parts = append(parts, "--no-wizard")
-	fmt.Printf("\nEquivalent command:\n  %s\n", strings.Join(parts, " "))
+	if opts.Force {
+		parts = append(parts, "--force")
+	}
+	return strings.Join(parts, " ")
 }
 
 // runCompositionWizard runs the interactive wizard for architecture + capability selection.
@@ -223,12 +233,7 @@ func runCompositionWizard(opts *newCommandOptions) (map[string]interface{}, erro
 	}
 
 	fields := []huh.Field{
-		huh.NewInput().Title("Service name").Value(&opts.Name).Validate(func(value string) error {
-			if strings.TrimSpace(value) == "" {
-				return fmt.Errorf("service name is required")
-			}
-			return nil
-		}),
+		huh.NewInput().Title("Service name").Value(&opts.Name).Validate(wizardNameCheck(opts)),
 		huh.NewInput().Title("Go module path").
 			Description("e.g. github.com/org/my-service").
 			Value(&opts.ModulePath),
@@ -445,6 +450,19 @@ func listCapabilities(tFS fs.FS) ([]capEntry, error) {
 		})
 	}
 	return caps, nil
+}
+
+// wizardNameCheck validates the wizard's first answer with the checks
+// resolveOutputDir applies at the end, so a name verikt new will refuse is
+// refused before the remaining steps are answered.
+func wizardNameCheck(opts *newCommandOptions) func(string) error {
+	return func(value string) error {
+		if strings.TrimSpace(value) == "" {
+			return fmt.Errorf("service name is required")
+		}
+		_, err := resolveOutputDir(&newCommandOptions{Name: value, OutputDir: opts.OutputDir, Force: opts.Force})
+		return err
+	}
 }
 
 // resolveOutputDir returns <output-dir>/<name>, after checking that the name is
