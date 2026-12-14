@@ -14,7 +14,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## When to Use
 
-Use `ddd` when your service has complex business logic that benefits from explicit domain modeling. The aggregate base type records and drains domain events. Define your application's value objects separately.
+Use `ddd` when your service has complex business logic that benefits from explicit domain modeling. The aggregate base type records domain events and exposes them through `Events()` and `ClearEvents()`. Define your application's value objects separately.
 
 ## Requirements & Suggestions
 

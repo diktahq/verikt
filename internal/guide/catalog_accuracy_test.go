@@ -153,41 +153,136 @@ func providerCapabilities(t *testing.T, provider string) map[string]bool {
 	return out
 }
 
-// The wizard uses the manifest, while the guide has independent recommendation
-// text. Neither should promise features the templates don't ship.
-func TestGoCapabilityDescriptionsMatchTemplates(t *testing.T) {
-	catalog, err := BuildCatalog(os.DirFS(filepath.Join("..", "..", "providers", "golang")), nil)
-	require.NoError(t, err)
+// A description must not promise a feature the capability's templates don't ship.
+//
+// The same capability is described in four places: its capability.yaml (the
+// wizard and the guide's purpose column), the whenToUse map (the guide's "when
+// to consider" column), and the website page's summary and "What You Get" list.
+// ddd advertised a ValueObject and nats advertised JetStream on all of them while
+// neither template contained either (#17).
+//
+// Like TestPipelineGuidanceRequiresAPipelineFile, this checks evidence instead
+// of pinning wording: a claim is allowed once the templates contain the feature,
+// so shipping JetStream later only needs the code, not an edit here.
+var featureClaims = []struct {
+	feature  string
+	claim    *regexp.Regexp // a description that matches this promises the feature
+	evidence *regexp.Regexp // the capability's templates must then match this
+}{
+	{
+		feature:  "value objects",
+		claim:    regexp.MustCompile(`(?i)value[\s_-]*objects?|entity identity`),
+		evidence: regexp.MustCompile(`\bValueObject\b`),
+	},
+	{
+		feature:  "JetStream",
+		claim:    regexp.MustCompile(`(?i)jet[\s_-]*stream|durable[\s_-]*(consumer|subscription)s?|persistent[\s_-]*(messaging|streams?)`),
+		evidence: regexp.MustCompile(`(?i)jetstream`),
+	},
+}
 
-	for _, tc := range []struct {
-		name        string
-		unsupported string
-		expected    []string
-	}{
-		{"ddd", `(?i)value\s*object`, []string{"AggregateRoot", "DomainEvent"}},
-		{"nats", `(?i)jet\s*stream|durable consumer`, []string{"pub/sub", "request-reply"}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var entry CatalogEntry
-			for _, candidate := range catalog {
-				if candidate.Name == tc.name {
-					entry = candidate
-					break
+func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
+	checked := 0
+	for _, provider := range []string{"golang", "typescript"} {
+		for name := range providerCapabilities(t, provider) {
+			sources := capabilitySources(t, provider, name)
+			surfaces := map[string]string{
+				"capability.yaml": capabilityDescription(t, provider, name),
+				"whenToUse":       whenToUse[name],
+			}
+			if page, ok := websiteCapabilityClaims(t, name); ok {
+				surfaces["website page"] = page
+			}
+			for surface, text := range surfaces {
+				for _, fc := range featureClaims {
+					checked++
+					if claim := fc.claim.FindString(text); claim != "" {
+						require.Regexp(t, fc.evidence, sources,
+							"%s/%s: the %s says %q, but its templates ship no %s",
+							provider, name, surface, claim, fc.feature)
+					}
 				}
 			}
-			require.Equal(t, tc.name, entry.Name)
-			for _, text := range []struct{ source, value string }{
-				{"wizard_manifest", capabilityDescription(t, "golang", tc.name)},
-				{"guide_description", entry.Description},
-				{"guide_recommendation", entry.WhenToUse},
-			} {
-				t.Run(text.source, func(t *testing.T) {
-					for _, expected := range tc.expected {
-						require.Contains(t, text.value, expected)
-					}
-					require.NotRegexp(t, tc.unsupported, text.value)
-				})
-			}
-		})
+		}
 	}
+	require.NotZero(t, checked, "no descriptions discovered — the test cannot check anything")
+}
+
+// The claim patterns must catch the wording that caused #17 and the easy ways
+// around a naive pattern, or the test above passes without protecting anything.
+func TestFeatureClaimPatternsCatchKnownWording(t *testing.T) {
+	for feature, texts := range map[string][]string{
+		"value objects": {
+			"Domain-Driven Design building blocks (AggregateRoot, ValueObject, DomainEvent)",
+			"base types for aggregates, value objects, and domain events",
+			"Value-Object base type",
+			"entity identity patterns",
+		},
+		"JetStream": {
+			"Lightweight pub/sub, request-reply, JetStream persistent messaging",
+			"NATS messaging with Jet-Stream",
+			"durable consumers",
+			"persistent messaging and at-least-once delivery",
+		},
+	} {
+		var claim *regexp.Regexp
+		for _, fc := range featureClaims {
+			if fc.feature == feature {
+				claim = fc.claim
+			}
+		}
+		require.NotNil(t, claim, "no claim pattern for %s", feature)
+		for _, text := range texts {
+			require.Regexp(t, claim, text, "the %s pattern misses a known claim", feature)
+		}
+	}
+}
+
+// capabilitySources returns the concatenated contents of every template a
+// capability ships, its partials included, as evidence for what it generates.
+func capabilitySources(t *testing.T, provider, name string) string {
+	t.Helper()
+	root := filepath.Join("..", "..", "providers", provider, "templates", "capabilities", name)
+	var b strings.Builder
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || d.Name() == "capability.yaml" {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		b.Write(data)
+		b.WriteByte('\n')
+		return nil
+	})
+	require.NoError(t, err)
+	return b.String()
+}
+
+// websiteCapabilityClaims returns the parts of a capability's website page that
+// state what it ships: the frontmatter description and the "What You Get" list.
+// The rest of the page may name a feature to say the capability lacks it.
+func websiteCapabilityClaims(t *testing.T, name string) (string, bool) {
+	t.Helper()
+	path := filepath.Join("..", "..", "website", "src", "content", "docs", "capabilities", name+".mdx")
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return "", false
+	}
+	require.NoError(t, err)
+
+	var parts []string
+	inWhatYouGet := false
+	for _, line := range strings.Split(string(data), "\n") {
+		switch {
+		case strings.HasPrefix(line, "description:"):
+			parts = append(parts, line)
+		case strings.HasPrefix(line, "## "):
+			inWhatYouGet = strings.TrimSpace(line) == "## What You Get"
+		case inWhatYouGet:
+			parts = append(parts, line)
+		}
+	}
+	return strings.Join(parts, "\n"), true
 }

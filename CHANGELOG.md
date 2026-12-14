@@ -6,7 +6,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ### Fixed
 
-- Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website.
+- Describe the Go DDD and core NATS capabilities as they are scaffolded in the wizard, guide, and website (#17).
 
 ## [0.3.0] — 2026-11-27
 
