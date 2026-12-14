@@ -34,6 +34,12 @@ type Config struct {
 	{{- if .HasRedis}}
 	Redis  RedisConfig  `yaml:"redis"`
 	{{- end}}
+	{{- if .HasNATS}}
+	NATS   NATSConfig   `yaml:"nats"`
+	{{- end}}
+	{{- if .HasElasticsearch}}
+	Elasticsearch ElasticsearchConfig `yaml:"elasticsearch"`
+	{{- end}}
 	{{- if .HasMailpit}}
 	Mailpit MailpitConfig `yaml:"mailpit"`
 	{{- end}}
@@ -121,6 +127,22 @@ type RedisConfig struct {
 	DB       int    `yaml:"db"`
 }
 {{- end}}
+{{- if .HasNATS}}
+
+// NATSConfig holds the NATS server connection configuration.
+type NATSConfig struct {
+	// A NATS URL can carry credentials (nats://user:pass@host). Keep the one in
+	// the config file credential-free and set NATS_URL when it needs them.
+	URL string `yaml:"url"`
+}
+{{- end}}
+{{- if .HasElasticsearch}}
+
+// ElasticsearchConfig holds the Elasticsearch cluster addresses.
+type ElasticsearchConfig struct {
+	Addresses []string `yaml:"addresses"`
+}
+{{- end}}
 {{- if .HasMailpit}}
 
 // MailpitConfig holds Mailpit SMTP configuration for local email testing.
@@ -185,6 +207,16 @@ func Default() Config {
 		{{- if .HasRedis}}
 		Redis: RedisConfig{
 			Addr: "localhost:6379",
+		},
+		{{- end}}
+		{{- if .HasNATS}}
+		NATS: NATSConfig{
+			URL: "nats://localhost:4222",
+		},
+		{{- end}}
+		{{- if .HasElasticsearch}}
+		Elasticsearch: ElasticsearchConfig{
+			Addresses: []string{"http://localhost:9200"},
 		},
 		{{- end}}
 		{{- if .HasMailpit}}
@@ -301,6 +333,12 @@ func applyEnv(cfg *Config) error {
 	// Credential: has no yaml key, so this is the only way to supply it.
 	setString(&cfg.Redis.Password, "REDIS_PASSWORD")
 	collect(&errs, setInt(&cfg.Redis.DB, "REDIS_DB"))
+	{{- end}}
+	{{- if .HasNATS}}
+	setString(&cfg.NATS.URL, "NATS_URL")
+	{{- end}}
+	{{- if .HasElasticsearch}}
+	setStrings(&cfg.Elasticsearch.Addresses, "ELASTICSEARCH_ADDRESSES")
 	{{- end}}
 	{{- if .HasMailpit}}
 	setString(&cfg.Mailpit.Host, "MAILPIT_HOST")

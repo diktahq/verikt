@@ -60,6 +60,18 @@ redis:
   # password is a credential: set REDIS_PASSWORD in the environment.
   db: 0
 {{- end}}
+{{- if .HasNATS}}
+
+nats:
+  # A URL with credentials (nats://user:pass@host) belongs in NATS_URL, not here.
+  url: nats://localhost:4222
+{{- end}}
+{{- if .HasElasticsearch}}
+
+elasticsearch:
+  addresses:
+    - http://localhost:9200
+{{- end}}
 {{- if .HasMailpit}}
 
 mailpit:
@@ -122,6 +134,12 @@ mailpit:
 {{- if .HasRedis}}
 #   REDIS_ADDR                host:port
 #   REDIS_DB                  database number
+{{- end}}
+{{- if .HasNATS}}
+#   NATS_URL                  nats://host:4222, with credentials if the server needs them
+{{- end}}
+{{- if .HasElasticsearch}}
+#   ELASTICSEARCH_ADDRESSES   comma-separated URL list
 {{- end}}
 {{- if .HasMailpit}}
 #   MAILPIT_HOST              SMTP host

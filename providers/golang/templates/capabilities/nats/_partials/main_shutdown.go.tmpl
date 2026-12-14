@@ -1,0 +1,1 @@
+app.OnShutdown("nats", func(_ context.Context) error { return natsConn.Drain() })

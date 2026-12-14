@@ -27,7 +27,9 @@ const buildScaffoldsEnv = "VERIKT_BUILD_SCAFFOLDS"
 // ("undefined: router"). domain selects ddd and event-bus together, which
 // used to write the same domain/event.go, with the capabilities around them.
 // adapters builds the packages that take their name from the mapped directory
-// (bff, nats, elasticsearch) in every architecture.
+// (bff, nats, elasticsearch) in every architecture. adapters-bootstrap adds
+// bootstrap, which renders their partials into bootstrap.go: those read
+// cfg.NATS and cfg.Elasticsearch, which platform's config used to lack (#33).
 var scaffoldBuildSets = []struct {
 	name string
 	caps string
@@ -42,6 +44,7 @@ var scaffoldBuildSets = []struct {
 	{name: "bff-before-http-api", caps: "bff,http-api"},
 	{name: "domain", caps: "http-api,ddd,event-bus,outbox,cqrs,saga"},
 	{name: "adapters", caps: "http-api,nats,elasticsearch"},
+	{name: "adapters-bootstrap", caps: "http-api,bootstrap,nats,elasticsearch"},
 }
 
 // httpHandlerDirs is where each architecture maps adapter/httphandler. It
