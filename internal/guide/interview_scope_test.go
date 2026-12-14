@@ -57,7 +57,7 @@ func TestInterviewProtocol_StillAvailableStandalone(t *testing.T) {
 // reporting after the fact.
 func TestWriteAntiPatterns_CoversPanicSources(t *testing.T) {
 	var b strings.Builder
-	writeAntiPatterns(&b, "hexagonal")
+	writeAntiPatterns(&b, "hexagonal", nil)
 	content := b.String()
 
 	assert.Contains(t, content, "make(map[K]V)", "nil map write guidance")
