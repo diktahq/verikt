@@ -45,7 +45,9 @@ This command runs an interactive wizard by default, or can be used non-interacti
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				applyNameArgument(opts, args[0])
+				if err := applyNameArgument(opts, args[0], cmd.Flags().Changed("output-dir")); err != nil {
+					return err
+				}
 			}
 			if opts.NoWizard && strings.TrimSpace(opts.Name) == "" {
 				return fmt.Errorf("name is required: verikt new <name> or --name <name>")
@@ -440,8 +442,10 @@ func listCapabilities(tFS fs.FS) ([]capEntry, error) {
 }
 
 // applyNameArgument sets opts.Name, and for a path argument opts.OutputDir, from
-// verikt new's positional argument.
-func applyNameArgument(opts *newCommandOptions, arg string) {
+// verikt new's positional argument. outputDirSet says --output-dir was given:
+// a path that leaves it, absolute or through "..", contradicts it and is
+// refused rather than one of the two being silently ignored.
+func applyNameArgument(opts *newCommandOptions, arg string, outputDirSet bool) error {
 	// Clean first: "existing/" from shell completion names the
 	// directory existing, not a project inside it.
 	arg = filepath.Clean(arg)
@@ -450,6 +454,10 @@ func applyNameArgument(opts *newCommandOptions, arg string) {
 	// `services/api --output-dir ws` landed in ws/api. filepath.Dir,
 	// not a "/" test, because Clean uses the OS separator.
 	if dir := filepath.Dir(arg); dir != "." {
+		leaves := filepath.IsAbs(dir) || dir == ".." || strings.HasPrefix(dir, ".."+string(filepath.Separator))
+		if leaves && outputDirSet {
+			return fmt.Errorf("%s is outside --output-dir %s; give the full path without --output-dir, or a path inside it", arg, opts.OutputDir)
+		}
 		if filepath.IsAbs(dir) {
 			opts.OutputDir = dir
 		} else {
@@ -461,6 +469,7 @@ func applyNameArgument(opts *newCommandOptions, arg string) {
 	} else if strings.TrimSpace(opts.Name) == "" {
 		opts.Name = arg
 	}
+	return nil
 }
 
 // wizardNameCheck validates the wizard's first answer with the checks

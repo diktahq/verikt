@@ -222,3 +222,38 @@ func TestNew_AbsolutePathArgumentIsUsedAsIs(t *testing.T) {
 		t.Errorf("project not at the absolute path given: %v", err)
 	}
 }
+
+// --output-dir names where the project goes. A path argument that leaves it,
+// absolute or through "..", contradicts it; refuse instead of picking one.
+func TestNew_OutputDirRefusesAPathArgumentThatLeavesIt(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	ws := filepath.Join(tmp, "ws")
+
+	for _, arg := range []string{filepath.Join(tmp, "elsewhere", "api"), "../api", "a/../../api"} {
+		_, err := executeCommand(t, "new", arg, "--output-dir", ws, "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true")
+		if err == nil || !strings.Contains(err.Error(), "--output-dir") {
+			t.Errorf("new %s --output-dir ws: want a refusal naming --output-dir, got %v", arg, err)
+		}
+	}
+	if entries, _ := os.ReadDir(tmp); len(entries) != 0 {
+		t.Errorf("a refused run wrote files: %v", entries)
+	}
+}
+
+// Without --output-dir a relative path that climbs is the user's to give.
+func TestNew_ParentPathArgumentWithoutOutputDirStillWorks(t *testing.T) {
+	tmp := t.TempDir()
+	work := filepath.Join(tmp, "work")
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	chdir(t, work)
+
+	if _, err := executeCommand(t, "new", "../api", "--arch", "flat", "--no-wizard", "--set", "skip_hooks=true"); err != nil {
+		t.Fatalf("new ../api: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(tmp, "api", "verikt.yaml")); err != nil {
+		t.Errorf("project not at ../api: %v", err)
+	}
+}

@@ -17,7 +17,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 - The release workflow's downgrade guard refused the stable release that follows its own prerelease (`sort -V` orders `v0.3.0` before `v0.3.0-beta.1`). Prereleases are now outside the comparison, `skip_upload: auto` keeps them out of the Homebrew formula, and `release.prerelease: auto` publishes them as GitHub prereleases, so `install.sh`, which follows the latest release, keeps installing the newest stable one. A tag that is not `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-PRERELEASE` is refused before anything is built.
 - The symlink guard in the scaffold's empty-directory cleanup could never fire (INV-002); only WalkDir not following links kept it safe. It now checks every symlink before anything else.
 - A proxy rule scoped with a leading `./` (`./**/*.go`) matched nothing in the engine, while Go called the rule valid, so `verikt check` reported it stale instead of checking it. The engine now drops a leading `./` as Go does, and the shared glob fixture covers it.
-- `verikt new services/api --output-dir ws` dropped `services/` and scaffolded into `ws/api`. It now scaffolds into `ws/services/api`.
+- `verikt new services/api --output-dir ws` dropped `services/` and scaffolded into `ws/api`. It now scaffolds into `ws/services/api`. A path argument that leaves `--output-dir` (absolute, or climbing with `..`) is refused instead of overriding it.
 
 ## [0.3.0] — 2026-11-27
 
