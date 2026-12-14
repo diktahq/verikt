@@ -1210,8 +1210,27 @@ func (a *engineDepAdapter) CheckDependencies(projectPath string, components []co
 		return nil, err
 	}
 
-	out := make([]checker.Violation, 0, len(result.Findings))
-	for _, f := range result.Findings {
+	return uniqueDependencyViolations(result.Findings), nil
+}
+
+// uniqueDependencyViolations maps engine findings to violations, keeping one per
+// distinct (rule, file, line, message). componentsToImportRules emits a rule per
+// `in:` pattern under the component's single rule ID, so a component with
+// overlapping patterns (domain/**, domain/order/**) has the engine report the
+// same import once per pattern; the user must see it once.
+func uniqueDependencyViolations(findings []*pb.Finding) []checker.Violation {
+	type findingKey struct {
+		rule, file, message string
+		line                uint32
+	}
+	seen := make(map[findingKey]bool, len(findings))
+	out := make([]checker.Violation, 0, len(findings))
+	for _, f := range findings {
+		k := findingKey{rule: f.RuleId, file: f.File, message: f.Message, line: f.Line}
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
 		out = append(out, checker.Violation{
 			Category: "dependency",
 			File:     f.File,
@@ -1221,7 +1240,7 @@ func (a *engineDepAdapter) CheckDependencies(projectPath string, components []co
 			Severity: "error",
 		})
 	}
-	return out, nil
+	return out
 }
 
 // componentsToImportRules converts verikt.yaml component dependency rules into
