@@ -2,6 +2,12 @@ name: kafka-consumer
 description: "Kafka consumer with handler pattern"
 requires: []
 suggests:
-  - health
+  - capability: health
+    reason: "Load balancers and orchestrators probe health endpoints before routing traffic"
   - observability
+  - capability: platform
+    reason: "Production services need config loading, structured logging and graceful shutdown"
+  - linting
+  - capability: docker
+    reason: "docker-compose runs a local Kafka broker for the consumer"
 conflicts: []

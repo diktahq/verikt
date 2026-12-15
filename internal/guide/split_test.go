@@ -66,7 +66,7 @@ func TestBuildCategoryContent_CorrectGlobs(t *testing.T) {
 		Capabilities: []string{"http-api"},
 	}
 
-	content := buildCategoryContent("http", []string{"http-api"}, opts)
+	content := buildCategoryContent("http", []string{"http-api"}, opts, nil)
 
 	assert.Contains(t, content, `"internal/handler/**"`)
 	assert.Contains(t, content, `"adapter/httphandler/**"`)
@@ -295,7 +295,7 @@ func TestCategoryContent_HasPathsFrontmatter(t *testing.T) {
 		Capabilities: []string{"mysql"},
 	}
 
-	content := buildCategoryContent("data", []string{"mysql"}, opts)
+	content := buildCategoryContent("data", []string{"mysql"}, opts, nil)
 
 	// Claude Code scopes a rule with a `paths:` YAML list; it ignores `globs:`,
 	// which made every category file load in every session.
@@ -365,4 +365,17 @@ func TestClaudeRules_KeepsUserFiles(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, content, string(data))
 	}
+}
+
+// A category file lists what the installed capabilities' manifests suggest,
+// limited to suggestions in its own category: rate-limiting is resilience.
+func TestCategorySuggestionsComeFromCapabilityManifests(t *testing.T) {
+	opts := GenerateOptions{
+		Architecture: "hexagonal",
+		Capabilities: []string{"http-api", "health"},
+		TemplateFS:   testCapFS(),
+	}
+	sc := buildSplitContent(opts)
+	assert.Contains(t, sc.Categories["resilience"], "- **Add rate-limiting** — Rate limiter middleware")
+	assert.NotContains(t, sc.Categories["http"], "**Add rate-limiting**")
 }

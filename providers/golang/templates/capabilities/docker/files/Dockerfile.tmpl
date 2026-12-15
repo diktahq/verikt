@@ -5,7 +5,8 @@ RUN apk add --no-cache git ca-certificates
 
 WORKDIR /app
 
-COPY go.mod go.sum ./
+# go.sum exists only once the module has a dependency.
+COPY go.mod go.sum* ./
 RUN go mod download
 
 COPY . .
@@ -13,7 +14,7 @@ COPY . .
 ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=linux go build \
     -ldflags "-s -w -X main.version=${VERSION}" \
-    -o /bin/{{.ServiceName}} ./cmd/{{.ServiceName}}
+    -o /bin/{{.ServiceName}} {{if eq .Architecture "flat"}}.{{else}}./cmd/{{.ServiceName}}{{end}}
 
 # Runtime stage
 FROM alpine:3.19
@@ -23,7 +24,9 @@ RUN apk add --no-cache ca-certificates tzdata && \
     adduser -u 1000 -S app -G app
 
 COPY --from=builder /bin/{{.ServiceName}} /bin/{{.ServiceName}}
+{{- if .HasPlatform}}
 COPY config/config.yaml.example /app/config.yaml
+{{- end}}
 
 USER app
 WORKDIR /app
@@ -38,7 +41,7 @@ EXPOSE 9090
 {{- if .HasHTTP}}
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health/live || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://localhost:8080{{if .HasHealth}}/healthz{{else}}/health/live{{end}} || exit 1
 {{- end}}
 
 ENTRYPOINT ["/bin/{{.ServiceName}}"]

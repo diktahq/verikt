@@ -72,7 +72,7 @@ var capabilityMeta = map[string]matrixEntry{
 	"graceful":        {Category: "Resilience", Pattern: "Graceful Shutdown", Description: "Standalone shutdown manager for services without the platform capability"},
 
 	// Observability
-	"observability": {Category: "Observability", Pattern: "OpenTelemetry + Prometheus", Description: "Distributed tracing and metrics"},
+	"observability": {Category: "Observability", Pattern: "Prometheus", Description: "Request, latency and error metrics with a promhttp handler"},
 	"request-id":    {Category: "Observability", Pattern: "Request ID", Description: "Request ID middleware with context propagation"},
 	"health":        {Category: "Observability", Pattern: "Health Probes", Description: "/healthz and /readyz endpoints"},
 	"audit-log":     {Category: "Observability", Pattern: "Audit Log", Description: "Structured audit trail for compliance and debugging"},
@@ -104,7 +104,7 @@ var capabilityMeta = map[string]matrixEntry{
 	"ci-github":    {Category: "DevOps", Pattern: "GitHub CI", Description: "Issue templates, PR template for standardized workflows"},
 	"ci-gitlab":    {Category: "DevOps", Pattern: "GitLab CI", Description: "Lint, test, build, and docker pipeline stages"},
 	"ci-bitbucket": {Category: "DevOps", Pattern: "Bitbucket Pipelines", Description: "Bitbucket Pipelines CI configuration"},
-	"docker":       {Category: "DevOps", Pattern: "Docker Compose", Description: "Local development environment with service dependencies"},
+	"docker":       {Category: "DevOps", Pattern: "Docker Compose", Description: "Multi-stage Dockerfile, and docker-compose with service dependencies for local development"},
 	"devcontainer": {Category: "DevOps", Pattern: "Dev Container", Description: "VS Code Dev Container with Go tooling"},
 	"makefile":     {Category: "DevOps", Pattern: "Makefile", Description: "build, test, lint, run, docker-build, clean targets"},
 	"linting":      {Category: "DevOps", Pattern: "golangci-lint", Description: "Comprehensive Go linting with curated rule set"},

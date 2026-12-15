@@ -29,7 +29,7 @@ func TestCapabilityReferencesExist(t *testing.T) {
 			for capName, cm := range manifests {
 				for field, refs := range map[string][]string{
 					"requires":  cm.Requires,
-					"suggests":  cm.Suggests,
+					"suggests":  suggestedNames(cm),
 					"conflicts": cm.Conflicts,
 				} {
 					for _, ref := range refs {
@@ -97,4 +97,12 @@ func TestComposeProject_UnknownRequirement(t *testing.T) {
 			t.Errorf("error %q does not mention %s", err, want)
 		}
 	}
+}
+
+func suggestedNames(cm *scaffold.CapabilityManifest) []string {
+	names := make([]string, 0, len(cm.Suggests))
+	for _, s := range cm.Suggests {
+		names = append(names, s.Capability)
+	}
+	return names
 }

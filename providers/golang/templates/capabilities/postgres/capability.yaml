@@ -2,8 +2,13 @@ name: postgres
 description: "PostgreSQL database connection with pgx driver and repository pattern"
 requires: []
 suggests:
-  - uuid
-  - migrations
-  - docker
+  - capability: uuid
+    reason: "UUIDv7 keys sort by time, so they do not fragment the primary-key index"
+  - capability: migrations
+    reason: "Schema changes should be versioned and reproducible"
+  - capability: docker
+    reason: "docker-compose runs a local PostgreSQL"
   - observability
+  - capability: platform
+    reason: "Production services need config loading, structured logging and graceful shutdown"
 conflicts: []

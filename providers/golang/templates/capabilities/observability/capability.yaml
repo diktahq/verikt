@@ -1,7 +1,6 @@
 name: observability
-description: "OpenTelemetry tracing and Prometheus metrics"
+description: "Prometheus metrics: request, latency and error collectors with a promhttp handler to mount"
 requires: []
 suggests:
   - health
-  - docker
 conflicts: []

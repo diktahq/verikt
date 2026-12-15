@@ -109,5 +109,5 @@ verikt add kafka-consumer
   <Card title="graceful" href="/capabilities/graceful/">Graceful shutdown to prevent rebalancing storms and message loss.</Card>
   <Card title="outbox" href="/capabilities/outbox/">Transactional outbox for reliable event publishing from database writes.</Card>
   <Card title="idempotency" href="/capabilities/idempotency/">Deduplicate redelivered messages for safe at-least-once processing.</Card>
-  <Card title="observability" href="/capabilities/observability/">Trace Kafka message processing with OpenTelemetry.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus metrics for the service. The consumer is not instrumented, so message handling isn't measured until you add that.</Card>
 </CardGrid>

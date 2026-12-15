@@ -2,10 +2,21 @@ name: http-api
 description: "HTTP API with Chi router, middleware, and OpenAPI spec"
 requires: []
 suggests:
-  - rate-limiting
-  - auth-jwt
-  - cors
-  - health
+  - capability: rate-limiting
+    reason: "HTTP APIs need rate limiting to blunt abuse and retry storms"
+  - capability: auth-jwt
+    reason: "Most HTTP APIs need to verify who is calling"
+  - capability: cors
+    reason: "Browser clients are blocked without CORS headers"
+  - capability: health
+    reason: "Load balancers and orchestrators probe health endpoints before routing traffic"
   - observability
-  - request-id
+  - capability: request-id
+    reason: "A request ID ties together every log line one request produced"
+  - capability: platform
+    reason: "Production services need config loading, structured logging and graceful shutdown"
+  - testing
+  - linting
+  - capability: docker
+    reason: "Builds the service from a Dockerfile and runs it with docker-compose on localhost:8080"
 conflicts: []

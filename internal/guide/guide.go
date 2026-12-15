@@ -129,7 +129,7 @@ func buildContent(opts GenerateOptions) string {
 
 	// Write context-specific warnings and suggestions (based on installed caps).
 	writeWarnings(&b, opts.Capabilities, opts.SeverityOverrides)
-	writeSuggestions(&b, opts.Capabilities)
+	writeSuggestions(&b, opts)
 
 	if len(opts.Decisions) > 0 {
 		writeDecisionStatus(&b, opts.Decisions)

@@ -1,5 +1,9 @@
 name: ci-gitlab
 description: "GitLab CI/CD pipeline configuration"
 requires: []
-suggests: [docker, linting, testing]
+suggests:
+  - capability: docker
+    reason: "The pipeline's docker job builds the Dockerfile that docker ships"
+  - linting
+  - testing
 conflicts: [ci-github]

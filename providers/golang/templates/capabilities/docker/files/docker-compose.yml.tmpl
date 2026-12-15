@@ -6,6 +6,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    {{- if or .HasHTTP .HasGRPC}}
     ports:
       {{- if .HasHTTP}}
       - "127.0.0.1:8080:8080"
@@ -13,8 +14,10 @@ services:
       {{- if .HasGRPC}}
       - "127.0.0.1:9090:9090"
       {{- end}}
+    {{- end}}
     environment:
       - APP_APP_ENVIRONMENT=development
+    {{- if or .HasMySQL .HasPostgreSQL .HasRedis .HasKafka .HasMailpit .HasMongoDB}}
     depends_on:
       {{- if .HasMySQL}}
       mysql:
@@ -36,6 +39,11 @@ services:
       mailpit:
         condition: service_started
       {{- end}}
+      {{- if .HasMongoDB}}
+      mongodb:
+        condition: service_healthy
+      {{- end}}
+    {{- end}}
 
   {{- if .HasMySQL}}
 
@@ -120,6 +128,22 @@ services:
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
   {{- end}}
 
+  {{- if .HasMongoDB}}
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  {{- end}}
+{{- if or .HasMySQL .HasPostgreSQL .HasMongoDB}}
+
 volumes:
   {{- if .HasMySQL}}
   mysql_data:
@@ -127,3 +151,7 @@ volumes:
   {{- if .HasPostgreSQL}}
   pg_data:
   {{- end}}
+  {{- if .HasMongoDB}}
+  mongo_data:
+  {{- end}}
+{{- end}}

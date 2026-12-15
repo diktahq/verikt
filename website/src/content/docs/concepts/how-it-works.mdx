@@ -93,14 +93,18 @@ Capabilities can declare relationships with each other:
 
 ## Smart Suggestions
 
-After you select capabilities, verikt checks **18 suggestion rules** with cross-referencing and recommends what you might be missing:
+After you select capabilities, verikt reads the `suggests` list of each one's `capability.yaml` and offers what you have not picked yet. The same lists feed the suggestions in every guide `verikt guide` writes, so the wizard and the agent see one set of pairings. Selecting `http-api` and `postgres` in Go shows:
 
 ```
 Based on your selections, you might also want:
-  [x] platform        Production services need config, logging, and lifecycle management
-  [x] bootstrap       Bootstrap pattern provides testable dependency wiring
-  [ ] rate-limiting   HTTP APIs benefit from rate limiting to prevent abuse
-  [ ] cors            Cross-origin resource sharing for browser clients
+  [ ] rate-limiting   HTTP APIs need rate limiting to blunt abuse and retry storms
+  [ ] auth-jwt        Most HTTP APIs need to verify who is calling
+  [ ] cors            Browser clients are blocked without CORS headers
+  [ ] health          Load balancers and orchestrators probe health endpoints before routing traffic
+  ...
+  [ ] docker          Builds the service from a Dockerfile and runs it with docker-compose on localhost:8080
+  [ ] uuid            UUIDv7 keys sort by time, so they do not fragment the primary-key index
+  [ ] migrations      Schema changes should be versioned and reproducible
 ```
 
 <Aside type="caution">

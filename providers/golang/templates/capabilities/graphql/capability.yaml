@@ -5,5 +5,4 @@ suggests:
   - auth-jwt
   - observability
   - health
-  - docker
 conflicts: []

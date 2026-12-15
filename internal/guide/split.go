@@ -64,12 +64,13 @@ func buildSplitContent(opts GenerateOptions) SplitContent {
 		Categories: make(map[string]string),
 	}
 
+	suggestions := guideSuggestions(opts)
 	for category := range categoryCapabilities {
 		installed := installedInCategory(category, opts.Capabilities)
 		if len(installed) == 0 {
 			continue
 		}
-		sc.Categories[category] = buildCategoryContent(category, installed, opts)
+		sc.Categories[category] = buildCategoryContent(category, installed, opts, suggestions)
 	}
 
 	return sc
@@ -124,7 +125,10 @@ func writeCriticalWarnings(b *strings.Builder, capabilities []string) {
 }
 
 // buildCategoryContent generates a category-specific file.
-func buildCategoryContent(category string, installed []string, opts GenerateOptions) string {
+//
+// suggestions are what the installed capabilities' manifests suggest; the
+// file lists those that belong to this category.
+func buildCategoryContent(category string, installed []string, opts GenerateOptions, suggestions []scaffold.Suggestion) string {
 	var b strings.Builder
 
 	// Claude Code scopes a rule with a `paths:` YAML list and loads it only
@@ -155,7 +159,7 @@ func buildCategoryContent(category string, installed []string, opts GenerateOpti
 	writeCategoryAddingCode(&b, category, opts.Architecture, opts.Components)
 
 	// Category-relevant suggestions.
-	writeCategorySuggestions(&b, category, installed, opts.Capabilities)
+	writeCategorySuggestions(&b, category, suggestions)
 
 	// Category-relevant warnings.
 	writeCategoryWarnings(&b, category, installed, opts.Capabilities, opts.SeverityOverrides)
@@ -261,8 +265,7 @@ func writeDataAddingCode(b *strings.Builder, arch string) {
 }
 
 // writeCategorySuggestions writes suggestions relevant to this category.
-func writeCategorySuggestions(b *strings.Builder, category string, _, allInstalled []string) {
-	suggestions := scaffold.ComputeSuggestions(allInstalled)
+func writeCategorySuggestions(b *strings.Builder, category string, suggestions []scaffold.Suggestion) {
 	catCaps := make(map[string]bool, len(categoryCapabilities[category]))
 	for _, c := range categoryCapabilities[category] {
 		catCaps[c] = true

@@ -36,7 +36,7 @@ No capabilities configured.
 | makefile | infrastructure | Standard build targets (build, test, lint, run) |
 | pre-commit | infrastructure | Git hooks for code quality checks before commit |
 | health | observability | Orchestrator readiness/liveness probes |
-| observability | observability | Distributed tracing, metrics, structured logging |
+| observability | observability | Production visibility beyond logs; what it ships differs by language |
 | request-id | observability | End-to-end request tracing across services |
 | cqrs | patterns | Separate read/write models for complex query patterns |
 | ddd | patterns | Domain modeling with AggregateRoot and DomainEvent |
@@ -89,7 +89,7 @@ When you have certain capabilities, you almost certainly need others:
 | http-api | **validation** | APIs need input validation for reliability |
 | http-api serving browsers | **cors** | Browser-facing APIs require CORS headers |
 | http-api, grpc | **graceful** | Clean shutdown prevents request drops during deploys |
-| http-api, grpc, kafka-consumer | **observability** | Distributed tracing and metrics for production debugging |
+| http-api, grpc, kafka-consumer | **observability** | Production visibility beyond logs |
 | postgres, mysql | **uuid** | UUIDv7 provides database-friendly primary keys without index fragmentation |
 | postgres, mysql | **migrations** | Database schema changes should be versioned and reproducible |
 | http-client | **circuit-breaker** | Circuit breakers prevent cascade failures from flaky external services |

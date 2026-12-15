@@ -2,6 +2,12 @@ name: grpc
 description: "gRPC transport with buf tooling and interceptors"
 requires: []
 suggests:
-  - health
+  - capability: health
+    reason: "Load balancers and orchestrators probe health endpoints before routing traffic"
   - observability
+  - capability: platform
+    reason: "Production services need config loading, structured logging and graceful shutdown"
+  - linting
+  - capability: docker
+    reason: "Builds the service from a Dockerfile and runs it with docker-compose on localhost:9090"
 conflicts: []

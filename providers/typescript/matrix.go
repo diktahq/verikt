@@ -29,7 +29,7 @@ var capabilityMeta = map[string]matrixEntry{
 	// Observability
 	"health":        {Category: "Observability", Pattern: "Health Endpoints", Description: "GET /healthz and GET /readyz endpoints for orchestrator probes"},
 	"request-id":    {Category: "Observability", Pattern: "Request ID", Description: "UUID per request via AsyncLocalStorage, propagated across the call chain"},
-	"observability": {Category: "Observability", Pattern: "OpenTelemetry", Description: "Distributed tracing and metrics via @opentelemetry/sdk-node"},
+	"observability": {Category: "Observability", Pattern: "OpenTelemetry", Description: "Distributed tracing via @opentelemetry/sdk-node, exported over OTLP/HTTP"},
 
 	// Data
 	"postgres":   {Category: "Data", Pattern: "PostgreSQL", Description: "Prisma or TypeORM — connection pool, health check, repository pattern"},

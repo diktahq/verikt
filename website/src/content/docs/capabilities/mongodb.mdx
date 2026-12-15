@@ -20,7 +20,7 @@ Use `mongodb` for document-oriented data, flexible schemas, or rapid prototyping
 
 ## Requirements & Suggestions
 
-**Suggests:** [`docker`](/capabilities/docker/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/)
+**Suggests:** [`docker`](/capabilities/docker/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
 
 ## Add to Your Service
 
@@ -35,5 +35,5 @@ verikt add mongodb
 <CardGrid>
   <Card title="docker" href="/capabilities/docker/">Local MongoDB instance via Docker Compose.</Card>
   <Card title="health" href="/capabilities/health/">Health checks that include MongoDB connectivity.</Card>
-  <Card title="observability" href="/capabilities/observability/">OpenTelemetry tracing for MongoDB operations.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The MongoDB client is not instrumented, so its calls aren't measured until you add that.</Card>
 </CardGrid>

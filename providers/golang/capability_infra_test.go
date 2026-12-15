@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,7 +15,7 @@ import (
 // no auth at all. Published on every interface, they are reachable from the
 // whole network the laptop is on, so every published port binds loopback.
 func TestRenderedComposePublishesPortsOnLoopbackOnly(t *testing.T) {
-	svc := scaffoldArch(t, "hexagonal", "http-api,grpc,docker,mysql,postgres,redis,kafka-consumer,mailpit")
+	svc := scaffoldArch(t, "hexagonal", "http-api,grpc,docker,mysql,postgres,redis,kafka-consumer,mailpit,mongodb")
 	var compose struct {
 		Services map[string]struct {
 			Ports []string `yaml:"ports"`
@@ -31,8 +32,240 @@ func TestRenderedComposePublishesPortsOnLoopbackOnly(t *testing.T) {
 			}
 		}
 	}
-	if published < 7 {
-		t.Fatalf("expected the app, mysql, postgres, redis, kafka and mailpit ports; found %d", published)
+	if published < 9 {
+		t.Fatalf("expected 2 app, mysql, postgres, redis, kafka, 2 mailpit and mongodb ports; found %d", published)
+	}
+}
+
+// docker-compose.yml builds the app from a Dockerfile. docker ships that
+// Dockerfile on every architecture, and it builds the package holding main.
+func TestComposeBuildsTheAppFromAGeneratedDockerfile(t *testing.T) {
+	for _, arch := range []string{"hexagonal", "layered", "clean", "flat"} {
+		t.Run(arch, func(t *testing.T) {
+			svc := scaffoldArch(t, arch, "http-api,docker")
+			dockerfile, err := os.ReadFile(filepath.Join(svc, "Dockerfile"))
+			if err != nil {
+				t.Fatalf("docker-compose.yml builds from Dockerfile, which was not generated: %v", err)
+			}
+			m := goBuildTargetRE.FindSubmatch(dockerfile)
+			if m == nil {
+				t.Fatalf("Dockerfile has no `go build ... -o /bin/svc <pkg>` line:\n%s", dockerfile)
+			}
+			if _, err := os.Stat(filepath.Join(svc, string(m[1]), "main.go")); err != nil {
+				t.Errorf("Dockerfile builds %s, which holds no main.go", m[1])
+			}
+		})
+	}
+}
+
+var goBuildTargetRE = regexp.MustCompile(`-o /bin/svc (\S+)`)
+
+// Every COPY source in the Dockerfile exists, or is a glob that may match
+// nothing: `docker build` fails on a missing file. config/config.yaml.example
+// exists only with platform, and go.sum only once the module has a dependency,
+// which a project with docker alone does not.
+func TestDockerfileCopiesOnlyFilesTheProjectHas(t *testing.T) {
+	for _, caps := range []string{"http-api,docker", "docker"} {
+		t.Run(caps, func(t *testing.T) {
+			svc := scaffoldArch(t, "layered", caps)
+			dockerfile, err := os.ReadFile(filepath.Join(svc, "Dockerfile"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			sources := copySources(dockerfile)
+			if len(sources) == 0 {
+				t.Fatalf("Dockerfile copies nothing from the project:\n%s", dockerfile)
+			}
+			for _, src := range sources {
+				if strings.ContainsAny(src, "*?") {
+					continue
+				}
+				if _, err := os.Stat(filepath.Join(svc, src)); err != nil {
+					t.Errorf("Dockerfile copies %s, which the project does not have", src)
+				}
+			}
+		})
+	}
+}
+
+// copySources returns the project paths a Dockerfile's COPY lines read:
+// every argument but the destination, skipping copies from a build stage.
+func copySources(dockerfile []byte) []string {
+	var sources []string
+	for _, m := range copyLineRE.FindAllSubmatch(dockerfile, -1) {
+		args := strings.Fields(string(m[1]))
+		if len(args) < 2 || strings.HasPrefix(args[0], "--from=") {
+			continue
+		}
+		for _, a := range args[:len(args)-1] {
+			if a != "." {
+				sources = append(sources, a)
+			}
+		}
+	}
+	return sources
+}
+
+var copyLineRE = regexp.MustCompile(`(?m)^COPY (.+)$`)
+
+// The image's HEALTHCHECK probes a route the service serves. With health, the
+// router drops its basic /health/live and health serves /healthz instead, so
+// probing /health/live would mark every container unhealthy. health's routes
+// are registered by bootstrap's wiring.
+func TestDockerHealthcheckProbesARouteTheServiceServes(t *testing.T) {
+	for _, caps := range []string{"http-api,docker", "http-api,health,bootstrap,docker"} {
+		t.Run(caps, func(t *testing.T) {
+			svc := scaffoldArch(t, "hexagonal", caps)
+			dockerfile, err := os.ReadFile(filepath.Join(svc, "Dockerfile"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			m := healthcheckPathRE.FindSubmatch(dockerfile)
+			if m == nil {
+				t.Fatalf("Dockerfile has no HTTP HEALTHCHECK:\n%s", dockerfile)
+			}
+			route := regexp.QuoteMeta(`"` + string(m[1]) + `"`)
+			if !anyGoFileMatches(t, svc, regexp.MustCompile(`\.(Get|HandleFunc|Handle)\(`+route)) {
+				t.Errorf("HEALTHCHECK probes %s, which no handler registers", m[1])
+			}
+		})
+	}
+}
+
+var healthcheckPathRE = regexp.MustCompile(`http://localhost:8080(/\S*)`)
+
+// anyGoFileMatches reports whether a .go file under dir matches re.
+func anyGoFileMatches(t *testing.T, dir string, re *regexp.Regexp) bool {
+	t.Helper()
+	found := false
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || found || d.IsDir() || !strings.HasSuffix(p, ".go") {
+			return err
+		}
+		data, readErr := os.ReadFile(p)
+		if readErr != nil {
+			return readErr
+		}
+		found = re.Match(data)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return found
+}
+
+// COPY . . sends the build context to the daemon. A filled-in .env and the
+// git history must stay out of it, and out of the builder stage's layers.
+func TestDockerBuildContextExcludesSecretsAndHistory(t *testing.T) {
+	svc := scaffoldArch(t, "layered", "http-api,docker")
+	ignore, err := os.ReadFile(filepath.Join(svc, ".dockerignore"))
+	if err != nil {
+		t.Fatalf("Dockerfile copies the whole project and there is no .dockerignore: %v", err)
+	}
+	lines := strings.Split(string(ignore), "\n")
+	for _, want := range []string{".env", ".git"} {
+		if !slices.Contains(lines, want) {
+			t.Errorf(".dockerignore does not exclude %s:\n%s", want, ignore)
+		}
+	}
+}
+
+// The GitLab pipeline's docker job builds the Dockerfile that only the docker
+// capability writes; without docker, the job would fail on every push to main.
+func TestGitLabPipelineBuildsAnImageOnlyWithDocker(t *testing.T) {
+	without := readFile(t, filepath.Join(scaffoldArch(t, "hexagonal", "http-api,ci-gitlab"), ".gitlab-ci.yml"))
+	if strings.Contains(without, "docker build") {
+		t.Errorf(".gitlab-ci.yml builds an image without a Dockerfile:\n%s", without)
+	}
+	with := readFile(t, filepath.Join(scaffoldArch(t, "hexagonal", "http-api,docker,ci-gitlab"), ".gitlab-ci.yml"))
+	if !strings.Contains(with, "docker build") {
+		t.Errorf(".gitlab-ci.yml has no docker job with docker selected:\n%s", with)
+	}
+}
+
+// The makefile capability's docker-build target needs the docker capability's
+// Dockerfile.
+func TestMakefileCapabilityOffersDockerBuildOnlyWithDocker(t *testing.T) {
+	without := readFile(t, filepath.Join(scaffoldArch(t, "layered", "http-api,makefile"), "Makefile"))
+	if strings.Contains(without, "docker build") {
+		t.Errorf("Makefile runs docker build without a Dockerfile:\n%s", without)
+	}
+	with := readFile(t, filepath.Join(scaffoldArch(t, "layered", "http-api,makefile,docker"), "Makefile"))
+	if !strings.Contains(with, "docker build") {
+		t.Errorf("Makefile has no docker-build target with docker selected:\n%s", with)
+	}
+}
+
+// The app container waits for each backing service it was scaffolded with.
+func TestComposeAppWaitsForEachBackingService(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "http-api,docker,mysql,postgres,redis,kafka-consumer,mailpit,mongodb")
+	var compose struct {
+		Services map[string]struct {
+			DependsOn map[string]any `yaml:"depends_on"`
+		} `yaml:"services"`
+	}
+	readYAML(t, filepath.Join(svc, "docker-compose.yml"), &compose)
+	app, ok := compose.Services["svc"]
+	if !ok {
+		t.Fatalf("no app service: %v", compose.Services)
+	}
+	for name := range compose.Services {
+		if name == "svc" {
+			continue
+		}
+		if _, ok := app.DependsOn[name]; !ok {
+			t.Errorf("app service does not depend on %s", name)
+		}
+	}
+	if len(compose.Services) < 7 {
+		t.Fatalf("expected the app and six backing services; found %d", len(compose.Services))
+	}
+}
+
+// The Dockerfile and docker-compose.yml come from the docker capability, so a
+// hexagonal project without it must not offer make targets that need them.
+func TestHexagonalWithoutDockerOffersNoDockerTargets(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "http-api")
+	makefile, err := os.ReadFile(filepath.Join(svc, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(makefile), "docker build") || strings.Contains(string(makefile), "docker-compose") {
+		t.Errorf("Makefile runs docker without a Dockerfile or docker-compose.yml:\n%s", makefile)
+	}
+}
+
+// With docker selected, the same targets are there and use what docker wrote.
+func TestHexagonalWithDockerOffersDockerTargets(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "http-api,docker")
+	makefile, err := os.ReadFile(filepath.Join(svc, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(makefile), "docker build") {
+		t.Errorf("Makefile has no docker-build target with docker selected:\n%s", makefile)
+	}
+}
+
+// With no backing service selected, docker-compose.yml must not carry keys
+// with no value: `ports:` with nothing under it parses as null.
+func TestComposeWithoutBackingServicesHasNoEmptyKeys(t *testing.T) {
+	svc := scaffoldArch(t, "flat", "docker")
+	var compose map[string]any
+	readYAML(t, filepath.Join(svc, "docker-compose.yml"), &compose)
+	if v, ok := compose["volumes"]; ok && v == nil {
+		t.Error("top-level volumes: has no entries")
+	}
+	services, _ := compose["services"].(map[string]any)
+	app, _ := services["svc"].(map[string]any)
+	if app == nil {
+		t.Fatalf("no app service in docker-compose.yml: %v", compose)
+	}
+	for _, key := range []string{"ports", "depends_on"} {
+		if v, ok := app[key]; ok && v == nil {
+			t.Errorf("app service %s: has no entries", key)
+		}
 	}
 }
 

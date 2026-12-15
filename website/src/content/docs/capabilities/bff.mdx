@@ -16,7 +16,7 @@ A `bffgateway` package in the directory your architecture maps it to (`adapter/b
 - **Concurrent fan-out.** `Gateway.FanOut` runs a route's calls in parallel, waits for all of them, and returns results sorted by service name. A call naming a service with no client fails with `ErrUnknownService`.
 - **Bounded backend calls.** Each call has a 10-second timeout (`WithTimeout`) and reads at most 1 MiB of response body (`WithMaxResponseBytes`); a larger body fails with `ErrResponseTooLarge`. A backend error status comes back as a `*StatusError`.
 - **One error mapping.** The handler turns backend failures into fixed per-category messages in a single function and logs the underlying error. Upstream error text, which can carry internal hosts and addresses, never reaches the client. A route where every call failed answers `502`.
-- **Trace propagation.** With `observability`, backend calls go through an `otelhttp` transport, so each one gets a client span and carries the caller's `traceparent`.
+- **Trace propagation.** With `observability`, backend calls go through an `otelhttp` transport, so each one gets a client span and carries the caller's `traceparent`. The spans are exported only when an OpenTelemetry provider is running: `platform` ships one and `bootstrap` starts it.
 
 ## When to Use
 

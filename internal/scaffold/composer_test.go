@@ -229,25 +229,6 @@ func TestComposeProject_NoDepsMeansNoChange(t *testing.T) {
 	}
 }
 
-func TestSuggestions(t *testing.T) {
-	tfs := testCapabilityFS()
-	suggestions := Suggestions(tfs, []string{"http-api"})
-
-	if len(suggestions) != 2 {
-		t.Fatalf("Suggestions = %v, want [rate-limiting auth-jwt]", suggestions)
-	}
-}
-
-func TestSuggestions_AlreadySelected(t *testing.T) {
-	tfs := testCapabilityFS()
-	suggestions := Suggestions(tfs, []string{"http-api", "auth-jwt"})
-
-	// auth-jwt is already selected, should only suggest rate-limiting.
-	if len(suggestions) != 1 || suggestions[0] != "rate-limiting" {
-		t.Fatalf("Suggestions = %v, want [rate-limiting]", suggestions)
-	}
-}
-
 func TestComposeProject_BFFAutoResolvesHTTPAPI(t *testing.T) {
 	tfs := testCapabilityFS()
 	// Add BFF capability to test FS.

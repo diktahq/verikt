@@ -65,6 +65,8 @@ cp config/config.yaml.example config.yaml
 
 Environment variables override config file values with the `APP_` prefix.
 
+{{- if .HasDocker}}
+
 ## Docker
 
 ```bash
@@ -74,3 +76,4 @@ docker-compose up -d
 # Build the image
 make docker-build
 ```
+{{- end}}

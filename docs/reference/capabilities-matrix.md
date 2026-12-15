@@ -91,7 +91,7 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 
 | Capability | What You Get | Key Patterns |
 |-----------|-------------|--------------|
-| `observability` | OpenTelemetry tracing + Prometheus metrics | OTLP gRPC export, request counters, duration histograms |
+| `observability` | Prometheus metrics | Request and error counters, duration histogram, `promhttp` handler to mount |
 | `request-id` | Request ID middleware | Extract or generate UUID, context propagation, response header |
 | `audit-log` | Structured audit trail | Actor/action/resource logging, slog backend, compliance-ready |
 
@@ -109,7 +109,7 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 |-----------|-------------|--------------|
 | `platform` | Config, lifecycle, logging, OTel, PII redaction | Layered config (defaults → file → env), `slog` structured logging, OTLP export, graceful shutdown |
 | `bootstrap` | Thin `main.go` + `internal/bootstrap/` wiring | Composition root, testable dependency injection |
-| `docker` | `docker-compose.yml`, `.env.example` | Local dev with service dependencies |
+| `docker` | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example` | Container image and local dev with service dependencies |
 | `devcontainer` | `.devcontainer/devcontainer.json` and `Dockerfile` | VS Code Go tooling preconfigured |
 | `makefile` | `Makefile` | `build`, `test`, `lint`, `run`, `docker-build`, `clean`, `help` targets |
 | `worker` | Background job processor | Worker pool, graceful shutdown, error collection |
@@ -147,17 +147,18 @@ Capabilities can declare relationships:
 
 ### Smart Suggestions
 
-When you select capabilities, verikt suggests what you might be missing:
+When you select capabilities, verikt suggests what you might be missing. The suggestions come from each capability's `suggests` list in its `capability.yaml`; this table summarizes the Go provider's:
 
 | If you select... | verikt suggests... | Why |
 |-----------------|--------------------|----|
-| Any transport | `platform` | Production services need config, logging, lifecycle |
+| `http-api`, `grpc`, `kafka-consumer` | `platform`, `health`, `observability`, `linting` | Config, logging and shutdown; health probes; metrics |
 | `platform` | `bootstrap` | Testable wiring with thin main.go |
-| `http-api` | `rate-limiting`, `auth-jwt`, `cors`, `health` | API security, reliability, and ops |
-| `postgres`, `mysql` | `docker`, `migrations`, `uuid` | Local dev, schema management, performant IDs |
+| `http-api` | `rate-limiting`, `auth-jwt`, `cors`, `request-id`, `testing`, `docker` | API security, request correlation, and an app container |
+| `grpc` | `docker` | Builds and runs the service in a container |
+| `postgres`, `mysql` | `docker`, `migrations`, `uuid` | Local database container, schema management, time-sorted IDs |
+| `redis`, `mongodb`, `kafka-consumer`, `mailpit` | `docker` | A local container for the dependency |
 | `event-bus` | `outbox` | Reliable event publishing |
 | `http-client` | `circuit-breaker`, `retry` | Resilient external calls |
-| Any transport | `observability`, `request-id` | Tracing and correlation |
 
 ### Capability Warnings
 
@@ -168,7 +169,7 @@ After suggestions, verikt warns about capability combinations that often cause i
 | `postgres` or `mysql` | `uuid` | UUIDv4 causes index fragmentation — use UUIDv7 |
 | `http-api` | `health` | Production APIs need `/healthz` and `/readyz` endpoints |
 | `http-api` | `cors` | Browser-facing APIs require CORS headers |
-| `http-api` | `observability` | Tracing and request ID propagation for debugging |
+| `http-api` | `observability` or `request-id` | Without request IDs you cannot follow one request through the logs |
 | `event-bus` | `outbox` | Events can be lost without transactional outbox |
 | `http-client` | `circuit-breaker` or `retry` | External calls need resilience patterns |
 | `kafka-consumer` or `grpc` | `health` | Consumers/services need health checks for readiness probes |
@@ -229,7 +230,7 @@ Warnings are advisory — they don't block scaffolding.
 | | Request Validation | `validation` |
 | | API Versioning | `api-versioning` |
 | **Observability** | Structured Logging (`slog`) | `platform` |
-| | Distributed Tracing (OTel) | `observability` |
+| | Distributed Tracing (OTel SDK, OTLP export) | `platform` (started by `bootstrap`) |
 | | Prometheus Metrics | `observability` |
 | | Request ID Propagation | `request-id` |
 | | Audit Trail | `audit-log` |

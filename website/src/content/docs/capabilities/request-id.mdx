@@ -21,6 +21,8 @@ Use `request-id` on any HTTP API to enable end-to-end request tracing across log
 
 **Requires:** [`http-api`](/capabilities/http-api/)
 
+**Suggests:** [`observability`](/capabilities/observability/)
+
 ## Add to Your Service
 
 ```bash
@@ -32,7 +34,7 @@ verikt add request-id
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="observability" href="/capabilities/observability/">OpenTelemetry tracing that uses request IDs for correlation.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics; request IDs correlate the log lines behind them.</Card>
   <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
   <Card title="audit-log" href="/capabilities/audit-log/">Audit events enriched with request IDs.</Card>
 </CardGrid>

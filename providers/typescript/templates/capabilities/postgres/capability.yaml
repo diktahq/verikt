@@ -8,7 +8,8 @@ variables:
     choices: ["prisma", "drizzle"]
 suggests:
   - migrations
-  - docker
+  - capability: docker
+    reason: "docker-compose runs a local PostgreSQL"
   - repository
   - uuid
 conflicts:

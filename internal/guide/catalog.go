@@ -19,7 +19,6 @@ type CatalogEntry struct {
 	Description string
 	WhenToUse   string
 	Installed   bool
-	Suggests    []string
 }
 
 // capabilityCategories maps each capability to its category.
@@ -141,7 +140,7 @@ var whenToUse = map[string]string{
 	"audit-log":       "Compliance, change tracking, security forensics",
 	"multi-tenancy":   "SaaS applications serving multiple organizations",
 	"feature-flags":   "Gradual rollouts, A/B testing, kill switches",
-	"observability":   "Distributed tracing, metrics, structured logging",
+	"observability":   "Production visibility beyond logs; what it ships differs by language",
 	"graceful":        "Standalone graceful shutdown manager for services without platform capability",
 	"health":          "Orchestrator readiness/liveness probes",
 	"request-id":      "End-to-end request tracing across services",
@@ -210,7 +209,6 @@ func BuildCatalog(templateFS fs.FS, installedCaps []string) ([]CatalogEntry, err
 			Description: cm.Description,
 			WhenToUse:   whenToUseFor(name),
 			Installed:   installedSet[name],
-			Suggests:    cm.Suggests,
 		})
 	}
 
@@ -299,7 +297,7 @@ func writeSmartSuggestions(b *strings.Builder) {
 	b.WriteString("| http-api | **validation** | APIs need input validation for reliability |\n")
 	b.WriteString("| http-api serving browsers | **cors** | Browser-facing APIs require CORS headers |\n")
 	b.WriteString("| http-api, grpc | **graceful** | Clean shutdown prevents request drops during deploys |\n")
-	b.WriteString("| http-api, grpc, kafka-consumer | **observability** | Distributed tracing and metrics for production debugging |\n")
+	b.WriteString("| http-api, grpc, kafka-consumer | **observability** | Production visibility beyond logs |\n")
 	b.WriteString("| postgres, mysql | **uuid** | UUIDv7 provides database-friendly primary keys without index fragmentation |\n")
 	b.WriteString("| postgres, mysql | **migrations** | Database schema changes should be versioned and reproducible |\n")
 	b.WriteString("| http-client | **circuit-breaker** | Circuit breakers prevent cascade failures from flaky external services |\n")
@@ -331,7 +329,7 @@ func writeCriticalInteractionWarnings(b *strings.Builder) {
 	b.WriteString("- **http-api without health** → Production APIs behind load balancers or Kubernetes MUST have /healthz and /readyz endpoints.\n")
 	b.WriteString("- **postgres without uuid** → Auto-increment IDs leak business data. Random UUIDs fragment B-tree indexes. Use UUIDv7 (time-sortable).\n")
 	b.WriteString("- **kafka-consumer without graceful shutdown** → Ungraceful shutdown causes rebalancing storms and duplicate processing.\n")
-	b.WriteString("- **any service without observability** → You cannot debug production without distributed tracing and structured metrics. Add at minimum: request-id + structured logging.\n")
+	b.WriteString("- **any service without observability** → Logs alone do not show request rates, latency or where a request spent its time. Add at minimum: request-id + structured logging.\n")
 	b.WriteString("- **external call without timeout** → Without context deadlines, a hung external call blocks your goroutine forever and exhausts your connection pool under load.\n")
 	b.WriteString("\n")
 }
@@ -424,9 +422,25 @@ func severityIcon(severity string) string {
 	}
 }
 
+// guideSuggestions returns what the installed capabilities' manifests
+// suggest. A manifest that cannot be read is reported to opts.Notices and the
+// suggestions are left out: the guide is still worth writing without them.
+func guideSuggestions(opts GenerateOptions) []scaffold.Suggestion {
+	suggestions, err := scaffold.ComputeSuggestions(opts.TemplateFS, opts.Capabilities)
+	if err != nil {
+		if opts.Notices != nil {
+			// A notice that cannot be written has nowhere else to go; the guide
+			// is still written without the suggestions.
+			_, _ = fmt.Fprintf(opts.Notices, "verikt guide: capability suggestions left out: %v\n", err)
+		}
+		return nil
+	}
+	return suggestions
+}
+
 // writeSuggestions writes architecture suggestions to the guide.
-func writeSuggestions(b *strings.Builder, installedCaps []string) {
-	suggestions := scaffold.ComputeSuggestions(installedCaps)
+func writeSuggestions(b *strings.Builder, opts GenerateOptions) {
+	suggestions := guideSuggestions(opts)
 	if len(suggestions) > 5 {
 		suggestions = suggestions[:5]
 	}

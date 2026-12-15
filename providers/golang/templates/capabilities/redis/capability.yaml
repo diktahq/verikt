@@ -3,5 +3,8 @@ description: "Redis connection and repository pattern"
 requires: []
 suggests:
   - observability
-  - docker
+  - capability: docker
+    reason: "docker-compose runs a local Redis"
+  - capability: platform
+    reason: "Production services need config loading, structured logging and graceful shutdown"
 conflicts: []

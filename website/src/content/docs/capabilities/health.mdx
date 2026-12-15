@@ -20,6 +20,8 @@ Any production service behind a load balancer or in Kubernetes needs health endp
 
 **Requires:** [`http-api`](/capabilities/http-api/)
 
+**Suggests:** [`observability`](/capabilities/observability/)
+
 ## Add to Your Service
 
 ```bash
@@ -32,6 +34,6 @@ verikt add health
 
 <CardGrid>
   <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
-  <Card title="observability" href="/capabilities/observability/">OpenTelemetry metrics alongside health endpoints.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus metrics beside the health endpoints.</Card>
   <Card title="platform" href="/capabilities/platform/">Platform lifecycle that integrates with health checks.</Card>
 </CardGrid>

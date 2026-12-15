@@ -4,7 +4,9 @@ stages:
   - lint
   - test
   - build
+{{- if .HasDocker}}
   - docker
+{{- end}}
 
 variables:
   CGO_ENABLED: "0"
@@ -34,6 +36,7 @@ build:
   artifacts:
     paths:
       - bin/
+{{- if .HasDocker}}
 
 docker:
   stage: docker
@@ -46,3 +49,4 @@ docker:
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
   only:
     - main
+{{- end}}

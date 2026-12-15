@@ -118,7 +118,7 @@ func writeCapabilitiesReference(b *strings.Builder, opts GenerateOptions) {
 	}
 	writeSmartSuggestions(b)
 	writeWarnings(b, opts.Capabilities, opts.SeverityOverrides)
-	writeSuggestions(b, opts.Capabilities)
+	writeSuggestions(b, opts)
 }
 
 func writeReviewReference(b *strings.Builder, opts GenerateOptions) {

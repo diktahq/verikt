@@ -29,7 +29,7 @@ Each span has a start time, end time, status, and attributes (user ID, order ID,
 
 ## In Go
 
-verikt's `observability` capability scaffolds OTLP/gRPC export, trace propagation middleware, and metric collection:
+In a verikt Go service, `platform` sets up the OpenTelemetry SDK with OTLP/gRPC export and `bootstrap` starts it at launch. Your code then creates spans through the global tracer:
 
 ```go
 // Tracer is initialized once at startup
@@ -58,7 +58,9 @@ The context carries the span, which is propagated automatically to downstream ca
 
 ## How verikt Supports It
 
-The `observability` capability scaffolds OTLP/gRPC export configuration, trace propagation middleware, and metric instruments. It's suggested whenever `http-api`, `grpc`, or `kafka-consumer` is selected — you cannot debug a production service without it. See [Capabilities](/concepts/capabilities/).
+In Go, the OpenTelemetry pieces come from three capabilities. `platform` ships `InitProvider`, which sets up tracing and metrics with OTLP/gRPC export, and `bootstrap` calls it at startup. `http-api` and `grpc` mount `otelhttp` and `otelgrpc` instrumentation, which records server spans for that provider. The Go `observability` capability is separate: it ships Prometheus metrics, not OpenTelemetry.
+
+In TypeScript it is the other way round: `observability` is the OpenTelemetry capability, with `@opentelemetry/sdk-node`, Node auto-instrumentation and OTLP/HTTP trace export. See [Capabilities](/concepts/capabilities/).
 
 <Aside type="tip">
 Instrument at service boundaries first: HTTP handlers, database calls, external HTTP calls, and message publish/consume. That gives you the most valuable traces for the least instrumentation effort. Add business-logic spans only when debugging requires it.

@@ -180,7 +180,7 @@ func TestStockLayerProse_CategoryFilesOmitScaffoldedDirectoriesForOtherLayers(t 
 	for arch := range stockOnly {
 		opts := GenerateOptions{Architecture: arch, Components: customComponents}
 		for category, dirs := range stockDirs {
-			content := addingCodeSection(buildCategoryContent(category, []string{"http-api"}, opts))
+			content := addingCodeSection(buildCategoryContent(category, []string{"http-api"}, opts, nil))
 			for _, dir := range dirs {
 				assert.NotContains(t, content, dir, "%s category file (%s)", category, arch)
 			}
@@ -191,8 +191,8 @@ func TestStockLayerProse_CategoryFilesOmitScaffoldedDirectoriesForOtherLayers(t 
 func TestStockLayerProse_CategoryFilesStillNameTheScaffoldedDirectories(t *testing.T) {
 	opts := OptionsFromConfig(t.TempDir(), config.DefaultVeriktConfig("go", "layered"), "claude")
 
-	assert.Contains(t, addingCodeSection(buildCategoryContent("http", []string{"http-api"}, opts)), "internal/handler/")
-	assert.Contains(t, addingCodeSection(buildCategoryContent("data", []string{"postgres"}, opts)), "internal/repository/")
+	assert.Contains(t, addingCodeSection(buildCategoryContent("http", []string{"http-api"}, opts, nil)), "internal/handler/")
+	assert.Contains(t, addingCodeSection(buildCategoryContent("data", []string{"postgres"}, opts, nil)), "internal/repository/")
 }
 
 // addingCodeSection returns a category file's "Adding Code" section. The

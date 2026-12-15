@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v3"
 )
@@ -203,7 +204,8 @@ var featureClaims = []struct {
 		claim:   regexp.MustCompile(`(?i)quer(?:y|ies)[\s_-]*(?:builders?|building|construction)|builders?\s+(?:for|of)\s+(?:search\s+)?quer(?:y|ies)|builds?\s+(?:search\s+)?quer(?:y|ies)|typed\s+search\s+quer(?:y|ies)|query\s+dsl\s+builders?`),
 		// A call site or type, never the word "builder": squirrel once passed
 		// on the strength of its package being named querybuilder.
-		evidence: regexp.MustCompile(`StatementBuilder|expression\.NewBuilder|func\s+(?:\(\w+\s+\*?\w+\)\s*)?(?:new)?(?:match|term|bool|range|multimatch)\w*\(`),
+		// TypeScript's Drizzle client is itself a typed SQL query builder.
+		evidence: regexp.MustCompile(`StatementBuilder|expression\.NewBuilder|func\s+(?:\(\w+\s+\*?\w+\)\s*)?(?:new)?(?:match|term|bool|range|multimatch)\w*\(|from 'drizzle-orm/`),
 	},
 	// dynamodb advertised the two features below beside the query builders.
 	// Its client takes a region and nothing else, and its repository holds
@@ -230,49 +232,105 @@ var featureClaims = []struct {
 		claim:    regexp.MustCompile(`(?i)log[\s_-]*analytics`),
 		evidence: regexp.MustCompile(`\.Aggregations|"aggs"`),
 	},
+	// Go observability was described as "OpenTelemetry tracing and Prometheus
+	// metrics" on 27 surfaces while it shipped Prometheus only; the OTel SDK
+	// setup lives in platform. TypeScript observability is the reverse: OTel
+	// tracing and no metrics. The evidence is the SDK setup, not a word.
+	{
+		feature: "OpenTelemetry tracing",
+		claim:   regexp.MustCompile(`(?i)open[\s_-]*telemetry|\botel\b|\botlp\b|distributed[\s_-]*tracing`),
+		// SDK setup, or instrumentation wired into the code it ships (http-api
+		// mounts otelhttp middleware; it records spans for whatever provider
+		// platform installs).
+		evidence: regexp.MustCompile(`go\.opentelemetry\.io/otel/sdk/trace|otel\.SetTracerProvider|otlptrace|otelhttp\.New|otelgrpc\.New|@opentelemetry/sdk-node|@opentelemetry/exporter-trace-`),
+	},
+	{
+		feature:  "Prometheus metrics",
+		claim:    regexp.MustCompile(`(?i)\bprometheus\b`),
+		evidence: regexp.MustCompile(`github\.com/prometheus/client_golang|prom-client`),
+	},
+	// "metrics" alone is too common a word to read as a claim; beside tracing
+	// or telemetry it promises exported application metrics.
+	{
+		feature:  "exported metrics",
+		claim:    regexp.MustCompile(`(?i)(?:tracing|telemetry|\botel\b)[^.\n|]{0,40}\bmetrics?\b|\bmetrics?\b[^.\n|]{0,40}(?:tracing|telemetry|\botel\b)`),
+		evidence: regexp.MustCompile(`prometheus\.New|promhttp\.Handler|sdkmetric\.NewMeterProvider|otlpmetric|PeriodicExportingMetricReader|prom-client`),
+	},
 }
 
-// The reference pages and matrix.go describe the Go provider's capabilities, so
-// they are no evidence about a TypeScript capability that shares a name with
-// one. Checking them against TypeScript templates fails the day Go gains a
-// feature TypeScript lacks.
-func TestReferenceClaimsBelongToTheGoProviderOnly(t *testing.T) {
-	_, ok := referenceCapabilityClaims(t, "golang", "postgres")
-	require.True(t, ok, "postgres is a Go capability with a matrix row")
+// The capability pages are written for the Go provider, like the reference
+// pages. Holding them against a TypeScript capability that shares the name
+// fails the day Go documents a feature TypeScript lacks.
+func TestWebsiteClaimsBelongToTheGoProviderOnly(t *testing.T) {
+	_, ok := websiteCapabilityClaims(t, "golang", "postgres")
+	require.True(t, ok, "postgres is a Go capability with a website page")
 	for name := range providerCapabilities(t, "typescript") {
-		_, ok := referenceCapabilityClaims(t, "typescript", name)
-		require.False(t, ok, "%s: the Go reference pages must not be read against typescript templates", name)
+		_, ok := websiteCapabilityClaims(t, "typescript", name)
+		require.False(t, ok, "%s: the website pages must not be read against typescript templates", name)
 	}
 }
 
+// The matrix pages and the Go matrix.go describe the Go provider; the concepts
+// page puts each language's variant in its own tab. Each provider is held to
+// its own tab and its own matrix.go, never to the other language's text: Go's
+// mysql tab promises a repository scaffold TypeScript's does not.
+func TestReferenceClaimsAreReadPerProvider(t *testing.T) {
+	goClaims, ok := referenceCapabilityClaims(t, "golang", "mysql")
+	require.True(t, ok, "mysql is a Go capability with reference entries")
+	require.Contains(t, goClaims, "Uses `database/sql`")
+	require.NotContains(t, goClaims, "PrismaClient singleton", "the TypeScript tab")
+
+	tsClaims, ok := referenceCapabilityClaims(t, "typescript", "mysql")
+	require.True(t, ok, "mysql has a TypeScript tab on the concepts page")
+	require.Contains(t, tsClaims, "PrismaClient singleton")
+	require.NotContains(t, tsClaims, "Uses `database/sql`", "the Go tab")
+	require.NotContains(t, tsClaims, "| `mysql` |", "the matrix rows describe Go")
+}
+
+// A TypeScript reason is shown only to TypeScript projects, so it is held to
+// the TypeScript templates, not the Go ones.
+func TestSuggestionReasonsAreReadPerProvider(t *testing.T) {
+	require.Contains(t, suggestionReasonClaims(t, "typescript", "platform"), "pino")
+	require.NotContains(t, suggestionReasonClaims(t, "golang", "platform"), "pino")
+}
+
 func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
-	checked := 0
+	read := map[string]int{}
 	for _, provider := range []string{"golang", "typescript"} {
 		for name := range providerCapabilities(t, provider) {
 			sources := capabilitySources(t, provider, name)
 			surfaces := map[string]string{
 				"capability.yaml": capabilityDescription(t, provider, name),
-				"whenToUse":       whenToUse[name],
+				// Shared text: every provider that ships the capability gets it.
+				"whenToUse":             whenToUse[name],
+				"guide's static tables": guideStaticClaims(name),
+				// A provider's wizard and guide read only its own manifests.
+				"suggestion reasons": suggestionReasonClaims(t, provider, name),
 			}
-			if page, ok := websiteCapabilityClaims(t, name); ok {
+			if page, ok := websiteCapabilityClaims(t, provider, name); ok {
 				surfaces["website page"] = page
 			}
 			if rows, ok := referenceCapabilityClaims(t, provider, name); ok {
 				surfaces["reference pages"] = rows
 			}
 			for surface, text := range surfaces {
+				if strings.TrimSpace(text) != "" {
+					read[surface]++
+				}
 				for _, fc := range featureClaims {
-					checked++
-					if claim := fc.claim.FindString(text); claim != "" {
-						require.Regexp(t, fc.evidence, sources,
-							"%s/%s: the %s says %q, but its templates ship no %s",
+					if claim := fc.claim.FindString(text); claim != "" && !fc.evidence.MatchString(sources) {
+						t.Errorf("%s/%s: the %s says %q, but its templates ship no %s",
 							provider, name, surface, claim, fc.feature)
 					}
 				}
 			}
 		}
 	}
-	require.NotZero(t, checked, "no descriptions discovered — the test cannot check anything")
+	// A surface whose format changed reads as empty for every capability and
+	// would pass unchecked; each must hold text for at least one capability.
+	for _, surface := range []string{"capability.yaml", "whenToUse", "guide's static tables", "suggestion reasons", "website page", "reference pages"} {
+		assert.NotZero(t, read[surface], "no capability has text on its %s; did the format change?", surface)
+	}
 }
 
 // The claim patterns must catch the wording that caused #17 and the easy ways
@@ -351,6 +409,24 @@ func TestFeatureClaimPatternsCatchKnownWording(t *testing.T) {
 			"Full-text search, log analytics, document indexing",
 			"Log-analytics workloads",
 		},
+		"OpenTelemetry tracing": {
+			"OpenTelemetry tracing and Prometheus metrics",
+			"Trace S3 operations with OpenTelemetry.",
+			"Distributed tracing and metrics for production debugging",
+			"OTel spans for every handler",
+			"exports OTLP traces",
+			"Open Telemetry setup",
+		},
+		"Prometheus metrics": {
+			"OpenTelemetry tracing and Prometheus metrics",
+			"a Prometheus /metrics endpoint",
+		},
+		"exported metrics": {
+			"OpenTelemetry tracing and metrics — auto-instrumented",
+			"Distributed tracing and metrics for production debugging",
+			"distributed tracing and structured metrics",
+			"metrics and tracing",
+		},
 	} {
 		var claim *regexp.Regexp
 		for _, fc := range featureClaims {
@@ -386,30 +462,71 @@ func TestFeatureClaimPatternsIgnoreOtherCapabilitiesWording(t *testing.T) {
 	}
 }
 
-// capabilitySources returns the concatenated contents of every template a
-// capability ships, its partials included, as evidence for what it generates.
+// capabilitySources returns the code of every template a capability ships,
+// its partials included, as evidence for what it generates. Comments and test
+// templates are left out: "// OpenTelemetry tracing" above Prometheus code, or
+// a mock in a _test.go.tmpl, is not a shipped feature.
 func capabilitySources(t *testing.T, provider, name string) string {
 	t.Helper()
-	root := filepath.Join("..", "..", "providers", provider, "templates", "capabilities", name)
+	return templateEvidence(t, filepath.Join("..", "..", "providers", provider, "templates", "capabilities", name))
+}
+
+var (
+	blockCommentRE = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	// A // comment, but not the // of a URL scheme such as https://.
+	lineCommentRE = regexp.MustCompile(`(?m)(^|[^:])//.*$`)
+)
+
+func isTestTemplate(name string) bool {
+	for _, suffix := range []string{"_test.go.tmpl", ".test.ts.tmpl", ".spec.ts.tmpl"} {
+		if strings.HasSuffix(name, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+func templateEvidence(t *testing.T, root string) string {
+	t.Helper()
 	var b strings.Builder
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		// INV-002: a symlink is external to the capability, so it is never evidence.
-		if d.Type()&os.ModeSymlink != 0 || d.IsDir() || d.Name() == "capability.yaml" {
+		if d.Type()&os.ModeSymlink != 0 || d.IsDir() || d.Name() == "capability.yaml" || isTestTemplate(d.Name()) {
 			return nil
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		b.Write(data)
+		code := string(data)
+		if strings.HasSuffix(d.Name(), ".go.tmpl") || strings.HasSuffix(d.Name(), ".ts.tmpl") {
+			code = lineCommentRE.ReplaceAllString(blockCommentRE.ReplaceAllString(code, ""), "$1")
+		}
+		b.WriteString(code)
 		b.WriteByte('\n')
 		return nil
 	})
 	require.NoError(t, err)
 	return b.String()
+}
+
+func TestTemplateEvidenceIgnoresCommentsAndTestTemplates(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, body string) {
+		require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte(body), 0o600))
+	}
+	write("metrics.go.tmpl", "package observability\n// go.opentelemetry.io/otel/sdk/trace\n/* otel.SetTracerProvider */\nconst url = \"https://prom\" // trailing\n")
+	write("tracing_test.go.tmpl", "import \"go.opentelemetry.io/otel/sdk/trace\"\n")
+	write("tracing.test.ts.tmpl", "import { NodeSDK } from '@opentelemetry/sdk-node'\n")
+
+	got := templateEvidence(t, root)
+	require.NotContains(t, got, "opentelemetry")
+	require.NotContains(t, got, "SetTracerProvider")
+	require.NotContains(t, got, "trailing")
+	require.Contains(t, got, `"https://prom"`, "a URL in a string is code, not a comment")
 }
 
 // referenceCapabilityClaims returns what the reference pages say a capability
@@ -418,47 +535,29 @@ func capabilitySources(t *testing.T, provider, name string) string {
 // capability's own page leaves them stale unless something checks them.
 func referenceCapabilityClaims(t *testing.T, provider, name string) (string, bool) {
 	t.Helper()
-	// These pages and matrix.go describe the Go provider only.
-	if provider != "golang" {
-		return "", false
-	}
+	tabLabel := map[string]string{"golang": "Go", "typescript": "TypeScript"}[provider]
+	docs := filepath.Join("..", "..", "website", "src", "content", "docs")
 	var parts []string
-	for _, path := range []string{
-		filepath.Join("..", "..", "docs", "reference", "capabilities-matrix.md"),
-		filepath.Join("..", "..", "website", "src", "content", "docs", "reference", "capabilities-matrix.mdx"),
-		filepath.Join("..", "..", "website", "src", "content", "docs", "concepts", "capabilities.mdx"),
-	} {
-		data, err := os.ReadFile(path)
-		require.NoError(t, err)
-		lines := strings.Split(string(data), "\n")
-		for i, line := range lines {
-			if strings.HasPrefix(line, "| `"+name+"` |") {
-				parts = append(parts, line)
-			}
-			// The whole entry, up to the next heading: its summary line, its
-			// "What you get" line and its "Suggests" line all state what it ships.
-			if strings.TrimSpace(line) == "### `"+name+"`" {
-				inTabs := false
-				for _, next := range lines[i+1:] {
-					if strings.HasPrefix(next, "#") {
-						break
-					}
-					// A tab describes one language's variant, so what it says
-					// cannot be held against the provider under test.
-					switch {
-					case strings.HasPrefix(strings.TrimSpace(next), "<Tabs"):
-						inTabs = true
-					case strings.HasPrefix(strings.TrimSpace(next), "</Tabs"):
-						inTabs = false
-					case !inTabs && strings.TrimSpace(next) != "":
-						parts = append(parts, next)
-					}
+	if provider == "golang" {
+		for _, path := range []string{
+			filepath.Join("..", "..", "docs", "reference", "capabilities-matrix.md"),
+			filepath.Join(docs, "reference", "capabilities-matrix.mdx"),
+		} {
+			data, err := os.ReadFile(path)
+			require.NoError(t, err)
+			for _, line := range strings.Split(string(data), "\n") {
+				if strings.HasPrefix(line, "| `"+name+"` |") {
+					parts = append(parts, line)
 				}
 			}
 		}
 	}
+	data, err := os.ReadFile(filepath.Join(docs, "concepts", "capabilities.mdx"))
+	require.NoError(t, err)
+	parts = append(parts, conceptsEntry(string(data), name, provider == "golang", tabLabel)...)
+
 	// The wizard and the guide read this description from matrix.go.
-	matrix, err := os.ReadFile(filepath.Join("..", "..", "providers", "golang", "matrix.go"))
+	matrix, err := os.ReadFile(filepath.Join("..", "..", "providers", provider, "matrix.go"))
 	require.NoError(t, err)
 	for _, line := range strings.Split(string(matrix), "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), `"`+name+`":`) && strings.Contains(line, "Description:") {
@@ -468,29 +567,132 @@ func referenceCapabilityClaims(t *testing.T, provider, name string) (string, boo
 	return strings.Join(parts, "\n"), len(parts) > 0
 }
 
+// conceptsEntry returns a capability's entry on the concepts page, up to the
+// next heading: the lines outside tabs when withShared is set, and the lines
+// of the tab labelled tabLabel.
+func conceptsEntry(page, name string, withShared bool, tabLabel string) []string {
+	lines := strings.Split(page, "\n")
+	var parts []string
+	for i, line := range lines {
+		if strings.TrimSpace(line) != "### `"+name+"`" {
+			continue
+		}
+		inTabs, inOwnTab := false, false
+		for _, next := range lines[i+1:] {
+			trimmed := strings.TrimSpace(next)
+			if strings.HasPrefix(next, "#") {
+				break
+			}
+			switch {
+			case strings.HasPrefix(trimmed, "<Tabs"):
+				inTabs = true
+			case strings.HasPrefix(trimmed, "</Tabs"):
+				inTabs = false
+			case strings.HasPrefix(trimmed, "<TabItem"):
+				inOwnTab = strings.Contains(trimmed, `label="`+tabLabel+`"`)
+			case strings.HasPrefix(trimmed, "</TabItem"):
+				inOwnTab = false
+			case trimmed == "":
+			case inTabs && inOwnTab, !inTabs && withShared:
+				parts = append(parts, next)
+			}
+		}
+	}
+	return parts
+}
+
 // websiteCapabilityClaims returns the parts of a capability's website page that
-// state what it ships: the frontmatter description and the "What You Get" list.
-// The rest of the page may name a feature to say the capability lacks it.
-func websiteCapabilityClaims(t *testing.T, name string) (string, bool) {
+// state what it ships: the frontmatter description, the opening paragraph and
+// the "What You Get" list, plus what any other page's card for it says. The
+// rest of a page may name a feature to say the capability lacks it. The pages
+// describe the Go provider.
+func websiteCapabilityClaims(t *testing.T, provider, name string) (string, bool) {
 	t.Helper()
-	path := filepath.Join("..", "..", "website", "src", "content", "docs", "capabilities", name+".mdx")
-	data, err := os.ReadFile(path)
+	if provider != "golang" {
+		return "", false
+	}
+	dir := filepath.Join("..", "..", "website", "src", "content", "docs", "capabilities")
+	data, err := os.ReadFile(filepath.Join(dir, name+".mdx"))
 	if os.IsNotExist(err) {
 		return "", false
 	}
 	require.NoError(t, err)
 
 	var parts []string
-	inWhatYouGet := false
+	section, seenIntro := "", false
 	for _, line := range strings.Split(string(data), "\n") {
 		switch {
 		case strings.HasPrefix(line, "description:"):
 			parts = append(parts, line)
 		case strings.HasPrefix(line, "## "):
-			inWhatYouGet = strings.TrimSpace(line) == "## What You Get"
-		case inWhatYouGet:
+			section = strings.TrimSpace(line)
+		case section == "## What You Get":
+			parts = append(parts, line)
+		case section == "" && !seenIntro && strings.HasPrefix(line, "`"+name+"`"):
+			parts = append(parts, line)
+			seenIntro = true
+		}
+	}
+	parts = append(parts, websiteCards(t, dir, name)...)
+	return strings.Join(parts, "\n"), true
+}
+
+// websiteCards returns the text of every <Card title="name"> on the capability
+// pages: s3's page told readers observability traces S3 calls with OpenTelemetry.
+func websiteCards(t *testing.T, dir, name string) []string {
+	t.Helper()
+	pages, err := filepath.Glob(filepath.Join(dir, "*.mdx"))
+	require.NoError(t, err)
+	cardRE := regexp.MustCompile(`<Card title="` + regexp.QuoteMeta(name) + `"[^>]*>([^<]*)</Card>`)
+	var cards []string
+	for _, page := range pages {
+		data, err := os.ReadFile(page)
+		require.NoError(t, err)
+		for _, m := range cardRE.FindAllStringSubmatch(string(data), -1) {
+			cards = append(cards, filepath.Base(page)+": "+m[1])
+		}
+	}
+	return cards
+}
+
+// guideStaticClaims returns what the guide's fixed tables say about name: the
+// Smart Suggestions rows that recommend it and the interaction warnings about
+// leaving it out. They reach every project whatever its language.
+func guideStaticClaims(name string) string {
+	var b strings.Builder
+	writeSmartSuggestions(&b)
+	writeCriticalInteractionWarnings(&b)
+	var parts []string
+	for _, line := range strings.Split(b.String(), "\n") {
+		if strings.Contains(line, "| **"+name+"** |") || strings.Contains(line, "without "+name+"**") {
 			parts = append(parts, line)
 		}
 	}
-	return strings.Join(parts, "\n"), true
+	return strings.Join(parts, "\n")
+}
+
+// suggestionReasonClaims returns every reason provider's capability.yaml
+// files give for suggesting name. The wizard shows it beside name.
+func suggestionReasonClaims(t *testing.T, provider, name string) string {
+	t.Helper()
+	var parts []string
+	for capName := range providerCapabilities(t, provider) {
+		path := filepath.Join("..", "..", "providers", provider, "templates", "capabilities", capName, "capability.yaml")
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+		var manifest struct {
+			Suggests []yaml.Node `yaml:"suggests"`
+		}
+		require.NoError(t, yaml.Unmarshal(data, &manifest))
+		for _, n := range manifest.Suggests {
+			var entry struct {
+				Capability string `yaml:"capability"`
+				Reason     string `yaml:"reason"`
+			}
+			if n.Kind == yaml.MappingNode && n.Decode(&entry) == nil && entry.Capability == name {
+				parts = append(parts, capName+": "+entry.Reason)
+			}
+		}
+	}
+	return strings.Join(parts, "\n")
 }

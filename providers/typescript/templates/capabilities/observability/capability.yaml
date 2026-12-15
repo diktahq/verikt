@@ -1,5 +1,5 @@
 name: observability
-description: "OpenTelemetry tracing and metrics — auto-instrumented via @opentelemetry/sdk-node"
+description: "OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP"
 suggests:
   - platform
   - request-id

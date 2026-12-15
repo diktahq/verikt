@@ -5,7 +5,9 @@
 {{- if .HasGRPC}}
 .PHONY: proto proto-lint proto-generate
 {{- end}}
+{{- if .HasDocker}}
 .PHONY: docker docker-build
+{{- end}}
 {{- if or .HasMySQL .HasPostgreSQL}}
 .PHONY: migrate-up migrate-down migrate-create
 {{- end}}
@@ -67,12 +69,15 @@ proto-generate:
 proto: proto-lint proto-generate
 {{- end}}
 
+{{- if .HasDocker}}
+
 # Docker
 docker:
 	docker-compose up -d
 
 docker-build:
 	docker build -t $(APP_NAME):$(VERSION) .
+{{- end}}
 
 {{- if or .HasMySQL .HasPostgreSQL}}
 

@@ -1,5 +1,5 @@
 name: docker
-description: "Docker Compose setup and environment example"
+description: "Multi-stage Dockerfile and Docker Compose for local development"
 requires: []
 suggests:
   - linting
