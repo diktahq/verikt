@@ -74,35 +74,9 @@ func ExtractPatterns(opts GenerateOptions) string {
 		}
 
 		for _, relPath := range files {
-			fullPath := path.Join("templates", "capabilities", capName, "files", relPath)
-			content, err := fs.ReadFile(opts.TemplateFS, fullPath)
-			if err != nil {
-				continue // this provider does not ship the Go template
+			if writePatternFile(&b, opts.TemplateFS, layout, capName, relPath, label) {
+				found = true
 			}
-
-			// The file's path and package are named only where the project
-			// says that file lives.
-			source := strings.TrimSuffix(relPath, ".tmpl")
-			placed := layout
-			if layout != nil {
-				source = layout.mapper.Map(source)
-				if !layout.isPlaced(source) {
-					placed = nil
-				}
-			}
-			stripped := strings.TrimSpace(StripTemplateDirectives(resolveArchPaths(string(content), placed)))
-			if stripped == "" {
-				continue
-			}
-
-			found = true
-			fmt.Fprintf(&b, "### %s\n\n", label)
-			if placed != nil {
-				fmt.Fprintf(&b, "Source: `%s`\n\n", source)
-			}
-			b.WriteString("```go\n")
-			b.WriteString(stripped)
-			b.WriteString("\n```\n\n")
 		}
 	}
 
@@ -111,6 +85,39 @@ func ExtractPatterns(opts GenerateOptions) string {
 	}
 
 	return b.String()
+}
+
+// writePatternFile writes one capability template as a pattern section and
+// reports whether it wrote anything. The file's path and package are named
+// only where the project says that file lives.
+func writePatternFile(b *strings.Builder, fsys fs.FS, layout *scaffoldLayout, capName, relPath, label string) bool {
+	fullPath := path.Join("templates", "capabilities", capName, "files", relPath)
+	content, err := fs.ReadFile(fsys, fullPath)
+	if err != nil {
+		return false // this provider does not ship the Go template
+	}
+
+	source := strings.TrimSuffix(relPath, ".tmpl")
+	placed := layout
+	if layout != nil {
+		source = layout.mapper.Map(source)
+		if !layout.isPlaced(source) {
+			placed = nil
+		}
+	}
+	stripped := strings.TrimSpace(StripTemplateDirectives(resolveArchPaths(string(content), placed)))
+	if stripped == "" {
+		return false
+	}
+
+	fmt.Fprintf(b, "### %s\n\n", label)
+	if placed != nil {
+		fmt.Fprintf(b, "Source: `%s`\n\n", source)
+	}
+	b.WriteString("```go\n")
+	b.WriteString(stripped)
+	b.WriteString("\n```\n\n")
+	return true
 }
 
 // reArchPath matches {{index .ArchPaths "Key"}}, which templates use for an
