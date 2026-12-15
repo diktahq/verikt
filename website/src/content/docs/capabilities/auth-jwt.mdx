@@ -1,88 +1,105 @@
 ---
 title: "auth-jwt capability"
-description: "Add JWT authentication middleware to your Go or TypeScript service with token signing, verification, claims extraction into request context, and route-level auth."
+description: "JWT authentication for a Go or TypeScript service. Go verifies tokens from an identity provider through a JWKS endpoint. TypeScript signs and verifies tokens with jose."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`auth-jwt` adds JWT authentication middleware to your service, validating tokens on protected routes and making claims available to handlers downstream.
+`auth-jwt` gives a service JWT handling. The two providers do different jobs: the Go capability verifies tokens that an identity provider issued, and the TypeScript capability signs and verifies tokens itself. Pick the provider with that split in mind.
 
 ## Why JWT for API Authentication
 
-Server-side sessions require shared state — every instance of your service needs to reach the same session store. That's a coupling point that complicates horizontal scaling and increases operational overhead. JWTs move that state into the token itself: the token is signed, self-contained, and verifiable by any instance that has the signing key.
+Server-side sessions require shared state. Every instance of your service needs to reach the same session store, and that coupling complicates horizontal scaling. A JWT carries its claims in a signed token, so any instance with the verification key can check it without a network hop to a session store.
 
-This works well for microservices where multiple services need to verify identity independently. Each service validates the token signature locally, extracts the claims it needs (user ID, roles, tenant ID), and proceeds without a network hop to a central session store.
+This works well when several services need to verify identity independently. Each one checks the signature, reads the claims it needs (subject, roles, tenant), and proceeds.
 
-The tradeoff is that JWTs can't be individually revoked without additional infrastructure (a token denylist, usually backed by [Redis](/capabilities/redis/)). For most APIs this is acceptable — short token lifetimes combined with refresh token rotation cover the majority of revocation needs. If you need per-token revocation with no latency, you want sessions, not JWTs.
+The tradeoff is revocation. A JWT stays valid until it expires, so revoking one early needs extra infrastructure such as a denylist. Short token lifetimes with refresh rotation cover most APIs. If you need immediate per-token revocation, sessions fit better.
 
 ## What You Get
 
-- Middleware that validates JWT tokens on protected routes
-- Claims extraction into request context (Go) or request object (TypeScript)
-- `signToken` and `verifyToken` utility functions
-- Bearer token extraction from the `Authorization` header
-- Route-level opt-in: unprotected routes are unaffected
+Go (`adapter/httphandler`):
+
+- `JWTAuth(jwksURL, issuer, audience, logger)`, middleware that reads the `Authorization: Bearer` header and verifies the token signature against the JWKS keys, the issuer, and the audience
+- `GetUserClaims(ctx)`, which returns the token subject from the request context
+- Uniform 401 responses. A missing header, a malformed header, and a failed verification all return the same error
+
+TypeScript (`src/infrastructure/auth/jwt.ts`):
+
+- `signToken(payload, expiresIn)`, which signs an HS256 token with the issuer set to the service name and a default expiry of one hour
+- `verifyToken(token)`, which returns the payload or throws the jose error
+- `extractBearerToken(authHeader)`, which returns the token or `null`
+
+No HTTP middleware ships on the TypeScript side. You compose one from these helpers, as shown below.
 
 ## Go Implementation
 
-The Go capability uses [golang-jwt/jwt](https://github.com/golang-jwt/jwt) — the maintained fork of the original `dgrijalva/jwt-go` package. The scaffold provides an `AuthMiddleware` function that validates the token signature, checks expiry, and stores claims in the request context.
+The Go capability uses [lestrrat-go/jwx](https://github.com/lestrrat-go/jwx) v2, the `jwk` and `jwt` packages. It does not sign tokens. Your identity provider signs them, and the service fetches the public keys from its JWKS URL.
 
 ```go
-// Middleware wraps protected route groups.
-protected := router.Group("/api", middleware.Auth(cfg.JWT.Secret))
+// Wrap the API routes. The issuer and audience must match the claims your identity provider sets.
+auth := httphandler.JWTAuth(
+    "https://idp.example.com/.well-known/jwks.json",
+    "https://idp.example.com/",
+    "my-service",
+    logger,
+)
+mux.Handle("/api/", auth(apiHandler))
 
-// Handlers retrieve claims from context — no need to re-parse the token.
-claims, ok := middleware.ClaimsFromContext(r.Context())
-if !ok {
-    http.Error(w, "unauthorized", http.StatusUnauthorized)
-    return
-}
-userID := claims.Subject
+// Downstream handlers read the subject from the request context.
+claims, ok := httphandler.GetUserClaims(r.Context())
 ```
 
-Token signing is handled by a `SignToken` function that takes a `Claims` struct and returns the signed string. The signing algorithm defaults to HS256 — adequate for most services. If you need asymmetric signing (so multiple services can verify without sharing a secret), switch to RS256 by passing an RSA private key.
+The middleware is not applied to the router by default. The generated code does not wire it, so you add it to the routes that need it. `httphandler` is the transport package in the default hexagonal layout; use your own package name in other layouts.
 
-The middleware distinguishes between an invalid signature (returns 401) and an expired token (returns 401 with a specific error code that clients can use to trigger a refresh).
+Three behaviors to plan for:
+
+- The JWKS set is fetched once, when the middleware is constructed. If that fetch fails, the error is logged and every request gets a 401 until the service restarts.
+- Keys are not refreshed. A key rotation at the identity provider takes effect after a restart.
+- `GetUserClaims` populates only `Subject`. The `Email` and `Roles` fields exist on the struct but nothing fills them.
 
 <Aside type="caution">
-Store your JWT signing secret in an environment variable, not in code or config files. If the secret leaks, every token ever signed with it is compromised — rotate immediately.
+A token that fails verification gets the same 401 whether the signature is wrong, the token expired, or the issuer does not match. Log the reason server-side if you need to tell them apart, and never return it to the client.
 </Aside>
 
 ## TypeScript Implementation
 
-The TypeScript capability uses [jose](https://github.com/panva/jose) — a comprehensive JWT library that implements the JOSE standards (JWS, JWE, JWK, JWT) with full TypeScript types and support for both symmetric and asymmetric algorithms.
+The TypeScript capability uses [jose](https://github.com/panva/jose), which runs on the Web Crypto API. Tokens are signed with HS256 using the `JWT_SECRET` environment variable.
 
-The scaffold exports three functions: `signToken`, `verifyToken`, and `extractBearerToken`. These compose into the auth middleware.
+The module throws at import time if `JWT_SECRET` is not set, so a service does not start with an empty key. Tokens carry the service name as their issuer, and `verifyToken` rejects any token whose issuer differs. A token minted by another service does not verify here unless that service uses the same name and secret.
 
 ```typescript
-import { signToken, verifyToken, extractBearerToken } from './auth/jwt';
+import { signToken } from './infrastructure/auth/jwt';
 
-// Sign a token at login time.
-const token = await signToken(
-  { sub: user.id, role: user.role },
-  { expiresIn: '1h' }
-);
+// At login. The default expiry is one hour; pass '7d' or '30m' to override.
+const token = await signToken({ sub: user.id, role: user.role }, '1h');
+```
 
-// Middleware extracts and verifies on every protected request.
-export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
-  const raw = extractBearerToken(req);
-  if (!raw) return res.status(401).json({ error: 'missing token' });
+No middleware ships, so you write the composition. This is the pattern the helpers support:
 
-  const claims = await verifyToken(raw);
-  if (!claims) return res.status(401).json({ error: 'invalid token' });
+```typescript
+import { extractBearerToken, verifyToken } from './infrastructure/auth/jwt';
 
-  req.user = claims;
-  next();
+// Express-style middleware. Adapt the request and response types to your framework.
+export async function requireAuth(req, res, next) {
+  const token = extractBearerToken(req.headers.authorization);
+  if (!token) return res.status(401).json({ error: 'missing token' });
+
+  try {
+    req.user = await verifyToken(token);
+    next();
+  } catch {
+    res.status(401).json({ error: 'invalid token' });
+  }
 }
 ```
 
-`jose` uses the Web Crypto API under the hood, which is available natively in Node.js 18+ and all modern runtimes. No native bindings, no build-time issues.
+`verifyToken` throws on any failure, so the `catch` branch is where a bad signature, an expired token, and a wrong issuer all end up.
 
 ## Combining with CORS
 
-If your API serves browser clients, JWT auth and [CORS](/capabilities/cors/) interact at preflight. The browser sends an `OPTIONS` request before the actual request — that preflight must succeed without an auth check, or the browser will never send the credentialed request. The scaffold configures CORS to exclude `OPTIONS` from middleware processing.
+If browser clients send credentials, the preflight `OPTIONS` request goes out before the authenticated request and carries no token. Routes that check auth must let preflight through, or the browser never sends the real request. Check that your CORS and auth middleware order handles this.
 
-For multi-tenant services, extract the tenant ID from JWT claims rather than from request headers. A tenant ID in a header is trivially forged; a tenant ID inside a signed token is not. See [multi-tenancy](/capabilities/multi-tenancy/) for how this pattern is enforced.
+For multi-tenant services, take the tenant ID from the verified token claims, not from a request header. A header is trivially forged. A value inside a signed token is not.
 
 ## Requirements & Suggestions
 
@@ -105,8 +122,6 @@ verikt add auth-jwt
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="cors" href="/capabilities/cors/">CORS headers for browser clients authenticating with JWT.</Card>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Rate limiting to protect authentication endpoints.</Card>
-  <Card title="multi-tenancy" href="/capabilities/multi-tenancy/">Tenant isolation using authenticated identity from JWT claims.</Card>
-  <Card title="oauth2" href="/capabilities/oauth2/">OAuth2 flows that issue JWT tokens.</Card>
+  <Card title="cors" href="/capabilities/cors/">CORS headers for browser clients that send bearer tokens.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Per-client rate limiting for authentication endpoints.</Card>
 </CardGrid>

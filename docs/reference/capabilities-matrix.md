@@ -39,12 +39,12 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 
 | Capability | What You Get | Key Patterns |
 |-----------|-------------|--------------|
-| `postgres` | pgx connection pool, health checks | Config-driven pool, graceful shutdown |
-| `mysql` | Connection pooling, health checks | Repository per aggregate, config-driven DSN |
+| `postgres` | pgx connection pool with a startup ping; Prisma or Drizzle client in TypeScript | Config-driven pool, closed on shutdown |
+| `mysql` | database/sql pool with a startup ping; Prisma or Drizzle client in TypeScript | Config-driven pool, DSN from environment |
 | `sqlite` | `modernc.org/sqlite` connection and repository | Pure Go, no CGO |
 | `mongodb` | Official Go driver client, base repository | Repository per collection |
 | `dynamodb` | AWS SDK v2 DynamoDB client and repository | Table-scoped repository |
-| `redis` | Connection management | Repository pattern, config-driven connection |
+| `redis` | go-redis client with a startup ping; ioredis singleton in TypeScript | Config-driven connection, closed on shutdown |
 | `elasticsearch` | `go-elasticsearch` v8 client | Helpers to index, search and delete documents |
 | `s3` | AWS SDK v2 S3 client with config | Object storage adapter |
 | `migrations` | golang-migrate with SQL stubs | Up/down migrations, version tracking |

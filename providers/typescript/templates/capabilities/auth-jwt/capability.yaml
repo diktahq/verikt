@@ -1,4 +1,4 @@
 name: auth-jwt
-description: "JWT authentication via jose — IETF-standard sign/verify + HTTP middleware"
+description: "JWT sign and verify helpers via jose; no HTTP middleware is shipped"
 suggests:
   - http-api

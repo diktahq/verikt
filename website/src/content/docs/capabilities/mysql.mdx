@@ -1,25 +1,82 @@
 ---
 title: "mysql capability"
-description: "Add MySQL to your Go service with connection pooling, health checks, and a repository pattern scaffold."
+description: "Add MySQL to a Go or TypeScript service. Go gets a database/sql pool with go-sql-driver/mysql and a startup ping. TypeScript gets a Prisma or Drizzle (mysql2) client module."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`mysql` wires MySQL into your Go service with a configured connection pool and repository pattern scaffold.
-
-## What You Get
-
-- Connection setup with pool configuration
-- Health checks
-- Repository pattern scaffold
+`mysql` connects a service to MySQL. Go gets a configured `database/sql` pool. TypeScript gets a Prisma or Drizzle client module. Like `postgres`, it does not ship a repository, a health check, or schema models.
 
 ## When to Use
 
-Use `mysql` for relational workloads on MySQL or MariaDB. Pair with `migrations` for versioned schema changes and `uuid` to avoid auto-increment IDs that leak business data.
+Use `mysql` when your data already lives in MySQL or your team runs it in production. Pair it with `uuid` for primary keys, so you avoid auto-increment IDs that leak business data. For a new service with no existing MySQL, [`postgres`](/capabilities/postgres/) is the better-supported default. The Go migrations capability imports only the PostgreSQL driver for golang-migrate, so it does not run MySQL migrations.
+
+## What You Get
+
+Go (`adapter/mysqlrepo`):
+
+- `NewConnection(ConnectionConfig{DSN, MaxOpenConns, MaxIdleConns, ConnMaxLifetime}, logger)`, which returns a `*sql.DB` opened with the `mysql` driver from [go-sql-driver/mysql](https://github.com/go-sql-driver/mysql)
+- Defaults of 25 open connections, 5 idle, and a 5-minute connection lifetime. `MYSQL_MAX_OPEN_CONNS`, `MYSQL_MAX_IDLE_CONNS`, and `MYSQL_CONN_MAX_LIFETIME` override them
+- A `PingContext` with a 5-second timeout at startup
+- A shutdown hook that closes the pool. The generated `main` wires it
+- The DSN comes from `MYSQL_DSN`. It carries the password, so it is environment-only
+
+TypeScript (`src/infrastructure/database/`):
+
+- Prisma (the default): a shared `PrismaClient` with `connectDatabase()` and `disconnectDatabase()`
+- Drizzle (`OrmLibrary=drizzle`): a client on a [mysql2](https://github.com/sidorares/node-mysql2) promise pool, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`
+- A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables
+
+Not included: a repository layer, a health check, and schema models. The generated `main` does not call the TypeScript connect functions.
+
+## Go Implementation
+
+The Go capability opens the pool with `sql.Open("mysql", dsn)` and pings it at startup, so a bad DSN fails at boot instead of on the first query.
+
+```go
+// The generated main creates db from cfg.MySQL and closes it on shutdown.
+var name string
+err := db.QueryRowContext(ctx, "SELECT name FROM orders WHERE id = ?", orderID).Scan(&name)
+```
+
+MySQL uses `?` placeholders, not `$1`. Pass placeholders for every value. Never build the query with string concatenation.
+
+The startup wiring reads its settings from the platform config struct, so a service that adds `mysql` also needs `platform`.
+
+## TypeScript Implementation
+
+The Prisma path is the same as `postgres`. Add a model to `schema.prisma`, run `npx prisma generate`, and query through the shared client.
+
+```typescript
+import { connectDatabase, disconnectDatabase, prisma } from './infrastructure/database/prisma';
+
+await connectDatabase();
+
+// Once you have a User model in schema.prisma:
+const user = await prisma.user.findUnique({ where: { id: userId } });
+
+await disconnectDatabase();
+```
+
+With Drizzle, queries run through the `mysql2` pool and use the `examples` table from `schema.ts`:
+
+```typescript
+import { eq } from 'drizzle-orm';
+import { db } from './infrastructure/database/drizzle';
+import { examples } from './infrastructure/database/schema';
+
+const rows = await db.select().from(examples).where(eq(examples.id, id));
+```
+
+Both connect functions are exported. Nothing in the generated code calls them, so call them from your entrypoint.
 
 ## Requirements & Suggestions
 
 **Suggests:** [`uuid`](/capabilities/uuid/), [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+
+<Aside type="caution">
+Schema changes applied by hand drift between environments. Keep them in versioned migrations. On the Go side, the `migrations` capability covers PostgreSQL only, so MySQL schemas need another migration tool.
+</Aside>
 
 ## Add to Your Service
 
@@ -32,7 +89,7 @@ verikt add mysql
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="migrations" href="/capabilities/migrations/">Versioned schema migrations with golang-migrate.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">Versioned schema migrations. The Go side imports only the PostgreSQL driver.</Card>
   <Card title="uuid" href="/capabilities/uuid/">UUIDv7 primary keys for index-friendly IDs.</Card>
   <Card title="docker" href="/capabilities/docker/">Local MySQL instance via Docker Compose.</Card>
 </CardGrid>

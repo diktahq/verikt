@@ -51,12 +51,12 @@ var capabilityMeta = map[string]matrixEntry{
 	"nats":           {Category: "Messaging", Pattern: "NATS", Description: "Publisher and subscriber with request-reply"},
 
 	// Data
-	"postgres":      {Category: "Data", Pattern: "PostgreSQL Repository", Description: "pgx driver, connection pooling, repository pattern"},
-	"mysql":         {Category: "Data", Pattern: "MySQL Repository", Description: "Connection pooling, health checks, repository pattern"},
+	"postgres":      {Category: "Data", Pattern: "PostgreSQL", Description: "pgx v5 connection pool with a startup ping"},
+	"mysql":         {Category: "Data", Pattern: "MySQL", Description: "database/sql pool with go-sql-driver/mysql and a startup ping"},
 	"sqlite":        {Category: "Data", Pattern: "SQLite Repository", Description: "Pure-Go SQLite (modernc.org/sqlite), no CGO"},
 	"mongodb":       {Category: "Data", Pattern: "MongoDB Repository", Description: "Official Go driver, base repository per collection"},
 	"dynamodb":      {Category: "Data", Pattern: "DynamoDB Repository", Description: "AWS SDK v2 client and repository"},
-	"redis":         {Category: "Data", Pattern: "Redis Repository", Description: "Connection management, repository pattern"},
+	"redis":         {Category: "Data", Pattern: "Redis", Description: "go-redis client with a startup ping"},
 	"elasticsearch": {Category: "Data", Pattern: "Elasticsearch", Description: "go-elasticsearch v8 client with helpers to index, search and delete documents"},
 	"s3":            {Category: "Data", Pattern: "S3 Object Storage", Description: "AWS SDK v2 S3 client"},
 	"migrations":    {Category: "Data", Pattern: "Migrations", Description: "Versioned SQL migrations with golang-migrate"},

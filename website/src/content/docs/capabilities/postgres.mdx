@@ -1,72 +1,85 @@
 ---
 title: "postgres capability"
-description: "Add PostgreSQL to your Go or TypeScript service using the pgx driver or Prisma ORM, with connection pooling, health checks, and a repository scaffold."
+description: "Add PostgreSQL to a Go or TypeScript service. Go gets a pgx connection pool with a startup ping. TypeScript gets a Prisma or Drizzle client module. Repositories and schema models are yours to write."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`postgres` wires PostgreSQL into your service with connection pooling, health checks, and a repository scaffold ready to use.
+`postgres` connects a service to PostgreSQL. Go gets a configured pgx pool. TypeScript gets a Prisma or Drizzle client module. It does not ship a repository, a health check, or schema models.
 
 ## Why PostgreSQL
 
-Auto-increment integer IDs leak business data (your competitor can count your orders). Random UUIDs fragment B-tree indexes and degrade write performance at scale. Most databases force you to choose. PostgreSQL doesn't — use [UUIDv7](/capabilities/uuid/) for primary keys and you get both time-sortability and index efficiency.
+Auto-increment integer IDs leak business data: a competitor can count your orders by reading the highest ID. Random UUIDs fragment B-tree indexes and slow writes as tables grow. [UUIDv7](/capabilities/uuid/) keys avoid both problems, so use them for primary keys.
 
-The deeper reason to reach for PostgreSQL over a simpler option is its query model. JSONB lets you store semi-structured data in a proper column, with indexing and operators, without giving up the relational model around it. Full-text search, array types, window functions, and advisory locks are all built in. You rarely need a second database when you use PostgreSQL well.
+PostgreSQL is the default for relational data. JSONB stores semi-structured data in a column you can index, and window functions, full-text search, and advisory locks are built in. You rarely need a second database for a service that uses PostgreSQL well.
 
-That said, PostgreSQL is the right tool when you have relational data, need ACID transactions across multiple tables, or when your query patterns are complex enough that key-value lookups don't cut it. If you're storing a handful of configuration values, [Redis](/capabilities/redis/) is cheaper to operate. If you have purely hierarchical document data, [MongoDB](/capabilities/mongodb/) fits better. For most backend services with user data, order data, or any state that changes over time — PostgreSQL is the default.
+PostgreSQL is the wrong tool for a handful of configuration values. For that, [Redis](/capabilities/redis/) is cheaper to run. For purely hierarchical documents, [MongoDB](/capabilities/mongodb/) fits better.
 
 ## What You Get
 
-- Connection setup with pgx driver (Go) or Prisma ORM (TypeScript)
-- Connection pool configuration with sensible defaults
-- Health check that verifies the pool is reachable
-- Repository scaffold wired to your data layer
+Go (`adapter/pgxrepo`):
+
+- `NewPool(ConnectionConfig{URL, MaxConns, MinConns, MaxConnLife}, logger)`, which returns a `*pgxpool.Pool` from [pgx](https://github.com/jackc/pgx) v5
+- Defaults of 25 max connections, 5 min connections, and a 30-minute maximum connection lifetime. `POSTGRES_MAX_CONNS` and `POSTGRES_MIN_CONNS` override the first two
+- A `Ping` with a 5-second timeout at startup
+- A shutdown hook that closes the pool. The generated `main` wires it
+- The connection URL comes from `POSTGRES_URL`. It carries the password, so it is environment-only and cannot go in the YAML file
+
+TypeScript (`src/infrastructure/database/`):
+
+- Prisma (the default): a shared `PrismaClient` with `connectDatabase()` and `disconnectDatabase()`
+- Drizzle (`OrmLibrary=drizzle`): a client on the [postgres.js](https://github.com/porsager/postgres) driver, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`
+- A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables
+
+Not included: a repository layer, a health check, and schema models for your domain. The generated `main` does not call the TypeScript connect functions.
 
 ## Go Implementation
 
-The Go capability uses [pgx](https://github.com/jackc/pgx) — the most complete PostgreSQL driver for Go. It uses the native PostgreSQL wire protocol rather than the `database/sql` abstraction, which gives you access to PostgreSQL-specific features like `COPY`, `LISTEN/NOTIFY`, and proper handling of `pgtype` types.
-
-The scaffold sets up a `pgxpool.Pool` with connection limits and health check timeout configured via environment variables. Pool acquisition is timeout-aware using the request context, so a slow database doesn't silently block goroutines.
+The Go capability uses [pgx](https://github.com/jackc/pgx) v5 through `pgxpool`. It talks the PostgreSQL wire protocol directly, so PostgreSQL-specific types and features are available without a `database/sql` adapter.
 
 ```go
-// The pool is constructed once at startup and injected as a dependency.
-// Queries use context for deadline propagation.
-rows, err := pool.Query(ctx, "SELECT id, name FROM orders WHERE user_id = $1", userID)
+// The generated main creates the pool from cfg.Postgres and closes it on shutdown.
+var name string
+err := pool.QueryRow(ctx, "SELECT name FROM orders WHERE id = $1", orderID).Scan(&name)
 ```
 
-Health checks use `pool.Ping(ctx)` with a short timeout so your `/healthz` endpoint reflects actual pool state, not just that the process started.
+Pass the request context to every query. That is how a cancelled request or an expired deadline stops the query instead of holding a pooled connection.
 
-Pair with [migrations](/capabilities/migrations/) to manage schema changes, and [uuid](/capabilities/uuid/) for `uuid_generate_v7()` primary keys. If you need a testable abstraction over the pool, add [repository](/capabilities/repository/).
+The startup wiring reads its settings from the platform config struct, so a service that adds `postgres` also needs `platform`. The `platform` capability is listed under suggestions below.
 
 ## TypeScript Implementation
 
-The TypeScript capability uses [Prisma](https://www.prisma.io) by default — a type-safe ORM that generates a client from your schema file. The generated client covers the majority of query patterns without writing raw SQL, and the schema doubles as your migration source when combined with the [migrations](/capabilities/migrations/) capability.
-
-If you prefer SQL-first development, pass `--set OrmLibrary=drizzle` when scaffolding to switch to [Drizzle ORM](https://orm.drizzle.team). Drizzle exposes a fluent query builder that stays close to SQL and generates TypeScript types from your schema without a code generation step.
+The TypeScript capability uses Prisma by default. The client is generated from `schema.prisma`, so add a model there and run `npx prisma generate` before you query it.
 
 ```typescript
-// Prisma — schema-first, generated client
-const order = await prisma.order.findUnique({
-  where: { id: orderId },
-  include: { items: true },
-});
+import { connectDatabase, disconnectDatabase, prisma } from './infrastructure/database/prisma';
 
-// Drizzle — SQL-first, inline types
-const order = await db.select().from(orders).where(eq(orders.id, orderId));
+await connectDatabase();
+
+// Once you have a User model in schema.prisma:
+const user = await prisma.user.findUnique({ where: { id: userId } });
+
+await disconnectDatabase();
 ```
 
-Both options wire connection management through the platform lifecycle so the connection pool is opened on startup and gracefully closed on shutdown.
+Pass `--set OrmLibrary=drizzle` when you scaffold to get Drizzle instead. Drizzle queries are SQL-shaped and typed from `schema.ts`. The shipped table is `examples`:
+
+```typescript
+import { eq } from 'drizzle-orm';
+import { db } from './infrastructure/database/drizzle';
+import { examples } from './infrastructure/database/schema';
+
+const rows = await db.select().from(examples).where(eq(examples.id, id));
+```
+
+Both connect functions are exported, and nothing in the generated code calls them. Call them from your entrypoint so the pool or client opens at startup and closes on shutdown.
 
 ## Requirements & Suggestions
 
 **Suggests:** [`uuid`](/capabilities/uuid/), [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
 
 <Aside type="caution">
-PostgreSQL without migrations means schema changes are applied manually and inconsistently across environments. Add `migrations` from the start — retrofitting it later is painful.
-</Aside>
-
-<Aside type="tip">
-Auto-increment IDs leak row counts to clients and fragment indexes when combined with UUID foreign keys. Use `uuid` from day one to avoid a costly migration later.
+PostgreSQL without migrations means schema changes are applied by hand and drift between environments. Add [`migrations`](/capabilities/migrations/) from the start. Retrofitting it later is harder.
 </Aside>
 
 ## Add to Your Service
@@ -82,8 +95,8 @@ verikt add postgres
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="migrations" href="/capabilities/migrations/">Versioned schema migrations with golang-migrate.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">Versioned schema migrations. The Go side uses golang-migrate.</Card>
   <Card title="uuid" href="/capabilities/uuid/">UUIDv7 primary keys for index-friendly IDs.</Card>
-  <Card title="repository" href="/capabilities/repository/">Generic repository pattern using Go generics.</Card>
+  <Card title="repository" href="/capabilities/repository/">Repository interfaces in the domain layer. The postgres capability does not implement them.</Card>
   <Card title="docker" href="/capabilities/docker/">Local PostgreSQL instance via Docker Compose.</Card>
 </CardGrid>

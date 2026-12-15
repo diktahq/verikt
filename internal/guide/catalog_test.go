@@ -137,14 +137,22 @@ func TestWriteCatalog_EmptyCatalog(t *testing.T) {
 	}
 }
 
-func TestWriteCatalog_SuggestionsMaxFive(t *testing.T) {
-	catalog, _ := BuildCatalog(testCapFS(), []string{"http-api"})
+// TestWriteSuggestions_CapsAtFive checks the cap against a real overflow: the
+// fixture must produce more than five suggestions, so removing the cap in
+// writeSuggestions turns this red.
+func TestWriteSuggestions_CapsAtFive(t *testing.T) {
+	installed := []string{"http-api", "postgres", "mysql", "redis", "kafka-consumer", "grpc"}
+	suggestions, err := scaffold.ComputeSuggestions(goTemplates(), installed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(suggestions); n <= 5 {
+		t.Fatalf("fixture yields %d suggestions; it must yield more than five to test the cap", n)
+	}
 	var b strings.Builder
-	writeCatalog(&b, catalog, []string{"http-api"})
-	output := b.String()
-	count := strings.Count(output, "- Consider **")
-	if count > 5 {
-		t.Errorf("suggestions capped at 5, got %d", count)
+	writeSuggestions(&b, suggestions)
+	if n := strings.Count(b.String(), "**Add "); n != 5 {
+		t.Errorf("expected exactly five suggestions, got %d:\n%s", n, b.String())
 	}
 }
 

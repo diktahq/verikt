@@ -1,82 +1,80 @@
 ---
 title: "circuit-breaker capability"
-description: "Add a circuit breaker to your Go or TypeScript service to prevent cascading failures when external services degrade or go down."
+description: "Add a circuit breaker to a Go or TypeScript service. Go gets a small breaker built on the standard library. TypeScript gets an opossum wrapper with state logging."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`circuit-breaker` adds a circuit breaker wrapper to your service that stops cascading failures when external dependencies degrade.
+`circuit-breaker` wraps calls to an external dependency so that a degraded dependency fails fast instead of tying up your service.
 
 ## Why You Need This
 
-Every service that calls an external dependency — an HTTP API, a database, a message broker — inherits that dependency's failure modes. When the external service slows down, your requests pile up waiting for responses. Your connection pool fills. New requests start failing. Your service is now slow too, and your callers are inheriting the failure. That's a cascade.
+Every service that calls an external dependency inherits that dependency's failure modes. When the external service slows down, your requests wait on it, your connection pool fills, and new requests start failing too. Your callers then inherit the failure. That's a cascade.
 
-A circuit breaker solves this by tracking failure rates and tripping open when they exceed a threshold. Once open, calls fail fast without attempting the network hop. After a configurable timeout, the breaker moves to half-open and allows a probe request through. If it succeeds, the breaker closes and normal traffic resumes. If it fails, the breaker stays open.
+A circuit breaker tracks failures across calls. When they pass a threshold, it opens and calls fail immediately without touching the network. After a timeout it moves to half-open and lets a probe through. A successful probe closes it again. A failed probe reopens it.
 
-The difference between a circuit breaker and a timeout is scope. A timeout protects a single call. A circuit breaker protects the system — it accumulates failure evidence across calls and stops sending traffic to a dependency that's clearly unhealthy. Without one, every caller in your system will queue up against the failing service until thread or goroutine pools are exhausted.
+A timeout and a circuit breaker solve different problems. A timeout bounds one call. A breaker remembers failures across many calls and stops sending traffic to a dependency that is clearly unhealthy. Without one, every caller keeps queueing against the failing service.
 
 <Aside type="caution">
-An HTTP client without a circuit breaker is a production incident waiting to happen. A single slow external service can exhaust your connection pool and bring your service down with it.
+A call without a timeout or a breaker can hold a connection open for as long as the dependency stalls. Under load, that is how one slow dependency takes down the callers around it.
 </Aside>
 
 ## What You Get
 
-- Circuit breaker wrapper with open/half-open/closed state machine
-- Configurable failure threshold and reset timeout
-- Event logging when the breaker changes state
-- Typed error for fast-fail responses (`ErrCircuitOpen`)
+Go (`platform/circuitbreaker`):
+
+- `New(Config)` returns a `Breaker`. `Do(ctx, fn)` runs `fn` through it, and `State()` reports closed, open, or half-open
+- `Config` has `MaxFailures` (consecutive failures before opening), `Timeout` (how long to stay open), and `HalfOpenMax` (probes allowed in half-open). `DefaultConfig()` returns 5, 30 seconds, and 1
+- `ErrCircuitOpen`, returned without calling `fn` while the breaker is open
+
+TypeScript (`src/infrastructure/resilience/circuit-breaker.ts`):
+
+- `withCircuitBreaker(action, options)` wraps an async function in an [opossum](https://github.com/nodeshift/opossum) breaker. Defaults are a 3-second call timeout, a 50% error threshold, and a 10-second reset timeout
+- The open, half-open, and close transitions are logged to the console
+
+Neither provider ships metrics or a state-change callback. The Go breaker has no logging at all.
 
 ## Go Implementation
 
-The Go capability uses [sony/gobreaker](https://github.com/sony/gobreaker) — a clean, dependency-light circuit breaker library with a well-tested state machine. The scaffold wraps it in a thin function that takes any operation and returns an error with clear semantics.
-
-Configure the breaker through the `gobreaker.Settings` struct. The key parameters are `MaxRequests` (how many requests pass through in half-open state), `Interval` (the rolling window for counting failures), and `Timeout` (how long to stay open before probing).
+The Go breaker is part of the scaffold and uses only the standard library. There is no external dependency to track.
 
 ```go
-// Wrap any fallible call — the breaker handles state transitions.
-result, err := breaker.Execute(func() (interface{}, error) {
-    return client.GetOrder(ctx, orderID)
+cb := circuitbreaker.New(circuitbreaker.DefaultConfig())
+
+err := cb.Do(ctx, func(ctx context.Context) error {
+    return orders.Fetch(ctx, orderID)
 })
-if err == gobreaker.ErrOpenState {
-    // Fast fail — dependency is known unhealthy, skip the network hop.
+if errors.Is(err, circuitbreaker.ErrCircuitOpen) {
     return nil, ErrServiceUnavailable
 }
 ```
 
-The breaker's `OnStateChange` callback is wired to structured logging so state transitions are visible in your observability stack. When a breaker trips in production, you want a log entry with the name, new state, and timestamp — not silence.
+`Do` does not impose a time limit on `fn`. Pass a context with a deadline, or the call runs as long as the dependency takes. Every error from `fn` counts as a failure, including context cancellation, so cancelled requests can open the breaker.
+
+The breaker opens after `MaxFailures` consecutive failures. A success resets the count. Once open, it stays open for `Timeout`, then admits up to `HalfOpenMax` probes. A failed probe reopens it immediately.
 
 ## TypeScript Implementation
 
-The TypeScript capability uses [opossum](https://github.com/nodeshift/opossum) — a mature Node.js circuit breaker with a rich event API. The scaffold creates a typed wrapper factory function and wires the open/halfOpen/close events to structured logging.
-
-Opossum wraps an async function and returns a `CircuitBreaker` instance. Call `breaker.fire(...args)` instead of the raw function.
+The TypeScript capability wraps a single async function. The wrapper returns a function with the same arguments, so call sites change only where they call it.
 
 ```typescript
-import CircuitBreaker from 'opossum';
+import { withCircuitBreaker } from './infrastructure/resilience/circuit-breaker';
 
-const breaker = new CircuitBreaker(fetchOrder, {
-  timeout: 3000,          // fail the call if it takes longer than 3s
-  errorThresholdPercentage: 50,  // trip open at 50% failure rate
-  resetTimeout: 10000,    // wait 10s before probing in half-open
-});
+const fetchOrderSafe = withCircuitBreaker(fetchOrder, { timeout: 5000 });
 
-breaker.on('open', () => logger.warn('circuit breaker opened', { name: 'fetchOrder' }));
-breaker.on('halfOpen', () => logger.info('circuit breaker probing', { name: 'fetchOrder' }));
-breaker.on('close', () => logger.info('circuit breaker closed', { name: 'fetchOrder' }));
-
-const order = await breaker.fire(orderID);
+const order = await fetchOrderSafe(orderID);
 ```
 
-The event callbacks are the critical part. A circuit breaker that silently trips provides no operational signal — you find out it tripped when users complain, not when the breaker opens.
+While the circuit is open, the call rejects without running `fetchOrder`. Handle that rejection at the call site. The wrapper does not translate it into your domain errors.
 
 ## Pairing with Retry
 
-Circuit breaker and [retry](/capabilities/retry/) serve different purposes and work well together, but the order matters. Retry handles transient failures — a single request that fails due to a momentary network blip. The circuit breaker handles sustained failures — a dependency that's been degraded for multiple requests.
+Retry and circuit breaking handle different failures, and they compose in one order. Retry wraps the individual call and handles a single transient error. The circuit breaker wraps the retried call. When retry gives up, that counts as one failure against the breaker, and the breaker accumulates those failures across callers over time.
 
-The correct composition: retry wraps the individual call, circuit breaker wraps the retry. If a call fails and retry exhausts its attempts, that counts as one failure against the circuit breaker. The breaker accumulates evidence across multiple callers over time.
+The reverse order hides the problem. A breaker outside the retry sees only the final outcome, and a breaker inside the retry sees every attempt, which trips it on noise.
 
 <Aside type="tip">
-Pair `circuit-breaker` with `retry` for the full resilience stack: retry handles transient blips, circuit breaker handles sustained degradation.
+Pair `circuit-breaker` with [`retry`](/capabilities/retry/) for the full resilience stack. Retry handles transient blips, and the breaker handles sustained degradation.
 </Aside>
 
 ## Requirements & Suggestions
@@ -94,8 +92,6 @@ verikt add circuit-breaker
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="retry" href="/capabilities/retry/">Retry with backoff for transient failures before the circuit trips.</Card>
-  <Card title="http-client" href="/capabilities/http-client/">Resilient HTTP client that pairs with circuit breaker.</Card>
-  <Card title="timeout" href="/capabilities/timeout/">Context-based timeouts for individual calls.</Card>
-  <Card title="bulkhead" href="/capabilities/bulkhead/">Concurrency limiter to complement circuit breaking.</Card>
+  <Card title="retry" href="/capabilities/retry/">Retry with backoff for transient failures before the breaker counts them.</Card>
+  <Card title="http-client" href="/capabilities/http-client/">HTTP client with retry, timeout, and an internal breaker of its own.</Card>
 </CardGrid>

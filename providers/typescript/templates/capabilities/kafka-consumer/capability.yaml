@@ -1,5 +1,5 @@
 name: kafka-consumer
-description: "kafkajs consumer group — typed message handlers, graceful shutdown, dead-letter support"
+description: "kafkajs consumer group — typed message handlers and a shutdown function"
 suggests:
   - graceful
   - capability: platform

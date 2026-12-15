@@ -92,28 +92,28 @@ API versioning support.
 ## Data & Storage
 
 ### `postgres`
-PostgreSQL database with connection pooling and health checks.
+PostgreSQL database with a connection pool.
 
 <Tabs>
 <TabItem label="Go">
-Uses the [pgx](https://github.com/jackc/pgx) driver directly. **What you get:** Connection setup, pool configuration, health checks, repository scaffold.
+Uses the [pgx](https://github.com/jackc/pgx) driver directly. **What you get:** Connection pool with configurable sizes and a startup ping, closed on shutdown.
 </TabItem>
 <TabItem label="TypeScript">
-ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code, SQL-first query builder with `drizzle-orm` + `postgres`). Both include health check integration.
+ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code, SQL-first query builder with `drizzle-orm` + `postgres`). Both expose connect and disconnect helpers that nothing calls automatically.
 </TabItem>
 </Tabs>
 
 **Suggests:** `migrations`, `docker`, `uuid`
 
 ### `mysql`
-MySQL database with connection pooling and health checks.
+MySQL database with a connection pool.
 
 <Tabs>
 <TabItem label="Go">
-Uses `database/sql` with the MySQL driver. **What you get:** Connection setup with pool configuration, health checks, repository pattern scaffold.
+Uses `database/sql` with the MySQL driver. **What you get:** Connection pool with configurable sizes and a startup ping, closed on shutdown.
 </TabItem>
 <TabItem label="TypeScript">
-ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) with the MySQL provider (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code with `drizzle-orm` + `mysql2`). Both include health check integration.
+ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) with the MySQL provider (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code with `drizzle-orm` + `mysql2`). Both expose connect and disconnect helpers that nothing calls automatically.
 </TabItem>
 </Tabs>
 
@@ -155,14 +155,14 @@ AWS DynamoDB client built from a region, and a repository to put, get and query 
 **Suggests:** `platform`, `observability`
 
 ### `redis`
-Redis connection and repository pattern.
+Redis client with lifecycle hooks.
 
 <Tabs>
 <TabItem label="Go">
-Uses [go-redis](https://github.com/redis/go-redis). **What you get:** Connection management, repository pattern scaffold.
+Uses [go-redis](https://github.com/redis/go-redis). **What you get:** Client setup with a startup ping, closed on shutdown.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [ioredis](https://github.com/redis/ioredis) with lazy connect. **What you get:** Redis client with lazy connection, repository pattern scaffold, health check integration.
+Uses [ioredis](https://github.com/redis/ioredis) with lazy connect. **What you get:** Redis client with lazy connection and connect and disconnect helpers.
 </TabItem>
 </Tabs>
 
