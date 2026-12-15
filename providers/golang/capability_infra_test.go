@@ -1,10 +1,14 @@
 package golang
 
 import (
+	"errors"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -110,10 +114,9 @@ var copyLineRE = regexp.MustCompile(`(?m)^COPY (.+)$`)
 
 // The image's HEALTHCHECK probes a route the service serves. With health, the
 // router drops its basic /health/live and health serves /healthz instead, so
-// probing /health/live would mark every container unhealthy. health's routes
-// are registered by bootstrap's wiring.
+// probing /health/live would mark every container unhealthy.
 func TestDockerHealthcheckProbesARouteTheServiceServes(t *testing.T) {
-	for _, caps := range []string{"http-api,docker", "http-api,health,bootstrap,docker"} {
+	for _, caps := range []string{"http-api,docker", "http-api,health,docker"} {
 		t.Run(caps, func(t *testing.T) {
 			svc := scaffoldArch(t, "hexagonal", caps)
 			dockerfile, err := os.ReadFile(filepath.Join(svc, "Dockerfile"))
@@ -130,6 +133,40 @@ func TestDockerHealthcheckProbesARouteTheServiceServes(t *testing.T) {
 			}
 		})
 	}
+}
+
+// health's endpoints are served whether or not bootstrap wires main, and
+// registered once: chi panics on a second registration of the same route.
+func TestHealthRoutesAreRegisteredOnceWithOrWithoutBootstrap(t *testing.T) {
+	for _, caps := range []string{"http-api,health", "http-api,health,bootstrap"} {
+		t.Run(caps, func(t *testing.T) {
+			svc := scaffoldArch(t, "hexagonal", caps)
+			for _, route := range []string{"/healthz", "/readyz"} {
+				re := regexp.MustCompile(`\.Get\("` + regexp.QuoteMeta(route) + `"`)
+				if n := goFileMatchCount(t, svc, re); n != 1 {
+					t.Errorf("%s is registered %d times, want 1", route, n)
+				}
+			}
+		})
+	}
+}
+
+// goFileMatchCount counts matches of re across the .go files under dir.
+func goFileMatchCount(t *testing.T, dir string, re *regexp.Regexp) int {
+	t.Helper()
+	n := 0
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") {
+			return err
+		}
+		data, readErr := os.ReadFile(p)
+		n += len(re.FindAll(data, -1))
+		return readErr
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
 }
 
 var healthcheckPathRE = regexp.MustCompile(`http://localhost:8080(/\S*)`)
@@ -381,3 +418,131 @@ func TestSendRefusesLineBreaksInHeaders(t *testing.T) {
 	}
 }
 `
+
+// .env files hold the real credentials a developer copies from .env.example;
+// every architecture keeps them out of git, not only hexagonal, and keeps the
+// template itself tracked.
+func TestEveryArchitectureGitIgnoresDotEnvFiles(t *testing.T) {
+	for _, arch := range []string{"hexagonal", "layered", "clean", "flat"} {
+		t.Run(arch, func(t *testing.T) {
+			svc := scaffoldArch(t, arch, "http-api,docker")
+			for _, name := range []string{".env", ".env.local", ".env.production"} {
+				if !gitIgnores(t, svc, name) {
+					t.Errorf("%s is not git-ignored", name)
+				}
+			}
+			if gitIgnores(t, svc, ".env.example") {
+				t.Error(".env.example is git-ignored; it must stay tracked")
+			}
+		})
+	}
+}
+
+// gitIgnores reports whether git, reading dir's .gitignore, ignores name.
+func gitIgnores(t *testing.T, dir, name string) bool {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		if out, err := exec.CommandContext(t.Context(), "git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v\n%s", err, out)
+		}
+	}
+	cmd := exec.CommandContext(t.Context(), "git", "-C", dir, "-c", "core.excludesFile=", "check-ignore", "--no-index", "-q", name)
+	err := cmd.Run()
+	var exit *exec.ExitError
+	switch {
+	case err == nil:
+		return true
+	case errors.As(err, &exit) && exit.ExitCode() == 1:
+		return false
+	default:
+		t.Fatalf("git check-ignore %s: %v", name, err)
+		return false
+	}
+}
+
+// INV-003: every compose image is pinned to at least major.minor, so a
+// `docker compose pull` cannot silently move a developer to a new release,
+// and none comes from bitnami/, whose free images left Docker Hub in 2025.
+func TestComposeImagesArePinnedAndPullable(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "http-api,docker,mysql,postgres,redis,kafka-consumer,mailpit,mongodb")
+	var compose struct {
+		Services map[string]struct {
+			Image string `yaml:"image"`
+		} `yaml:"services"`
+	}
+	readYAML(t, filepath.Join(svc, "docker-compose.yml"), &compose)
+	images := 0
+	for name, s := range compose.Services {
+		if s.Image == "" {
+			continue
+		}
+		images++
+		if strings.HasPrefix(s.Image, "bitnami/") {
+			t.Errorf("service %s uses %s; bitnami images are no longer published", name, s.Image)
+		}
+		if _, tag, _ := strings.Cut(s.Image, ":"); !minorTagRE.MatchString(tag) {
+			t.Errorf("service %s image %s is not pinned to major.minor", name, s.Image)
+		}
+	}
+	if images < 6 {
+		t.Fatalf("expected six backing-service images; found %d", images)
+	}
+}
+
+var minorTagRE = regexp.MustCompile(`^v?\d+\.\d+`)
+
+// The runtime image's Alpine release still gets security fixes: 3.19 reached
+// end of life in November 2025. 3.22 is the oldest branch supported in
+// December 2026 (until May 2027).
+func TestDockerfileRuntimeAlpineIsSupported(t *testing.T) {
+	dockerfile := readFile(t, filepath.Join(scaffoldArch(t, "layered", "http-api,docker"), "Dockerfile"))
+	m := regexp.MustCompile(`(?m)^FROM alpine:3\.(\d+)$`).FindStringSubmatch(dockerfile)
+	if m == nil {
+		t.Fatalf("no pinned alpine:3.N runtime stage:\n%s", dockerfile)
+	}
+	if minor, _ := strconv.Atoi(m[1]); minor < 22 {
+		t.Errorf("runtime image alpine:3.%s is past end of life", m[1])
+	}
+}
+
+// Kafka runs as one broker, so every internal topic must ask for one replica:
+// once any KAFKA_* variable is set the image drops its single-node defaults,
+// and a topic left at three replicas cannot be created. Each healthcheck
+// starts a JVM, so the probe needs a start period before failures count.
+func TestComposeKafkaFitsASingleBroker(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "http-api,docker,kafka-consumer")
+	var compose struct {
+		Services map[string]yaml.Node `yaml:"services"`
+	}
+	readYAML(t, filepath.Join(svc, "docker-compose.yml"), &compose)
+	node, ok := compose.Services["kafka"]
+	if !ok {
+		t.Fatal("no kafka service")
+	}
+	var kafka struct {
+		Environment map[string]any `yaml:"environment"`
+		Healthcheck struct {
+			StartPeriod string `yaml:"start_period"`
+		} `yaml:"healthcheck"`
+	}
+	if err := node.Decode(&kafka); err != nil {
+		t.Fatalf("decode kafka service: %v", err)
+	}
+	for _, key := range []string{
+		"KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR",
+		"KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR",
+		"KAFKA_TRANSACTION_STATE_LOG_MIN_ISR",
+		"KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR",
+		"KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR",
+	} {
+		if got := fmt.Sprint(kafka.Environment[key]); got != "1" {
+			t.Errorf("%s = %s, want 1 on a single broker", key, got)
+		}
+	}
+	if kafka.Healthcheck.StartPeriod == "" {
+		t.Error("kafka healthcheck has no start_period; a slow JVM start marks the broker unhealthy")
+	}
+}

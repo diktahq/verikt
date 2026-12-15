@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -58,5 +59,23 @@ func TestRenderedComposePublishesPortsOnLoopbackOnly(t *testing.T) {
 	}
 	if published < 5 {
 		t.Fatalf("expected the app, postgres, mysql, redis and mongodb ports; found %d", published)
+	}
+}
+
+// INV-003: every compose image is pinned to at least major.minor.
+func TestComposeImagesArePinnedToMajorMinor(t *testing.T) {
+	svc := scaffoldTS(t, "hexagonal", "http-api,docker,postgres,mysql,redis,mongodb")
+	data, err := os.ReadFile(filepath.Join(svc, "docker-compose.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	images := regexp.MustCompile(`(?m)^\s+image:\s*(\S+)$`).FindAllStringSubmatch(string(data), -1)
+	if len(images) < 4 {
+		t.Fatalf("expected four backing-service images; found %v", images)
+	}
+	for _, m := range images {
+		if _, tag, _ := strings.Cut(m[1], ":"); !regexp.MustCompile(`^v?\d+\.\d+`).MatchString(tag) {
+			t.Errorf("image %s is not pinned to major.minor", m[1])
+		}
 	}
 }

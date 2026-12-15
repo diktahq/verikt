@@ -119,7 +119,13 @@ func NewRouter(logger *slog.Logger, timeouts Timeouts, registerAPI func(chi.Rout
 		{{- else}}
 		r.Use(middleware.Timeout(timeouts.Request))
 		{{- end}}
-		{{- if not .HasHealth}}
+		{{- if .HasHealth}}
+
+		// Health endpoints, served with or without the bootstrap capability.
+		health := NewHealthHandler()
+		r.Get("/healthz", health.Liveness)
+		r.Get("/readyz", health.Readiness)
+		{{- else}}
 
 		// Basic health check endpoints.
 		r.Get("/health/live", func(w http.ResponseWriter, _ *http.Request) {
