@@ -1,18 +1,18 @@
 ---
 title: "graphql capability"
-description: "Scaffold a GraphQL API in Go using gqlgen code generation, with schema definition, resolver scaffolding, and a development playground."
+description: "Scaffold a GraphQL API in Go using gqlgen code generation, with schema definition and resolver scaffolding."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`graphql` adds a gqlgen-powered GraphQL API to your Go service, including schema, resolvers, and a development playground.
+`graphql` adds a gqlgen-powered GraphQL API to your Go service, including schema, resolvers, and gqlgen code generation. You mount the HTTP handler yourself; no playground is served.
 
 ## What You Get
 
 - gqlgen configuration
 - Schema definition
 - Resolver scaffolding
-- Playground for development
+- gqlgen config and `tools_gqlgen.go` for code generation
 
 ## When to Use
 

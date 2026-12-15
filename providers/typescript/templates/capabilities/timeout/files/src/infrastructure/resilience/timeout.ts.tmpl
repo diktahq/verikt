@@ -1,4 +1,5 @@
-// withTimeout wraps any promise with an AbortController-based deadline.
+// withTimeout races any promise against a setTimeout deadline (Promise.race).
+// The underlying work is not cancelled when the deadline fires.
 // Throws TimeoutError if the promise does not resolve within the given duration.
 //
 // Usage:

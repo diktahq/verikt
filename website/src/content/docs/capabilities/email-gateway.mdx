@@ -10,12 +10,12 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 ## What You Get
 
 - Email gateway interface
-- Provider implementation
+- `Provider` interface; the only shipped implementation is `mailpit` for local development
 - Template support
 
 ## When to Use
 
-Use `email-gateway` for transactional emails — welcome emails, password resets, order confirmations. The interface abstraction lets you test with `mailpit` locally and swap to SendGrid, SES, or Postmark in production without touching your application logic.
+Use `email-gateway` for transactional emails — welcome emails, password resets, order confirmations. The interface abstraction lets you test with `mailpit` locally and implement `Provider` for SendGrid, SES, or Postmark in production without touching your application logic.
 
 ## Requirements & Suggestions
 

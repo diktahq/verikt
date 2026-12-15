@@ -1,6 +1,6 @@
 ---
 title: "graceful capability"
-description: "Add standalone graceful shutdown to your Go service with OS signal handling, ordered component shutdown, and configurable timeouts."
+description: "Add standalone graceful shutdown to your Go service with OS signal handling, and ordered component shutdown."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -10,7 +10,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 ## What You Get
 
 - Signal handling
-- Ordered shutdown with timeouts
+- Cleanup functions run in reverse registration order on shutdown
 - Component registration
 
 ## When to Use

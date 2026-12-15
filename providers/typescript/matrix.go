@@ -18,11 +18,11 @@ var capabilityMeta = map[string]matrixEntry{
 
 	// Platform
 	"platform":  {Category: "Platform", Pattern: "Platform Layer", Description: "Env config validated with envalid, structured logging with pino"},
-	"bootstrap": {Category: "Platform", Pattern: "Bootstrap / Composition Root", Description: "Thin index.ts delegates to wiring layer for testable dependency injection"},
+	"bootstrap": {Category: "Platform", Pattern: "Bootstrap / Composition Root", Description: "Thin index.ts that wires platform, HTTP server and shutdown in main()"},
 	"graceful":  {Category: "Platform", Pattern: "Graceful Shutdown", Description: "SIGTERM/SIGINT handler with registered shutdown hooks and 30s timeout"},
 
 	// Transport
-	"http-api":    {Category: "Transport", Pattern: "HTTP API", Description: "Express, Fastify, or Hono — routes, JSON responses, error middleware"},
+	"http-api":    {Category: "Transport", Pattern: "HTTP API", Description: "Express, Fastify, or Hono — server setup; error middleware ships for Express only"},
 	"http-client": {Category: "Transport", Pattern: "HTTP Client", Description: "Typed fetch wrapper with timeout and base URL — Node 20 built-in fetch"},
 
 	// Observability
@@ -42,7 +42,7 @@ var capabilityMeta = map[string]matrixEntry{
 
 	// Resilience
 	"circuit-breaker": {Category: "Resilience", Pattern: "Circuit Breaker", Description: "opossum — prevents cascade failures from slow external services"},
-	"retry":           {Category: "Resilience", Pattern: "Retry with Backoff", Description: "p-retry — exponential backoff with jitter for transient failures"},
+	"retry":           {Category: "Resilience", Pattern: "Retry with Backoff", Description: "p-retry — exponential backoff for transient failures; no jitter by default"},
 	"timeout":         {Category: "Resilience", Pattern: "Timeout", Description: "Promise.race timeout wrapper for any async operation"},
 	"idempotency":     {Category: "Resilience", Pattern: "Idempotency Keys", Description: "Redis-backed store — prevents duplicate side effects on retry"},
 

@@ -1,5 +1,5 @@
 name: htmx
-description: "HTMX integration for server-driven interactivity without JavaScript"
+description: "HTMX request and response header helpers for server-driven partials"
 requires:
   - http-api
   - templ

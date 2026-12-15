@@ -1,5 +1,5 @@
 name: saga
-description: "Saga orchestrator for distributed transactions"
+description: "In-memory saga orchestrator with reverse-order compensation"
 requires: [event-bus]
 suggests: [observability, outbox]
 conflicts: []

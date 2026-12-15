@@ -1,5 +1,5 @@
 name: repository
-description: "Generic repository pattern using Go generics"
+description: "Generic repository interfaces using Go generics"
 requires: []
 suggests:
   - postgres

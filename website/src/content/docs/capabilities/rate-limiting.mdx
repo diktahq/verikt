@@ -1,6 +1,6 @@
 ---
 title: "rate-limiting capability"
-description: "Add a token bucket rate limiter to your Go service with per-endpoint configuration to prevent API abuse."
+description: "Add a token bucket rate limiter to your Go service keyed by client IP to prevent API abuse."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -10,7 +10,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 ## What You Get
 
 - Per-client-IP token bucket middleware: `RateLimiter(ctx, rps, burst, logger)`
-- Per-endpoint configuration
+- Per-client-IP limit set by `rps` and `burst`; mount it on a route group to scope it
 
 The client IP is the TCP peer, or the IP recorded by chi's trusted `ClientIPFrom*` middleware when you run behind a proxy, so a spoofed `X-Forwarded-For` cannot buy a fresh bucket. At most 100,000 clients are tracked at once; past that, new clients get 429 until idle ones are swept. The sweep goroutine stops when `ctx` is cancelled.
 

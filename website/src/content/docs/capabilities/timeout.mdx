@@ -1,6 +1,6 @@
 ---
 title: "timeout capability"
-description: "Add context-based timeout middleware to your Go service with configurable per-route timeouts and context cancellation propagation."
+description: "Add context-based timeout middleware to your Go service with a configurable request timeout and context cancellation propagation."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -10,7 +10,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 ## What You Get
 
 - Timeout middleware
-- Configurable per-route timeouts
+- One `Default` timeout applied to every route the middleware wraps
 - Context cancellation propagation
 
 ## When to Use

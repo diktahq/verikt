@@ -64,7 +64,7 @@ func (s *PlaceOrderSaga) Steps() []saga.Step {
 }
 ```
 
-State is persisted between steps so the saga can resume after a process crash.
+Completed steps are held in memory. A process crash loses the saga's progress.
 
 ## How verikt Supports It
 

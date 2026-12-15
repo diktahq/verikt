@@ -11,7 +11,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 - Semaphore-based concurrency limiter
 - Configurable max concurrent operations
-- Timeout support
+- Non-blocking acquire: returns `ErrBulkheadFull` at once when no slot is free
 
 ## When to Use
 

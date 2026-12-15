@@ -79,13 +79,13 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 | Capability | What You Get | Key Patterns |
 |-----------|-------------|--------------|
 | `auth-jwt` | JWT middleware for HTTP | Claims extraction, route-level auth |
-| `oauth2` | OAuth2 middleware, callback handler, token exchange | Client credentials and authorization code flows; requires `http-api` |
-| `rate-limiting` | Token bucket limiter | Per-endpoint rate limits via middleware |
+| `oauth2` | OAuth2 middleware, callback handler, token exchange | Authorization code flow and token introspection; requires `http-api` |
+| `rate-limiting` | Token bucket limiter | Per-client-IP rate limits via middleware |
 | `cors` | CORS middleware with defaults | Configurable origins, methods, headers, max-age |
 | `validation` | go-playground/validator wrapper | Structured field errors, domain-friendly messages |
 | `encryption` | AES-256-GCM `Encryptor` | At-rest encryption helpers |
 | `multi-tenancy` | Tenant resolver, context helpers, HTTP middleware | Tenant ID carried in request context; requires `http-api` |
-| `feature-flags` | `Evaluator` interface with a local, config-backed implementation | Boolean flags with local config fallback |
+| `feature-flags` | `Evaluator` interface with a local, config-backed implementation | Boolean flags from an in-memory map |
 
 ### Observability
 
@@ -93,7 +93,7 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 |-----------|-------------|--------------|
 | `observability` | Prometheus metrics | Request and error counters, duration histogram, `promhttp` handler to mount |
 | `request-id` | Request ID middleware | Extract or generate UUID, context propagation, response header |
-| `audit-log` | Structured audit trail | Actor/action/resource logging, slog backend, compliance-ready |
+| `audit-log` | Structured audit trail | Actor/action/resource logging, slog backend |
 
 ### Frontend
 
@@ -113,15 +113,15 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 | `devcontainer` | `.devcontainer/devcontainer.json` and `Dockerfile` | VS Code Go tooling preconfigured |
 | `makefile` | `Makefile` | `build`, `test`, `lint`, `run`, `docker-build`, `clean`, `help` targets |
 | `worker` | Background job processor | Worker pool, graceful shutdown, error collection |
-| `scheduler` | Cron-style periodic tasks | Interval-based execution, context cancellation |
-| `http-client` | Resilient outbound HTTP | Retry, timeout, observability |
+| `scheduler` | Interval-based periodic tasks | Interval-based execution, context cancellation |
+| `http-client` | Resilient outbound HTTP | Retry, timeout, circuit breaker |
 | `email-gateway` | Email adapter | Provider abstraction, adapter pattern |
 
 ### Quality
 
 | Capability | What You Get | Key Patterns |
 |-----------|-------------|--------------|
-| `testing` | Test helpers, example tests | Table-driven tests, test fixtures |
+| `testing` | Test helpers, example tests | Helpers (Ptr, MustJSON, FixedTime), example service test file |
 | `linting` | `.golangci.yaml` config | Curated linter set for production Go |
 | `pre-commit` | Pre-commit hook config | Automated checks before every commit |
 | `ci-github` | Issue/PR templates | Standardized GitHub workflows |

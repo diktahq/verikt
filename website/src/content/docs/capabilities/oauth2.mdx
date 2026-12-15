@@ -1,11 +1,11 @@
 ---
 title: "oauth2 capability"
-description: "Add OAuth2 client credentials and authorization code flow to your Go service with token exchange, callback handler, and session management."
+description: "Add the OAuth2 authorization code flow to your Go service with login and callback handlers, single-use state validation, and token introspection middleware."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`oauth2` adds OAuth2 flow support to your Go service, handling token exchange and callback routing for both client credentials and authorization code flows.
+`oauth2` adds OAuth2 flow support to your Go service, handling token exchange and callback routing for the authorization code flow, plus introspection middleware for Bearer tokens.
 
 ## What You Get
 
@@ -37,6 +37,6 @@ verikt add oauth2
 
 <CardGrid>
   <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT validation for tokens issued after OAuth2 exchange.</Card>
-  <Card title="redis" href="/capabilities/redis/">Session storage for OAuth2 state and tokens.</Card>
+  <Card title="redis" href="/capabilities/redis/">Shared state storage for OAuth2 when you run more than one instance. The flow keeps state in memory by default.</Card>
   <Card title="cors" href="/capabilities/cors/">CORS headers for browser-based OAuth2 flows.</Card>
 </CardGrid>

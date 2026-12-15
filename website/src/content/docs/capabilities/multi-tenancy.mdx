@@ -1,11 +1,11 @@
 ---
 title: "multi-tenancy capability"
-description: "Add row-level tenant isolation to your Go service with tenant middleware, context-based propagation, and query scoping helpers."
+description: "Add tenant resolution to your Go service with HTTP middleware, context-based tenant propagation, and a TenantResolver you implement."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`multi-tenancy` adds row-level tenant isolation to your Go service, ensuring every request is scoped to the authenticated tenant.
+`multi-tenancy` adds tenant resolution to your Go service, so every request carries the tenant of the authenticated identity.
 
 ## What You Get
 
@@ -14,7 +14,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## When to Use
 
-Use `multi-tenancy` for SaaS applications serving multiple organizations. Every query must be scoped by tenant — missing a scope is a data leak. The middleware never reads the tenant from a header, which any caller can spoof. It asks a `TenantResolver` that you implement from verified identity, such as a tenant claim your auth middleware has checked.
+Use `multi-tenancy` for SaaS applications serving multiple organizations. The capability does not scope queries for you: every query must filter by tenant, and a missing filter is a data leak. The middleware never reads the tenant from a header, which any caller can spoof. It asks a `TenantResolver` that you implement from verified identity, such as a tenant claim your auth middleware has checked.
 
 A new project starts with `tenant.NotConfigured`, which refuses every request with 500 until you replace it. verikt cannot know which claim carries your tenant, and a default that guessed would have to trust something the client sends. A resolver that returns an error, or an empty tenant, gets a 403.
 
@@ -36,6 +36,6 @@ verikt add multi-tenancy
 
 <CardGrid>
   <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication for verified tenant identity.</Card>
-  <Card title="audit-log" href="/capabilities/audit-log/">Audit trail scoped per tenant for compliance.</Card>
+  <Card title="audit-log" href="/capabilities/audit-log/">Audit trail. The tenant ID appears only if your code records it.</Card>
   <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. Tenant is not a metric label until you add it.</Card>
 </CardGrid>

@@ -1,6 +1,6 @@
 ---
 title: "htmx capability"
-description: "Add HTMX integration to your Go service for server-driven interactivity using partial rendering and HTML swaps — no JavaScript framework needed."
+description: "Add HTMX request and response helpers to your Go service for server-driven partial rendering. Your layout loads the htmx script."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -11,11 +11,11 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 - HTMX response helpers
 - Partial rendering patterns
-- Swap configuration
+- `IsHTMXRequest`, `HTMXMiddleware` (sets `Vary: HX-Request`), `SetHTMXTrigger`, and `SetHTMXRedirect`
 
 ## When to Use
 
-Use `htmx` when you want interactive UIs without a JavaScript framework. HTMX sends AJAX requests and swaps HTML fragments returned by your Go handlers — the browser stays in sync with the server without a separate frontend build step.
+Use `htmx` when you want interactive UIs without a JavaScript framework. The capability ships Go helpers, not the htmx library. HTMX sends AJAX requests and swaps HTML fragments returned by your Go handlers — the browser stays in sync with the server without a separate frontend build step.
 
 ## Requirements & Suggestions
 

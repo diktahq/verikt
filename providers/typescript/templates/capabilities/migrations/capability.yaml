@@ -1,5 +1,5 @@
 name: migrations
-description: "Prisma database migrations — versioned schema changes with migrate dev/deploy"
+description: "Prisma migrations folder for versioned schema changes via migrate dev/deploy; Drizzle gets an empty drizzle/ placeholder"
 suggests:
   - postgres
   - mysql

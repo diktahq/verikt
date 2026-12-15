@@ -22,7 +22,7 @@ REST API with a full middleware chain and structured error responses.
 Built on [Chi](https://github.com/go-chi/chi) v5. **What you get:** Chi router, middleware chain (Recoverer, RequestID, OTel, request logging, security headers; forwarding headers are not trusted), RFC 7807 Problem Detail error responses, pagination helpers, OpenAPI spec, handler patterns with request/response types.
 </TabItem>
 <TabItem label="TypeScript">
-Framework is chosen during scaffold (Express, Fastify, or Hono). **What you get:** Router setup, middleware chain, RFC 7807-compatible error responses, handler patterns with typed request/response shapes.
+Framework is chosen during scaffold (Express, Fastify, or Hono). **What you get:** Server setup for the chosen framework, with health and request-ID wiring when those capabilities are installed. Express ships an error middleware that returns `{ error }` JSON; Fastify and Hono ship no error handler. No RFC 7807 responses.
 </TabItem>
 </Tabs>
 
@@ -36,7 +36,7 @@ gRPC service with [buf](https://buf.build/) tooling.
 ### `graphql`
 GraphQL API with [gqlgen](https://gqlgen.com/) code generation.
 
-**What you get:** gqlgen config, schema definition, resolver scaffolding, playground for development.
+**What you get:** gqlgen config, schema definition, resolver scaffolding, gqlgen code generation.
 
 **Suggests:** `auth-jwt`, `observability`, `health`
 
@@ -71,14 +71,14 @@ Cross-Origin Resource Sharing middleware.
 ### `rate-limiting`
 Token bucket rate limiter.
 
-**What you get:** Rate limiting middleware, per-endpoint configuration.
+**What you get:** Rate limiting middleware, per-client-IP limits set by `rps` and `burst`.
 
 **Requires:** `http-api`
 
 ### `timeout`
 Context-based timeout middleware for HTTP handlers and service calls.
 
-**What you get:** Timeout middleware, configurable per-route timeouts, context cancellation propagation.
+**What you get:** Timeout middleware, a configurable request timeout, context cancellation propagation.
 
 **Requires:** `http-api`
 
@@ -127,7 +127,7 @@ MongoDB connection with collection abstractions and repository pattern.
 Uses the official Go driver. **What you get:** Client connection, database/collection abstractions, repository pattern, BSON helpers.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [Mongoose ODM](https://mongoosejs.com/). **What you get:** Mongoose connection, schema definitions, model abstractions, repository pattern scaffold.
+Uses [Mongoose ODM](https://mongoosejs.com/). **What you get:** `connectDatabase` and `disconnectDatabase` helpers around a Mongoose connection. No schemas, models or repositories ship.
 </TabItem>
 </Tabs>
 
@@ -141,7 +141,7 @@ SQLite database for embedded or single-node applications.
 Uses [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) — pure Go, no CGO required. **What you get:** Database connection, query helpers.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) with WAL mode enabled. **What you get:** Synchronous database client, query helpers, WAL journal mode for concurrent reads.
+Uses [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) with WAL mode enabled. **What you get:** Synchronous database client via `getDatabase()` and `closeDatabase()`, WAL journal mode for concurrent reads, foreign keys on. No query helpers ship.
 </TabItem>
 </Tabs>
 
@@ -178,7 +178,7 @@ Elasticsearch client with helpers to index, search and delete documents.
 ### `s3`
 AWS S3 object storage client.
 
-**What you get:** S3 client setup, upload/download operations, presigned URLs, multipart upload support.
+**What you get:** S3 client setup, upload, download, and delete operations.
 
 **Suggests:** `platform`, `observability`
 
@@ -199,7 +199,7 @@ Data access abstraction with a base implementation covering common CRUD operatio
 
 <Tabs>
 <TabItem label="Go">
-Uses Go generics for type-safe repositories. **What you get:** Generic repository interface and base implementation with common CRUD operations.
+Uses Go generics for type-safe repositories. **What you get:** Generic repository and pagination interfaces.
 </TabItem>
 <TabItem label="TypeScript">
 Uses an abstract `PrismaBaseRepository` class. **What you get:** Abstract base with `toDomain` and `toPersistence` hooks, typed CRUD methods, enforced mapping between persistence and domain models.
@@ -218,7 +218,7 @@ Uses [Squirrel](https://github.com/Masterminds/squirrel). **What you get:** Quer
 ### `sqlc`
 Compile SQL to type-safe Go code — write `.sql` query files, get generated Go functions.
 
-Uses [sqlc](https://sqlc.dev/). **What you get:** `sqlc.yaml` config, example `.sql` query files with annotations, `sqlc generate` wired into the build, generated Go functions with full type safety at compile time.
+Uses [sqlc](https://sqlc.dev/). **What you get:** `sqlc.yaml` config and empty `queries/` and `schema/` folders with annotation examples in comments. You write the `.sql` files and run `sqlc generate` yourself.
 
 **Suggests:** `postgres`, `mysql`, `migrations`
 
@@ -239,7 +239,7 @@ Kafka consumer with handler pattern.
 ### `event-bus`
 In-process domain event bus with publish/subscribe pattern.
 
-**What you get:** Event publisher, subscriber interface, async event dispatch.
+**What you get:** Event publisher, subscriber interface, synchronous event dispatch.
 
 ### `outbox`
 Transactional outbox pattern for reliable event publishing.
@@ -251,9 +251,9 @@ The default approach — publishing events directly after a database write — l
 **Suggests:** `postgres`, `event-bus`, `scheduler`
 
 ### `saga`
-Saga orchestrator for distributed transactions.
+Saga orchestrator with step compensation, in memory.
 
-**What you get:** Saga definition, step executor, compensation logic, state persistence.
+**What you get:** Saga definition, step executor, compensation logic, in-memory state.
 
 **Requires:** `event-bus` · **Suggests:** `observability`, `outbox`
 
@@ -277,7 +277,7 @@ Retry logic with backoff strategies.
 ### `bulkhead`
 Concurrency limiter using semaphore pattern for load isolation.
 
-**What you get:** Semaphore-based concurrency limiter, configurable max concurrent operations, timeout support.
+**What you get:** Semaphore-based concurrency limiter, configurable max concurrent operations, fails fast when full.
 
 **Suggests:** `observability`, `circuit-breaker`
 
@@ -291,7 +291,7 @@ Idempotency key support for safe retries.
 ### `graceful`
 Standalone graceful shutdown manager.
 
-**What you get:** Signal handling, ordered shutdown with timeouts, component registration.
+**What you get:** Signal handling, ordered shutdown, component registration.
 
 **Conflicts:** `platform` (platform includes its own shutdown manager)
 
@@ -305,21 +305,21 @@ JWT authentication middleware.
 **Requires:** `http-api`
 
 ### `oauth2`
-OAuth2 client credentials and authorization code flow.
+OAuth2 authorization code flow.
 
-**What you get:** OAuth2 provider integration, token exchange, callback handler, session management.
+**What you get:** OAuth2 login and callback handlers, token exchange, token introspection middleware.
 
 **Requires:** `http-api` · **Suggests:** `auth-jwt`
 
 ### `encryption`
 At-rest encryption helpers using AES-256-GCM.
 
-**What you get:** Encrypt/decrypt functions, key management helpers, field-level encryption for sensitive data.
+**What you get:** Encrypt/decrypt functions and base64 string helpers.
 
 ### `multi-tenancy`
-Row-level tenant isolation with tenant context middleware.
+Tenant resolution with context propagation and HTTP middleware.
 
-**What you get:** Tenant middleware, context-based tenant propagation, query scoping helpers.
+**What you get:** Tenant middleware, context-based tenant propagation, the TenantResolver interface.
 
 **Requires:** `http-api` · **Suggests:** `auth-jwt`, `observability`
 
@@ -354,12 +354,12 @@ Uses [OpenTelemetry](https://opentelemetry.io/). **What you get:** `@opentelemet
 ### `audit-log`
 Audit logging for sensitive operations.
 
-**What you get:** Audit log writer, structured audit events, configurable retention.
+**What you get:** Audit log writer, structured audit events written through slog.
 
 ### `http-client`
 Resilient HTTP client with retry and observability.
 
-**What you get:** HTTP client with retry, timeout, and observability built in.
+**What you get:** HTTP client with retry, timeout, and a circuit breaker built in.
 
 **Suggests:** `circuit-breaker`, `retry`
 
@@ -368,12 +368,12 @@ Resilient HTTP client with retry and observability.
 ### `templ`
 Type-safe HTML templating with [templ](https://templ.guide/) — server-rendered components.
 
-**What you get:** templ setup, layout components, page templates, hot reload configuration.
+**What you get:** templ setup, layout components, page templates.
 
 **Requires:** `http-api` · **Suggests:** `htmx`, `static-assets`
 
 ### `htmx`
-[HTMX](https://htmx.org/) integration for server-driven interactivity without JavaScript.
+[HTMX](https://htmx.org/) request and response helpers for server-driven partial rendering. Your layout loads the htmx script.
 
 **What you get:** HTMX response helpers, partial rendering patterns, swap configuration.
 
@@ -398,7 +398,7 @@ Internationalization with message catalogs and locale middleware.
 ### `email-gateway`
 Email sending with provider abstraction.
 
-**What you get:** Email gateway interface, provider implementation, template support.
+**What you get:** Email gateway interface, `Provider` interface, template support.
 
 **Suggests:** `i18n`, `mailpit`
 
@@ -458,16 +458,16 @@ Time-sortable UUIDs (UUIDv7) for database-friendly primary keys.
 ## Feature Management
 
 ### `feature-flags`
-Feature flag evaluation with local config fallback.
+Feature flag evaluation from an in-memory flag map.
 
-**What you get:** Flag evaluator, YAML-based flag definitions, context-aware evaluation.
+**What you get:** Flag evaluator over an in-memory flag map, flag constants.
 
 **Suggests:** `platform`, `observability`
 
 ### `scheduler`
-Cron-style periodic task scheduling.
+Interval-based periodic task scheduling.
 
-**What you get:** Cron-like scheduler, job registration, configurable intervals.
+**What you get:** Fixed-interval scheduler, task registration, configurable intervals.
 
 ## Development & DevOps
 
@@ -489,14 +489,14 @@ GitHub workflow and templates.
 ### `ci-gitlab`
 GitLab CI/CD pipeline configuration.
 
-**What you get:** `.gitlab-ci.yml` with build, test, lint, and deploy stages.
+**What you get:** `.gitlab-ci.yml` with lint, test, build, and docker stages.
 
 **Suggests:** `docker`, `linting`, `testing` · **Conflicts:** `ci-github`
 
 ### `ci-bitbucket`
 Bitbucket Pipelines CI/CD configuration.
 
-**What you get:** `bitbucket-pipelines.yml` with build, test, and deploy steps.
+**What you get:** `bitbucket-pipelines.yml` with build and test steps.
 
 **Suggests:** `linting`, `testing`
 
@@ -513,26 +513,26 @@ Linting configuration with a curated rule set.
 **What you get:** `.golangci.yaml` with curated linter set (errcheck, govet, staticcheck, bodyclose, noctx, and more).
 </TabItem>
 <TabItem label="TypeScript">
-**What you get:** ESLint config with `@typescript-eslint/recommended`, Prettier integration, and `lint-staged` configuration for pre-commit enforcement.
+**What you get:** ESLint config with `@typescript-eslint` recommended and strict rules, type-aware. Prettier is installed as a dev dependency, with a config only in the hexagonal architecture. No `lint-staged` config ships.
 </TabItem>
 </Tabs>
 
 ### `testing`
-Test utilities and example tests.
+Test helper functions and an example service test file.
 
 <Tabs>
 <TabItem label="Go">
-**What you get:** Test helper functions using [testify](https://github.com/stretchr/testify), example table-driven tests, test fixtures pattern.
+**What you get:** Test helper functions (Ptr, MustJSON, FixedTime) and an example service test file with no test functions yet.
 </TabItem>
 <TabItem label="TypeScript">
-**What you get:** [Vitest](https://vitest.dev/) setup with coverage configuration, test helper utilities, example test patterns.
+**What you get:** [Vitest](https://vitest.dev/) config (`vitest.config.ts`) with v8 coverage. No test helpers or example tests ship.
 </TabItem>
 </Tabs>
 
 ### `pre-commit`
 Pre-commit hook configuration.
 
-**What you get:** Pre-commit hooks for formatting, linting, and test execution.
+**What you get:** Pre-commit hooks for golangci-lint, gofumpt, and conventional commit message checks.
 
 <Aside type="tip">
 Use the interactive wizard (`verikt new my-service`) to explore capabilities with descriptions and smart suggestions. Or see the [Capabilities Matrix](/reference/capabilities-matrix/) for a condensed overview. To add capabilities to an existing project, see [Adding Capabilities](/guides/adding-capabilities/).

@@ -1,6 +1,6 @@
 ---
 title: "pre-commit capability"
-description: "Add pre-commit hook configuration to your Go service for automated formatting, linting, and test execution before every commit."
+description: "Add pre-commit hook configuration to your Go service for automated formatting, linting, and conventional commit message checks before every commit."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -9,7 +9,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Pre-commit hooks for formatting, linting, and test execution
+- Pre-commit hooks for golangci-lint, gofumpt, and conventional commit message checks
 
 ## When to Use
 
@@ -27,6 +27,6 @@ verikt add pre-commit
 
 <CardGrid>
   <Card title="linting" href="/capabilities/linting/">golangci-lint run as a pre-commit hook.</Card>
-  <Card title="testing" href="/capabilities/testing/">Tests run as a pre-commit hook.</Card>
+  <Card title="testing" href="/capabilities/testing/">Test helpers. The pre-commit hooks do not run the test suite.</Card>
   <Card title="ci-github" href="/capabilities/ci-github/">CI checks that mirror the pre-commit hooks.</Card>
 </CardGrid>
