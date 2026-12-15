@@ -2,6 +2,8 @@ package typescript
 
 import (
 	"context"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -76,6 +78,159 @@ func TestComposeImagesArePinnedToMajorMinor(t *testing.T) {
 	for _, m := range images {
 		if _, tag, _ := strings.Cut(m[1], ":"); !regexp.MustCompile(`^v?\d+\.\d+`).MatchString(tag) {
 			t.Errorf("image %s is not pinned to major.minor", m[1])
+		}
+	}
+}
+
+// tsBackingCaps installs every capability with a compose backing service.
+// postgres and mysql both read DATABASE_URL, so they are covered separately.
+const tsBackingCaps = "http-api,docker,postgres,redis,mongodb,kafka-consumer"
+
+// The app starts only once each backing service answers its healthcheck, so
+// a first request does not race a database that is still initialising.
+func TestComposeAppWaitsForHealthyBackingServices(t *testing.T) {
+	for _, caps := range []string{tsBackingCaps, "http-api,docker,mysql"} {
+		t.Run(caps, func(t *testing.T) {
+			services := composeServices(t, scaffoldTS(t, "hexagonal", caps))
+			app := services["svc"]
+			backing := 0
+			for name, s := range services {
+				if name == "svc" {
+					continue
+				}
+				backing++
+				if len(s.Healthcheck.Test) == 0 {
+					t.Errorf("service %s has no healthcheck", name)
+				}
+				if app.DependsOn[name].Condition != "service_healthy" {
+					t.Errorf("app does not wait for %s to be healthy", name)
+				}
+			}
+			if backing == 0 {
+				t.Fatal("no backing services rendered")
+			}
+		})
+	}
+}
+
+// kafka-consumer connects to a broker, so docker must run one.
+func TestComposeRunsABrokerForTheKafkaConsumer(t *testing.T) {
+	services := composeServices(t, scaffoldTS(t, "hexagonal", "http-api,docker,kafka-consumer"))
+	kafka, ok := services["kafka"]
+	if !ok {
+		t.Fatal("kafka-consumer is installed but compose runs no kafka service")
+	}
+	if !strings.HasPrefix(kafka.Image, "apache/kafka:") {
+		t.Errorf("kafka image = %s, want the official apache/kafka", kafka.Image)
+	}
+	brokers := services["svc"].Environment["KAFKA_BROKERS"]
+	advertised := fmt.Sprint(kafka.Environment["KAFKA_ADVERTISED_LISTENERS"])
+	if brokers == "" || !strings.Contains(advertised, "//"+fmt.Sprint(brokers)) {
+		t.Errorf("app uses KAFKA_BROKERS=%v but kafka advertises %s", brokers, advertised)
+	}
+}
+
+// Inside the app container localhost is the container, so each connection
+// setting the generated code reads names a compose service.
+func TestComposeAppReachesEachBackingService(t *testing.T) {
+	for caps, want := range map[string]map[string]string{
+		tsBackingCaps: {
+			"DATABASE_URL": "@postgres:5432/", "REDIS_URL": "redis://redis:6379",
+			"MONGODB_URI": "mongodb://mongodb:27017", "KAFKA_BROKERS": "kafka:",
+		},
+		"http-api,docker,mysql": {"DATABASE_URL": "@mysql:3306/"},
+	} {
+		t.Run(caps, func(t *testing.T) {
+			svc := scaffoldTS(t, "hexagonal", caps)
+			read := tsEnvKeys(t, svc)
+			env := composeServices(t, svc)["svc"].Environment
+			for key, host := range want {
+				if !read[key] {
+					t.Fatalf("test expects the generated code to read %s; it does not", key)
+				}
+				if !strings.Contains(fmt.Sprint(env[key]), host) {
+					t.Errorf("app %s = %v, want it to reach %s", key, env[key], host)
+				}
+			}
+		})
+	}
+}
+
+type composeService struct {
+	Image       string         `yaml:"image"`
+	Environment map[string]any `yaml:"environment"`
+	Healthcheck struct {
+		Test []string `yaml:"test"`
+	} `yaml:"healthcheck"`
+	DependsOn map[string]struct {
+		Condition string `yaml:"condition"`
+	} `yaml:"depends_on"`
+}
+
+func composeServices(t *testing.T, svc string) map[string]composeService {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(svc, "docker-compose.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var compose struct {
+		Services map[string]composeService `yaml:"services"`
+	}
+	if err := yaml.Unmarshal(data, &compose); err != nil {
+		t.Fatalf("parse docker-compose.yml: %v", err)
+	}
+	return compose.Services
+}
+
+// envReadRE matches process.env.X in TypeScript and env("X") in a Prisma schema.
+var envReadRE = regexp.MustCompile(`process\.env\.([A-Z0-9_]+)|env\("([A-Z0-9_]+)"\)`)
+
+// tsEnvKeys returns the environment variables the generated project reads:
+// its TypeScript, drizzle.config.ts at the root included, and its Prisma schema.
+func tsEnvKeys(t *testing.T, svc string) map[string]bool {
+	t.Helper()
+	keys := map[string]bool{}
+	err := filepath.WalkDir(svc, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && d.Name() == "node_modules" {
+			return filepath.SkipDir
+		}
+		if d.IsDir() || (!strings.HasSuffix(p, ".ts") && !strings.HasSuffix(p, ".prisma")) {
+			return nil
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		for _, m := range envReadRE.FindAllStringSubmatch(string(data), -1) {
+			keys[m[1]+m[2]] = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return keys
+}
+
+// A tag can be moved to other code after the fact; a commit SHA cannot
+// (INV-003), so every action the generated workflow runs is pinned to one.
+func TestGitHubWorkflowPinsEveryActionToACommit(t *testing.T) {
+	svc := scaffoldTS(t, "hexagonal", "http-api,ci-github")
+	data, err := os.ReadFile(filepath.Join(svc, ".github", "workflows", "ci.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	uses := regexp.MustCompile(`(?m)^\s*-?\s*uses:\s*(\S+)`).FindAllStringSubmatch(string(data), -1)
+	if len(uses) == 0 {
+		t.Fatal("workflow uses no actions")
+	}
+	pinned := regexp.MustCompile(`^[\w.-]+/[\w.-]+@[0-9a-f]{40}$`)
+	for _, m := range uses {
+		if !pinned.MatchString(m[1]) {
+			t.Errorf("action %s is not pinned to a commit SHA", m[1])
 		}
 	}
 }

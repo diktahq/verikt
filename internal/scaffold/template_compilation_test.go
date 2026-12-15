@@ -103,6 +103,14 @@ func TestTemplateCompilation(t *testing.T) {
 		{"hexagonal", []string{"platform", "bootstrap", "http-api", "i18n", "email-gateway", "mailpit"}},
 		{"hexagonal", []string{"platform", "bootstrap", "grpc", "postgres", "redis", "kafka-consumer", "mailpit"}},
 
+		// Without bootstrap each architecture's own main creates the health
+		// handler and passes it to the router.
+		{"layered", []string{"http-api", "health"}},
+		{"clean", []string{"http-api", "health"}},
+		{"hexagonal", []string{"http-api", "health", "docker"}},
+		// bootstrap registers each connection it opens as a readiness check.
+		{"hexagonal", []string{"platform", "bootstrap", "http-api", "health", "postgres", "mysql", "redis"}},
+
 		// Flat
 		{"flat", []string{"http-api", "health", "makefile"}},
 	}

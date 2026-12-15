@@ -474,7 +474,7 @@ Cron-style periodic task scheduling.
 ### `docker`
 Local development environment.
 
-**What you get:** A multi-stage `Dockerfile` for every architecture, `docker-compose.yml` with a container for each selected `mysql`, `postgres`, `redis`, `mongodb`, `kafka-consumer` or `mailpit`, ports published on `127.0.0.1` only, and a `.dockerignore` that keeps `.env` and `.git` out of the build. The app container is not given the backing services' connection settings; set them under its `environment:`.
+**What you get:** A multi-stage `Dockerfile` for every architecture, `docker-compose.yml` with a container for each selected `mysql`, `postgres`, `redis`, `mongodb`, `kafka-consumer` or `mailpit`, ports published on `127.0.0.1` only, and a `.dockerignore` that keeps `.env` and `.git` out of the build. The app container reaches each backing service by its compose name and starts once they pass their healthchecks.
 
 ### `devcontainer`
 VS Code Dev Container for consistent development environments.

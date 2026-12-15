@@ -3,6 +3,7 @@ package golang
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -544,5 +545,154 @@ func TestComposeKafkaFitsASingleBroker(t *testing.T) {
 	}
 	if kafka.Healthcheck.StartPeriod == "" {
 		t.Error("kafka healthcheck has no start_period; a slow JVM start marks the broker unhealthy")
+	}
+}
+
+// The app container reaches each backing service by its compose service name:
+// localhost inside the container is the container. Every variable it sets is
+// one the config loader reads, so none is silently ignored.
+func TestComposeAppReachesEachBackingService(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,docker,mysql,postgres,redis,kafka-consumer,mailpit")
+	read := configEnvKeys(t, svc)
+	env := composeAppEnv(t, svc)
+	for key := range env {
+		if !read[key] {
+			t.Errorf("app sets %s, which the config loader never reads", key)
+		}
+	}
+	for key, host := range map[string]string{
+		"MYSQL_DSN": "mysql:3306", "POSTGRES_URL": "postgresql:5432", "REDIS_ADDR": "redis:6379",
+		"KAFKA_BROKERS": "kafka:", "MAILPIT_HOST": "mailpit",
+	} {
+		if !strings.Contains(env[key], host) {
+			t.Errorf("app %s = %q, want it to reach %s", key, env[key], host)
+		}
+	}
+	if env["APP_ENVIRONMENT"] != "development" {
+		t.Errorf("APP_ENVIRONMENT = %q, want development", env["APP_ENVIRONMENT"])
+	}
+}
+
+// Kafka hands clients the advertised address after the first call, so the
+// broker must advertise the address the app container was given.
+func TestComposeKafkaAdvertisesTheAddressTheAppUses(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,docker,kafka-consumer")
+	brokers := composeAppEnv(t, svc)["KAFKA_BROKERS"]
+	compose := readFile(t, filepath.Join(svc, "docker-compose.yml"))
+	m := regexp.MustCompile(`KAFKA_ADVERTISED_LISTENERS:\s*(\S+)`).FindStringSubmatch(compose)
+	if m == nil {
+		t.Fatal("kafka sets no advertised listeners")
+	}
+	if brokers == "" || !strings.Contains(m[1], "//"+brokers) {
+		t.Errorf("app uses KAFKA_BROKERS=%q but kafka advertises %s", brokers, m[1])
+	}
+	if !strings.Contains(m[1], "//localhost:9092") {
+		t.Errorf("kafka no longer advertises localhost:9092 for an app run on the host: %s", m[1])
+	}
+}
+
+// .env.example is the developer's starting point for running on the host;
+// a key the config loader does not read is a setting that silently does
+// nothing.
+func TestEnvExampleNamesOnlyKeysTheConfigReads(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,grpc,docker,mysql,postgres,redis,kafka-consumer,mailpit,i18n")
+	read := configEnvKeys(t, svc)
+	for _, line := range strings.Split(readFile(t, filepath.Join(svc, ".env.example")), "\n") {
+		key, _, ok := strings.Cut(strings.TrimSpace(line), "=")
+		if !ok || strings.HasPrefix(key, "#") {
+			continue
+		}
+		if !read[key] {
+			t.Errorf(".env.example sets %s, which the config loader never reads", key)
+		}
+	}
+}
+
+var configEnvKeyRE = regexp.MustCompile(`set\w*\(&cfg\.[\w.]+, "([A-Z0-9_]+)"`)
+
+// configEnvKeys returns the environment variables the rendered config loader
+// reads.
+func configEnvKeys(t *testing.T, svc string) map[string]bool {
+	t.Helper()
+	keys := map[string]bool{}
+	err := filepath.WalkDir(svc, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") {
+			return err
+		}
+		data, err := os.ReadFile(p)
+		if err != nil || !strings.Contains(string(data), "func applyEnv(") {
+			return err
+		}
+		for _, m := range configEnvKeyRE.FindAllStringSubmatch(string(data), -1) {
+			keys[m[1]] = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(keys) == 0 {
+		t.Fatal("found no config loader reading environment variables")
+	}
+	return keys
+}
+
+// composeAppEnv returns the app service's environment from docker-compose.yml.
+func composeAppEnv(t *testing.T, svc string) map[string]string {
+	t.Helper()
+	data := readFile(t, filepath.Join(svc, "docker-compose.yml"))
+	// Backing services use the map form of environment; only the app's list is needed.
+	var raw struct {
+		Services map[string]yaml.Node `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(data), &raw); err != nil {
+		t.Fatal(err)
+	}
+	node, ok := raw.Services["svc"]
+	if !ok {
+		t.Fatal("no app service named svc")
+	}
+	var app struct {
+		Environment []string `yaml:"environment"`
+	}
+	if err := node.Decode(&app); err != nil {
+		t.Fatalf("decode app service: %v", err)
+	}
+	env := map[string]string{}
+	for _, kv := range app.Environment {
+		k, v, _ := strings.Cut(kv, "=")
+		env[k] = v
+	}
+	return env
+}
+
+// The pipeline builds with the Go version the project declares, not one fixed
+// when the template was written.
+func TestBitbucketPipelineBuildsWithTheProjectGoVersion(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "http-api,ci-bitbucket")
+	goMod := regexp.MustCompile(`(?m)^go (\d+\.\d+)`).FindStringSubmatch(readFile(t, filepath.Join(svc, "go.mod")))
+	if goMod == nil {
+		t.Fatal("go.mod declares no go version")
+	}
+	image := regexp.MustCompile(`(?m)^image:\s*golang:(\S+)`).FindStringSubmatch(readFile(t, filepath.Join(svc, "bitbucket-pipelines.yml")))
+	if image == nil {
+		t.Fatal("bitbucket-pipelines.yml has no golang image")
+	}
+	if !strings.HasPrefix(image[1], goMod[1]) {
+		t.Errorf("pipeline image golang:%s, but go.mod declares go %s", image[1], goMod[1])
+	}
+}
+
+// With bootstrap, main opens the database and cache connections before it
+// builds the router, so /readyz checks each of them: a readiness probe that
+// cannot see its dependencies routes traffic to an instance that cannot serve.
+func TestBootstrapReadinessChecksEachConnectionItOpens(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,health,postgres,mysql,redis")
+	wiring := readFile(t, filepath.Join(svc, "internal", "bootstrap", "bootstrap.go"))
+	for _, check := range []string{"postgres", "mysql", "redis"} {
+		registered := regexp.MustCompile(`(?m)^\s*health\.Register\("` + check + `"`)
+		if !registered.MatchString(wiring) {
+			t.Errorf("bootstrap opens %s but /readyz does not check it", check)
+		}
 	}
 }

@@ -1,16 +1,26 @@
 ---
 title: "health capability"
-description: "Add health and readiness endpoints to your Go service for Kubernetes and load balancer orchestration with component-level health registration."
+description: "Add liveness and readiness endpoints to your Go service for Kubernetes and load balancers, with readiness checks you register per dependency."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`health` adds `/health` and `/ready` endpoints to your Go service so orchestrators know when to route traffic.
+`health` adds `/healthz` and `/readyz` endpoints to your Go service so orchestrators know when to route traffic.
 
 ## What You Get
 
-- `/health` and `/ready` endpoints
-- Component health registration
+- `/healthz`, which answers 200 while the process runs
+- `/readyz`, which runs every registered check and answers 503 when one fails
+- `HealthCheckFunc`, so a client's own ping registers as a check
+
+`main` creates the handler and passes it to the router, so it can register what readiness depends on:
+
+```go
+health := httphandler.NewHealthHandler(logger)
+health.Register("postgres", httphandler.HealthCheckFunc(pool.Ping))
+```
+
+The `/readyz` response names each check and says `ok` or `fail`. The error itself goes to the log: a driver error carries hosts, addresses and database names, and `/readyz` answers anyone who can reach the port.
 
 ## When to Use
 

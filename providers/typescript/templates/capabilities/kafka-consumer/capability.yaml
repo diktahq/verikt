@@ -5,5 +5,7 @@ suggests:
   - capability: platform
     reason: "Validated env config and structured logging with pino"
   - observability
+  - capability: docker
+    reason: "docker-compose runs a local Kafka broker for the consumer"
   - linting
   - ci-github

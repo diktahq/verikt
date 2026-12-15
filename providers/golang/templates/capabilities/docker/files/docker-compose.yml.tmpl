@@ -15,8 +15,28 @@ services:
       - "127.0.0.1:9090:9090"
       {{- end}}
     {{- end}}
+    # Inside this container localhost is the container itself, so each backing
+    # service is reached by its compose service name. These match the defaults
+    # in the services below; .env.example holds the same settings for an app
+    # run on the host.
     environment:
-      - APP_APP_ENVIRONMENT=development
+      - APP_ENVIRONMENT=development
+      {{- if .HasMySQL}}
+      - MYSQL_DSN=root:password@tcp(mysql:3306)/{{.ServiceName}}?parseTime=true
+      {{- end}}
+      {{- if .HasPostgreSQL}}
+      - POSTGRES_URL=postgres://postgres:password@postgresql:5432/{{.ServiceName}}?sslmode=disable
+      {{- end}}
+      {{- if .HasRedis}}
+      - REDIS_ADDR=redis:6379
+      {{- end}}
+      {{- if .HasKafka}}
+      - KAFKA_BROKERS=kafka:19092
+      {{- end}}
+      {{- if .HasMailpit}}
+      - MAILPIT_HOST=mailpit
+      - MAILPIT_PORT=1025
+      {{- end}}
     {{- if or .HasMySQL .HasPostgreSQL .HasRedis .HasKafka .HasMailpit .HasMongoDB}}
     depends_on:
       {{- if .HasMySQL}}
@@ -99,7 +119,9 @@ services:
 
   kafka:
     # The official image; bitnami/kafka left Docker Hub in 2025. One node in
-    # KRaft mode acts as broker and controller.
+    # KRaft mode acts as broker and controller. Two client listeners: the app
+    # container connects to kafka:19092, an app on the host to localhost:9092.
+    # Each is advertised back to the clients that came in on it.
     image: apache/kafka:4.4.0
     ports:
       - "127.0.0.1:9092:9092"
@@ -107,10 +129,10 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://:9092,DOCKER://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,DOCKER://kafka:19092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,DOCKER:PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1

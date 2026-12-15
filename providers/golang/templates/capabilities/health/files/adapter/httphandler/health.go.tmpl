@@ -3,6 +3,7 @@ package {{index .ArchPaths "HTTPHandlerPkg"}}
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
@@ -15,15 +16,26 @@ type HealthChecker interface {
 	HealthCheck(ctx context.Context) error
 }
 
+// HealthCheckFunc adapts a function to HealthChecker, so a client's own ping
+// registers directly: health.Register("postgres", HealthCheckFunc(pool.Ping)).
+type HealthCheckFunc func(ctx context.Context) error
+
+// HealthCheck calls f.
+func (f HealthCheckFunc) HealthCheck(ctx context.Context) error {
+	return f(ctx)
+}
+
 // HealthHandler serves /healthz and /readyz endpoints.
 type HealthHandler struct {
+	logger   *slog.Logger
 	mu       sync.RWMutex
 	checkers map[string]HealthChecker
 }
 
-// NewHealthHandler creates a health handler.
-func NewHealthHandler() *HealthHandler {
-	return &HealthHandler{checkers: make(map[string]HealthChecker)}
+// NewHealthHandler creates a health handler. Failed checks are logged to
+// logger with their error.
+func NewHealthHandler(logger *slog.Logger) *HealthHandler {
+	return &HealthHandler{logger: logger, checkers: make(map[string]HealthChecker)}
 }
 
 // Register adds a named health checker.
@@ -52,11 +64,15 @@ func (h *HealthHandler) Readiness(w http.ResponseWriter, r *http.Request) {
 	}
 	h.mu.RUnlock()
 
+	// The response says only which check failed. The error goes to the log:
+	// a driver error carries hosts, addresses and database names, and /readyz
+	// answers anyone who can reach the port.
 	results := make(map[string]string, len(checkers))
 	allOK := true
 	for name, checker := range checkers {
 		if err := checker.HealthCheck(ctx); err != nil {
-			results[name] = err.Error()
+			h.logger.ErrorContext(ctx, "readiness check failed", slog.String("check", name), slog.Any("error", err))
+			results[name] = "fail"
 			allOK = false
 		} else {
 			results[name] = "ok"
