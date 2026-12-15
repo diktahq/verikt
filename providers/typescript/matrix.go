@@ -17,14 +17,13 @@ var capabilityMeta = map[string]matrixEntry{
 	"flat":      {Category: "Architecture", Pattern: "Flat", Description: "Single-directory structure for simple services and scripts"},
 
 	// Platform
-	"platform":  {Category: "Platform", Pattern: "Platform Layer", Description: "Config, structured logging (pino), and lifecycle management"},
+	"platform":  {Category: "Platform", Pattern: "Platform Layer", Description: "Env config validated with envalid, structured logging with pino"},
 	"bootstrap": {Category: "Platform", Pattern: "Bootstrap / Composition Root", Description: "Thin index.ts delegates to wiring layer for testable dependency injection"},
 	"graceful":  {Category: "Platform", Pattern: "Graceful Shutdown", Description: "SIGTERM/SIGINT handler with registered shutdown hooks and 30s timeout"},
 
 	// Transport
-	"http-api":    {Category: "Transport", Pattern: "HTTP API", Description: "Express, Fastify, or Hono — typed routes, JSON responses, error middleware"},
+	"http-api":    {Category: "Transport", Pattern: "HTTP API", Description: "Express, Fastify, or Hono — routes, JSON responses, error middleware"},
 	"http-client": {Category: "Transport", Pattern: "HTTP Client", Description: "Typed fetch wrapper with timeout and base URL — Node 20 built-in fetch"},
-	"grpc":        {Category: "Transport", Pattern: "gRPC", Description: "@grpc/grpc-js server and client with TypeScript proto types"},
 
 	// Observability
 	"health":        {Category: "Observability", Pattern: "Health Endpoints", Description: "GET /healthz and GET /readyz endpoints for orchestrator probes"},
@@ -32,31 +31,31 @@ var capabilityMeta = map[string]matrixEntry{
 	"observability": {Category: "Observability", Pattern: "OpenTelemetry", Description: "Distributed tracing via @opentelemetry/sdk-node, exported over OTLP/HTTP"},
 
 	// Data
-	"postgres":   {Category: "Data", Pattern: "PostgreSQL", Description: "Prisma or TypeORM — connection pool, health check, repository pattern"},
-	"mysql":      {Category: "Data", Pattern: "MySQL", Description: "Prisma or TypeORM — connection pool, health check, repository pattern"},
-	"mongodb":    {Category: "Data", Pattern: "MongoDB", Description: "Mongoose connection with typed schemas"},
+	"postgres":   {Category: "Data", Pattern: "PostgreSQL", Description: "Prisma or Drizzle — client singleton, schema, connect and disconnect helpers"},
+	"mysql":      {Category: "Data", Pattern: "MySQL", Description: "Prisma or Drizzle — client singleton, schema, connect and disconnect helpers"},
+	"mongodb":    {Category: "Data", Pattern: "MongoDB", Description: "Mongoose connect and disconnect helpers"},
 	"redis":      {Category: "Data", Pattern: "Redis", Description: "ioredis client with connection management"},
 	"sqlite":     {Category: "Data", Pattern: "SQLite", Description: "better-sqlite3 — synchronous, embedded, ideal for testing"},
-	"migrations": {Category: "Data", Pattern: "Database Migrations", Description: "Prisma migrate or TypeORM migrations — versioned schema changes"},
+	"migrations": {Category: "Data", Pattern: "Database Migrations", Description: "Prisma migrate — versioned schema changes"},
 	"repository": {Category: "Data", Pattern: "Repository Pattern", Description: "TypeScript interface in domain, implementation in infrastructure"},
 	"uuid":       {Category: "Data", Pattern: "UUID v7", Description: "Time-sortable UUIDv7 primary keys via the uuid package"},
 
 	// Resilience
 	"circuit-breaker": {Category: "Resilience", Pattern: "Circuit Breaker", Description: "opossum — prevents cascade failures from slow external services"},
 	"retry":           {Category: "Resilience", Pattern: "Retry with Backoff", Description: "p-retry — exponential backoff with jitter for transient failures"},
-	"timeout":         {Category: "Resilience", Pattern: "Timeout", Description: "AbortController-based timeout wrapper for any async operation"},
-	"idempotency":     {Category: "Resilience", Pattern: "Idempotency Keys", Description: "Redis-backed or in-memory store — prevents duplicate side effects on retry"},
+	"timeout":         {Category: "Resilience", Pattern: "Timeout", Description: "Promise.race timeout wrapper for any async operation"},
+	"idempotency":     {Category: "Resilience", Pattern: "Idempotency Keys", Description: "Redis-backed store — prevents duplicate side effects on retry"},
 
 	// Security
-	"rate-limiting": {Category: "Security", Pattern: "Rate Limiting", Description: "Per-route or global rate limiter — express-rate-limit / @fastify/rate-limit / Hono"},
-	"auth-jwt":      {Category: "Security", Pattern: "JWT Authentication", Description: "jose — IETF-standard JWT sign/verify + HTTP middleware"},
+	"rate-limiting": {Category: "Security", Pattern: "Rate Limiting", Description: "Global rate limiter — express-rate-limit or @fastify/rate-limit"},
+	"auth-jwt":      {Category: "Security", Pattern: "JWT Authentication", Description: "jose — JWT sign and verify helpers; no HTTP middleware is shipped"},
 	"cors":          {Category: "Security", Pattern: "CORS", Description: "Cross-origin headers — framework-specific middleware"},
 	"audit-log":     {Category: "Security", Pattern: "Audit Log", Description: "Append-only structured audit trail for compliance and forensics"},
 	"encryption":    {Category: "Security", Pattern: "Encryption", Description: "AES-256-GCM via Node crypto — no external deps"},
 
 	// Patterns
 	"event-bus":     {Category: "Patterns", Pattern: "Event Bus", Description: "eventemitter3 — typed domain events with publish/subscribe"},
-	"worker":        {Category: "Patterns", Pattern: "Background Worker", Description: "bullmq (Redis) or in-process queue for async job processing"},
+	"worker":        {Category: "Patterns", Pattern: "Background Worker", Description: "bullmq on Redis for async job processing"},
 	"scheduler":     {Category: "Patterns", Pattern: "Scheduler", Description: "node-cron — periodic tasks with graceful shutdown integration"},
 	"outbox":        {Category: "Patterns", Pattern: "Transactional Outbox", Description: "Guaranteed event delivery — DB-first, then publish via polling processor"},
 	"cqrs":          {Category: "Patterns", Pattern: "CQRS", Description: "Typed CommandBus and QueryBus with handler registration"},
@@ -68,13 +67,13 @@ var capabilityMeta = map[string]matrixEntry{
 	// Infrastructure / DevOps
 	"docker":       {Category: "DevOps", Pattern: "Docker", Description: "Multi-stage Dockerfile (build + production) with docker-compose for dev"},
 	"ci-github":    {Category: "DevOps", Pattern: "GitHub CI", Description: "GitHub Actions: install, typecheck, test, lint, build"},
-	"pre-commit":   {Category: "DevOps", Pattern: "Pre-commit Hooks", Description: "husky + lint-staged: ESLint + Prettier on staged TypeScript files"},
+	"pre-commit":   {Category: "DevOps", Pattern: "Pre-commit Hooks", Description: "husky pre-commit hook that runs npx lint-staged"},
 	"devcontainer": {Category: "DevOps", Pattern: "Dev Container", Description: "VS Code Dev Container with Node 20 + ESLint + Prettier extensions"},
 	"makefile":     {Category: "DevOps", Pattern: "Makefile", Description: "Standard targets: build, test, lint, run, dev, clean"},
 
 	// Quality
 	"testing": {Category: "Quality", Pattern: "Vitest", Description: "TypeScript-native test runner with coverage — no config needed"},
-	"linting": {Category: "Quality", Pattern: "ESLint + Prettier", Description: "@typescript-eslint/recommended + Prettier with strict settings"},
+	"linting": {Category: "Quality", Pattern: "ESLint", Description: "ESLint with @typescript-eslint/recommended"},
 }
 
 type matrixEntry struct {
