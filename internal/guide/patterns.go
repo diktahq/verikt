@@ -68,13 +68,8 @@ func ExtractPatterns(opts GenerateOptions) string {
 		if !ok {
 			continue
 		}
-		label := patternLabel[capName]
-		if label == "" {
-			label = capName + " Pattern"
-		}
-
 		for _, relPath := range files {
-			if writePatternFile(&b, opts.TemplateFS, layout, capName, relPath, label) {
+			if writePatternFile(&b, opts.TemplateFS, layout, capName, relPath) {
 				found = true
 			}
 		}
@@ -90,7 +85,7 @@ func ExtractPatterns(opts GenerateOptions) string {
 // writePatternFile writes one capability template as a pattern section and
 // reports whether it wrote anything. The file's path and package are named
 // only where the project says that file lives.
-func writePatternFile(b *strings.Builder, fsys fs.FS, layout *scaffoldLayout, capName, relPath, label string) bool {
+func writePatternFile(b *strings.Builder, fsys fs.FS, layout *scaffoldLayout, capName, relPath string) bool {
 	fullPath := path.Join("templates", "capabilities", capName, "files", relPath)
 	content, err := fs.ReadFile(fsys, fullPath)
 	if err != nil {
@@ -110,6 +105,10 @@ func writePatternFile(b *strings.Builder, fsys fs.FS, layout *scaffoldLayout, ca
 		return false
 	}
 
+	label := patternLabel[capName]
+	if label == "" {
+		label = capName + " Pattern"
+	}
 	fmt.Fprintf(b, "### %s\n\n", label)
 	if placed != nil {
 		fmt.Fprintf(b, "Source: `%s`\n\n", source)
