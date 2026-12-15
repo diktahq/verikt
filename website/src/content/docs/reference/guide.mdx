@@ -51,7 +51,9 @@ With `--catalog-only`, the Claude target writes a single `.claude/rules/verikt.m
 
 `.cursor/rules/verikt.mdc` and the `.claude/rules/verikt-*.md` files belong to verikt entirely and are rewritten on every run. A `.claude/rules/verikt.md` or `verikt-*.md` file the current run did not write — a category you no longer use, say — is removed, but only when it carries verikt's `<!-- verikt:generated -->` header. A file you wrote under one of those names is never touched.
 
-Claude Code loads `verikt-index.md` at launch; it has no frontmatter. Each category file starts with `paths:` frontmatter listing that category's directories, and Claude Code loads it only when it works on a matching file.
+Claude Code loads `verikt-index.md` at launch; it has no frontmatter. Each category file starts with `paths:` frontmatter, and Claude Code loads it only when it works on a matching file. The paths are the `in:` globs of the components in `verikt.yaml` that hold the category's code: verikt reads where its templates put a capability's files, then which of your declared components owns them. It never reads your project tree. Files outside every layer, such as an OpenAPI spec in `api/`, add their own directory. The `quality` file (`verikt-quality.md`) is scoped to test files instead: `**/*_test.go` and `testdata/**` for Go, `**/*.test.ts` and `**/*.spec.ts` for TypeScript.
+
+If none of your declared components owns a category's code, for example because you moved the layer that holds it or use layers of your own, verikt does not know where that code lives and does not write the file: a file with no paths would load in every session. The index and `.verikt/references/` still carry its capabilities and warnings.
 
 ### Migrating from `.cursorrules`
 

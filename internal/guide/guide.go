@@ -7,24 +7,31 @@ import (
 	"strings"
 
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/scaffold"
 )
 
 // GenerateOptions holds the inputs for guide generation.
 type GenerateOptions struct {
-	ProjectDir        string
-	Target            string
-	Architecture      string
-	Capabilities      []string
-	Components        []config.Component
-	TemplateFS        fs.FS // optional: embedded FS for pattern extraction
-	CatalogOnly       bool  // when true, only output catalog-related sections
-	Decisions         []config.Decision
-	LanguageVersion   string                   // e.g., "Go 1.26"
-	Features          map[string]bool          // detected language features; only true entries are shown
-	GuideMode         string                   // "passive" | "audit" | "prompted" (default: "passive")
-	SeverityOverrides config.SeverityOverrides // path-scoped severity overrides from verikt.yaml
-	Notices           io.Writer                // optional: receives non-fatal notices (e.g. legacy .cursorrules migration)
-	NoHooks           bool                     // when true, the Claude target writes no hook scripts, no .guide-hash and leaves .claude/settings.json alone
+	ProjectDir string
+	Target     string
+	Language   string // verikt.yaml language: "go" or "typescript"
+
+	// suggestions are computed once per Generate, so a manifest that cannot
+	// be read is reported once rather than once per file written.
+	suggestions         []scaffold.Suggestion
+	suggestionsComputed bool
+	Architecture        string
+	Capabilities        []string
+	Components          []config.Component
+	TemplateFS          fs.FS // optional: embedded FS for pattern extraction
+	CatalogOnly         bool  // when true, only output catalog-related sections
+	Decisions           []config.Decision
+	LanguageVersion     string                   // e.g., "Go 1.26"
+	Features            map[string]bool          // detected language features; only true entries are shown
+	GuideMode           string                   // "passive" | "audit" | "prompted" (default: "passive")
+	SeverityOverrides   config.SeverityOverrides // path-scoped severity overrides from verikt.yaml
+	Notices             io.Writer                // optional: receives non-fatal notices (e.g. legacy .cursorrules migration)
+	NoHooks             bool                     // when true, the Claude target writes no hook scripts, no .guide-hash and leaves .claude/settings.json alone
 }
 
 // Generate produces guide files for the specified target(s).
@@ -39,6 +46,8 @@ func Generate(opts GenerateOptions) error {
 	if err != nil {
 		return err
 	}
+	opts.suggestions = guideSuggestions(opts)
+	opts.suggestionsComputed = true
 
 	if err := writeReferences(opts.ProjectDir, buildReferences(opts)); err != nil {
 		return fmt.Errorf("write guide references: %w", err)
@@ -70,6 +79,7 @@ func OptionsFromConfig(projectDir string, cfg *config.VeriktConfig, target strin
 	return GenerateOptions{
 		ProjectDir:        projectDir,
 		Target:            target,
+		Language:          cfg.Language,
 		Architecture:      cfg.Architecture,
 		Capabilities:      cfg.Capabilities,
 		Components:        cfg.Components,
@@ -106,13 +116,13 @@ func buildContent(opts GenerateOptions) string {
 	writeGovernanceCheckpoint(&b)
 
 	if !opts.CatalogOnly {
-		writeArchitecture(&b, opts.Architecture, opts.Components)
+		writeArchitecture(&b, opts.Architecture, proseComponents(opts))
 		writeLanguageVersion(&b, opts.LanguageVersion, opts.Features)
-		writeLayerRules(&b, opts.Architecture, opts.Components)
-		writeDependencyDirection(&b, opts.Architecture, opts.Components)
-		writeAddingCode(&b, opts.Architecture, opts.Components)
-		writeCapabilities(&b, opts.Capabilities)
-		if patterns := ExtractPatterns(opts.TemplateFS, opts.Capabilities); patterns != "" {
+		writeLayerRules(&b, opts.Architecture, proseComponents(opts))
+		writeDependencyDirection(&b, opts.Architecture, proseComponents(opts))
+		writeAddingCode(&b, opts.Architecture, proseComponents(opts))
+		writeCapabilities(&b, opts)
+		if patterns := ExtractPatterns(opts); patterns != "" {
 			b.WriteString(patterns)
 		}
 	}
@@ -136,7 +146,7 @@ func buildContent(opts GenerateOptions) string {
 	}
 
 	if !opts.CatalogOnly {
-		writeAntiPatterns(&b, opts.Architecture, opts.Components)
+		writeAntiPatterns(&b, opts.Architecture, proseComponents(opts))
 	}
 
 	writeRuleSummaries(&b, opts.ProjectDir)
@@ -414,6 +424,20 @@ var stockLayers = map[string][]string{
 // naming internal/handler/. That is an approximation on purpose. Names are what
 // a project renames when its layout differs, and checking the globs as well
 // would make the check as brittle as the prose it guards.
+// proseComponents are the components the architecture prose is written
+// for: verikt.yaml's, or, when it declares none, the defaults of the
+// language's own architecture. TypeScript's defaults are not Go's layers, so
+// a TypeScript project is never handed Go directories.
+func proseComponents(opts GenerateOptions) []config.Component {
+	if len(opts.Components) > 0 {
+		return opts.Components
+	}
+	if layout := layoutFor(opts); layout != nil {
+		return layout.declared
+	}
+	return nil
+}
+
 func describesStockLayers(arch string, components []config.Component) bool {
 	stock, ok := stockLayers[arch]
 	if !ok || len(components) == 0 {
@@ -690,18 +714,29 @@ func writeAddingCode(b *strings.Builder, arch string, components []config.Compon
 	b.WriteString("3. Handler calls a service via its port interface\n\n")
 }
 
-func writeCapabilities(b *strings.Builder, capabilities []string) {
+// writeCapabilities lists the installed capabilities with the directories
+// their templates write in this project's layout. With layers of the
+// project's own there is no such layout, and no directory is named.
+func writeCapabilities(b *strings.Builder, opts GenerateOptions) {
 	b.WriteString("## Capabilities\n\n")
 
-	if len(capabilities) == 0 {
+	if len(opts.Capabilities) == 0 {
 		b.WriteString("No capabilities configured.\n\n")
 		return
 	}
 
+	layout := layoutFor(opts)
 	b.WriteString("Installed capabilities:\n\n")
-	for _, cap := range capabilities {
-		dir := capabilityDir(cap)
-		fmt.Fprintf(b, "- **%s** -- %s\n", cap, dir)
+	for _, capName := range opts.Capabilities {
+		var dirs []string
+		if layout != nil {
+			dirs = layout.capabilityDirs(capName)
+		}
+		if len(dirs) == 0 {
+			fmt.Fprintf(b, "- **%s**\n", capName)
+			continue
+		}
+		fmt.Fprintf(b, "- **%s** -- %s\n", capName, strings.Join(dirs, ", "))
 	}
 	b.WriteString("\n")
 }
@@ -769,41 +804,6 @@ func writeLanguageVersion(b *strings.Builder, version string, features map[strin
 	}
 
 	b.WriteString("\nWhen writing code, prefer these modern APIs over legacy alternatives.\n\n")
-}
-
-// capabilityDir returns the typical directory for a capability.
-func capabilityDir(cap string) string {
-	dirs := map[string]string{
-		"http-api":      "adapter/httphandler/",
-		"grpc":          "adapter/grpchandler/, proto/",
-		"graphql":       "adapter/graphql/",
-		"sse":           "adapter/httphandler/",
-		"mysql":         "adapter/mysqlrepo/",
-		"postgres":      "adapter/postgresrepo/",
-		"redis":         "adapter/redisrepo/",
-		"mongodb":       "adapter/mongorepo/",
-		"sqlite":        "adapter/sqliterepo/",
-		"kafka":         "adapter/kafkahandler/",
-		"s3":            "adapter/s3client/",
-		"dynamodb":      "adapter/dynamorepo/",
-		"observability": "platform/observability/",
-		"config":        "config/",
-		"docker":        "Dockerfile, docker-compose.yml",
-		"ci-github":     ".github/workflows/",
-		"makefile":      "Makefile",
-		"saga":          "service/saga/",
-		"feature-flags": "platform/featureflags/",
-		"multi-tenancy": "adapter/httphandler/middleware/",
-		"ci-gitlab":     ".gitlab-ci.yml",
-		"devcontainer":  ".devcontainer/",
-		"templ":         "adapter/httphandler/views/",
-		"htmx":          "adapter/httphandler/",
-		"static-assets": "adapter/httphandler/static/",
-	}
-	if d, ok := dirs[cap]; ok {
-		return d
-	}
-	return "see project structure"
 }
 
 func writeRuleSummaries(b *strings.Builder, projectDir string) {

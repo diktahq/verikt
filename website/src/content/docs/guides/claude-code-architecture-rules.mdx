@@ -18,7 +18,7 @@ brew install diktahq/tap/verikt
 verikt guide --target claude
 ```
 
-The generated index lands at `.claude/rules/verikt-index.md`, with a `verikt-<category>.md` file beside it for each capability category you use. The index has no frontmatter, so Claude Code loads it at launch. Each category file starts with `paths:` frontmatter listing the directories for that category, and Claude Code loads it only when it works on a file matching one of those paths.
+The generated index lands at `.claude/rules/verikt-index.md`, with a `verikt-<category>.md` file beside it for each capability category you use. The index has no frontmatter, so Claude Code loads it at launch. Each category file starts with `paths:` frontmatter listing the `in:` globs of the components in `verikt.yaml` that hold that category's code (`adapter/**` in hexagonal, `internal/handler/**` in layered), and Claude Code loads it only when it works on a file matching one of those paths. A category whose code no declared component owns, as with layers of your own, gets no file; the quality file is scoped to test files, so it does not depend on your layers. The index and `.verikt/references/` still carry every capability and warning.
 
 ## What gets generated
 

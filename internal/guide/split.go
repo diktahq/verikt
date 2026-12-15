@@ -26,26 +26,6 @@ var categoryCapabilities = map[string][]string{
 	"frontend":   {"templ", "htmx", "static-assets"},
 }
 
-// categoryGlobs maps split categories to the file globs in each category
-// file's `paths:` frontmatter.
-var categoryGlobs = map[string][]string{
-	// The bff gateway entries mirror each architecture's adapter/bffgateway
-	// path mapping (hexagonal, clean, flat; layered's internal/handler/bff is
-	// under internal/handler/**). split_bff_glob_test.go keeps them in sync.
-	"http": {"internal/handler/**", "adapter/httphandler/**", "adapter/grpchandler/**", "adapter/graphql/**",
-		"adapter/bffgateway/**", "internal/interface/bff/**", "handler/bff/**", "adapter/natshandler/**", "proto/**"},
-	"data":       {"internal/repository/**", "adapter/*repo/**", "adapter/s3client/**", "adapter/esrepo/**", "migrations/**"},
-	"security":   {"internal/middleware/**", "internal/auth/**", "adapter/httphandler/middleware/**"},
-	"resilience": {"platform/resilience/**", "internal/circuit/**"},
-	"patterns":   {"domain/**", "internal/event/**", "service/saga/**"},
-	"quality":    {"**/*_test.go", "testdata/**"},
-	// static-assets embeds static/ from the HTTP handler package, so the
-	// static entries follow each architecture's adapter/httphandler mapping.
-	"frontend": {"adapter/httphandler/views/**", "internal/views/**",
-		"adapter/httphandler/static/**", "internal/interface/handler/static/**",
-		"internal/handler/static/**", "handler/static/**"},
-}
-
 // categoryTitles maps split categories to human-readable titles.
 var categoryTitles = map[string]string{
 	"http":       "HTTP & Transport",
@@ -68,6 +48,13 @@ func buildSplitContent(opts GenerateOptions) SplitContent {
 	for category := range categoryCapabilities {
 		installed := installedInCategory(category, opts.Capabilities)
 		if len(installed) == 0 {
+			continue
+		}
+		// A category file loads only for files under its paths. Without the
+		// scaffold layout there are no directories to scope it to; it is left
+		// out rather than loaded everywhere (INV-001), and verikt-index.md and
+		// .verikt/references/ still carry its capabilities and warnings.
+		if len(categoryPaths(category, installed, opts)) == 0 {
 			continue
 		}
 		sc.Categories[category] = buildCategoryContent(category, installed, opts, suggestions)
@@ -134,7 +121,7 @@ func buildCategoryContent(category string, installed []string, opts GenerateOpti
 	// Claude Code scopes a rule with a `paths:` YAML list and loads it only
 	// when the agent works on a matching file. It ignores Cursor's `globs:`.
 	b.WriteString("---\npaths:\n")
-	for _, g := range globsForCategory(category) {
+	for _, g := range categoryPaths(category, installed, opts) {
 		fmt.Fprintf(&b, "  - %q\n", g)
 	}
 	b.WriteString("---\n")
@@ -147,16 +134,23 @@ func buildCategoryContent(category string, installed []string, opts GenerateOpti
 	fmt.Fprintf(&b, "# verikt — %s\n\n", title)
 
 	// Installed table.
+	layout := layoutFor(opts)
 	b.WriteString("## Installed\n\n")
 	b.WriteString("| Capability | Directory |\n")
 	b.WriteString("|-----------|----------|\n")
-	for _, cap := range installed {
-		fmt.Fprintf(&b, "| %s | %s |\n", cap, capabilityDir(cap))
+	for _, capName := range installed {
+		dir := "see the layer rules in the index"
+		if layout != nil {
+			if dirs := layout.capabilityDirs(capName); len(dirs) > 0 {
+				dir = strings.Join(dirs, ", ")
+			}
+		}
+		fmt.Fprintf(&b, "| %s | %s |\n", capName, dir)
 	}
 	b.WriteString("\n")
 
 	// Adding code section relevant to this category.
-	writeCategoryAddingCode(&b, category, opts.Architecture, opts.Components)
+	writeCategoryAddingCode(&b, category, opts)
 
 	// Category-relevant suggestions.
 	writeCategorySuggestions(&b, category, suggestions)
@@ -168,64 +162,68 @@ func buildCategoryContent(category string, installed []string, opts GenerateOpti
 }
 
 // writeCategoryAddingCode writes adding-code guidance relevant to the category.
-func writeCategoryAddingCode(b *strings.Builder, category, arch string, components []config.Component) {
+// Only the http and data text, and hexagonal's patterns and frontend text,
+// name scaffolded directories; each is written only for a project that has
+// the layers it names. The rest is true of any layout.
+func writeCategoryAddingCode(b *strings.Builder, category string, opts GenerateOptions) {
 	b.WriteString("## Adding Code\n\n")
 
-	// These categories name the scaffolded layers' directories. A project that
-	// declares other layers gets placement advice that does not name them.
-	if !describesStockLayers(arch, components) && writeNeutralCategoryAddingCode(b, category) {
-		return
-	}
-
+	arch := opts.Architecture
+	stock := describesStockLayers(arch, proseComponents(opts))
+	hexagonal := stock && arch == "hexagonal"
 	switch category {
 	case "http":
-		writeHTTPAddingCode(b, arch)
+		if stock {
+			writeHTTPAddingCode(b, arch)
+			return
+		}
+		b.WriteString("Add HTTP handlers in the directory of the layer that owns them (see the layer rules in the index).\n")
+		b.WriteString("Handlers parse the request, call the layer below, and format the response.\n\n")
 	case "data":
-		writeDataAddingCode(b, arch)
+		if stock {
+			writeDataAddingCode(b, arch)
+			return
+		}
+		b.WriteString("Add data access code in the directory of the layer that owns persistence (see the layer rules in the index).\n")
+		b.WriteString("Import only from the layers that layer may depend on.\n\n")
 	case "security":
-		b.WriteString("- Add middleware in the middleware/auth package\n")
+		b.WriteString("- Put authentication and tenant middleware beside the HTTP handlers it wraps\n")
 		b.WriteString("- Security checks run before handler logic\n")
 		b.WriteString("- NEVER put auth logic in domain or business layer\n\n")
 	case "resilience":
-		b.WriteString("- Add resilience wrappers in the platform/resilience package\n")
-		b.WriteString("- Apply via adapter constructors, not in domain logic\n\n")
+		b.WriteString("- Wrap each outbound call (HTTP client, database, broker) where it is made\n")
+		b.WriteString("- Keep retries, breakers and timeouts out of domain logic\n\n")
 	case "patterns":
-		b.WriteString("- Domain events live in the domain layer\n")
-		b.WriteString("- Event handlers are adapters that implement port interfaces\n")
+		if hexagonal {
+			b.WriteString("- Domain events live in the domain layer\n")
+			b.WriteString("- Event handlers are adapters that implement port interfaces\n")
+		} else {
+			b.WriteString("- Put event and pattern code in the layer your layer rules assign it\n")
+		}
 		b.WriteString("- NEVER put event publishing logic in HTTP handlers\n\n")
 	case "quality":
-		b.WriteString("- Test files live next to the code they test\n")
-		b.WriteString("- Use table-driven tests for multiple input/output combinations\n")
-		b.WriteString("- Test helpers go in testdata/ or test utility packages\n\n")
+		writeQualityAddingCode(b, opts.Language)
 	case "frontend":
-		b.WriteString("- Templates live in adapter/httphandler/views/\n")
+		if hexagonal {
+			b.WriteString("- Templates live in adapter/httphandler/views/\n")
+		} else {
+			b.WriteString("- Put templates beside the HTTP handlers that render them\n")
+		}
 		b.WriteString("- Static assets in static/ next to the HTTP handler, embedded with embed.FS\n")
 		b.WriteString("- NEVER put business logic in templates\n\n")
 	}
 }
 
-// writeNeutralCategoryAddingCode writes the placement advice for a category
-// whose stock text names scaffolded directories, and reports whether the
-// category had any. The security, resilience and quality text names none.
-func writeNeutralCategoryAddingCode(b *strings.Builder, category string) bool {
-	switch category {
-	case "http":
-		b.WriteString("Add HTTP handlers in the directory of the layer that owns them (see the layer rules in the index).\n")
-		b.WriteString("Handlers parse the request, call the layer below, and format the response.\n\n")
-	case "data":
-		b.WriteString("Add data access code in the directory of the layer that owns persistence (see the layer rules in the index).\n")
-		b.WriteString("Import only from the layers that layer may depend on.\n\n")
-	case "patterns":
-		b.WriteString("- Put event and pattern code in the layer your layer rules assign it\n")
-		b.WriteString("- NEVER put event publishing logic in HTTP handlers\n\n")
-	case "frontend":
-		b.WriteString("- Put templates beside the HTTP handlers that render them\n")
-		b.WriteString("- Static assets in static/ next to the HTTP handler, embedded with embed.FS\n")
-		b.WriteString("- NEVER put business logic in templates\n\n")
-	default:
-		return false
+// writeQualityAddingCode writes where tests go, in the language's terms.
+func writeQualityAddingCode(b *strings.Builder, language string) {
+	b.WriteString("- Test files live next to the code they test\n")
+	if language == "typescript" {
+		b.WriteString("- Use `it.each` for multiple input/output combinations\n")
+		b.WriteString("- Shared fixtures go in test utility modules, never in production code\n\n")
+		return
 	}
-	return true
+	b.WriteString("- Use table-driven tests for multiple input/output combinations\n")
+	b.WriteString("- Test helpers go in testdata/ or test utility packages\n\n")
 }
 
 func writeHTTPAddingCode(b *strings.Builder, arch string) {
@@ -329,6 +327,20 @@ func writeCategoryWarnings(b *strings.Builder, category string, _ []string, allI
 	b.WriteString("\n")
 }
 
+// categoryPaths returns a category file's `paths:` globs: the directories its
+// installed capabilities write in the scaffold layout, or, for quality, the
+// language's test files, which are where they are whatever the layers.
+func categoryPaths(category string, installed []string, opts GenerateOptions) []string {
+	if category == "quality" {
+		return testFileGlobs(opts.Language)
+	}
+	layout := layoutFor(opts)
+	if layout == nil {
+		return nil
+	}
+	return layout.categoryGlobs(installed)
+}
+
 // installedInCategory returns capabilities from installed list that belong to category.
 func installedInCategory(category string, installed []string) []string {
 	caps, ok := categoryCapabilities[category]
@@ -348,14 +360,6 @@ func installedInCategory(category string, installed []string) []string {
 		}
 	}
 	return result
-}
-
-// globsForCategory returns the globs for a category's `paths:` frontmatter.
-func globsForCategory(category string) []string {
-	if g, ok := categoryGlobs[category]; ok {
-		return g
-	}
-	return []string{"**/*"}
 }
 
 // WriteSplit writes split guide files for the Claude target.

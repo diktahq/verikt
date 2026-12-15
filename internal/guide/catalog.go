@@ -426,6 +426,9 @@ func severityIcon(severity string) string {
 // suggest. A manifest that cannot be read is reported to opts.Notices and the
 // suggestions are left out: the guide is still worth writing without them.
 func guideSuggestions(opts GenerateOptions) []scaffold.Suggestion {
+	if opts.suggestionsComputed {
+		return opts.suggestions
+	}
 	suggestions, err := scaffold.ComputeSuggestions(opts.TemplateFS, opts.Capabilities)
 	if err != nil {
 		if opts.Notices != nil {

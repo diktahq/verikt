@@ -98,18 +98,18 @@ func referenceTitle(spec referenceSpec) string {
 }
 
 func writeArchitectureReference(b *strings.Builder, opts GenerateOptions) {
-	writeArchitecture(b, opts.Architecture, opts.Components)
+	writeArchitecture(b, opts.Architecture, proseComponents(opts))
 	writeLanguageVersion(b, opts.LanguageVersion, opts.Features)
-	writeLayerRules(b, opts.Architecture, opts.Components)
-	writeDependencyDirection(b, opts.Architecture, opts.Components)
-	writeAddingCode(b, opts.Architecture, opts.Components)
-	writeAntiPatterns(b, opts.Architecture, opts.Components)
+	writeLayerRules(b, opts.Architecture, proseComponents(opts))
+	writeDependencyDirection(b, opts.Architecture, proseComponents(opts))
+	writeAddingCode(b, opts.Architecture, proseComponents(opts))
+	writeAntiPatterns(b, opts.Architecture, proseComponents(opts))
 }
 
 func writeCapabilitiesReference(b *strings.Builder, opts GenerateOptions) {
 	if !opts.CatalogOnly {
-		writeCapabilities(b, opts.Capabilities)
-		if patterns := ExtractPatterns(opts.TemplateFS, opts.Capabilities); patterns != "" {
+		writeCapabilities(b, opts)
+		if patterns := ExtractPatterns(opts); patterns != "" {
 			b.WriteString(patterns)
 		}
 	}
@@ -169,7 +169,7 @@ func buildWriterRules(opts GenerateOptions) string {
 
 	if !opts.CatalogOnly {
 		b.WriteString("## Architecture: " + opts.Architecture + "\n\n")
-		writeArchitectureSummary(&b, opts.Architecture, opts.Components)
+		writeArchitectureSummary(&b, opts.Architecture, proseComponents(opts))
 		writeLanguageVersionCompact(&b, opts.LanguageVersion, opts.Features)
 		writeLayerRulesCompact(&b, opts)
 		writeActiveCapabilitiesCompact(&b, opts.Capabilities)
