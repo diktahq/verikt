@@ -33,8 +33,11 @@ type HealthHandler struct {
 }
 
 // NewHealthHandler creates a health handler. Failed checks are logged to
-// logger with their error.
+// logger with their error, or to slog.Default() when logger is nil.
 func NewHealthHandler(logger *slog.Logger) *HealthHandler {
+	if logger == nil {
+		logger = slog.Default()
+	}
 	return &HealthHandler{logger: logger, checkers: make(map[string]HealthChecker)}
 }
 

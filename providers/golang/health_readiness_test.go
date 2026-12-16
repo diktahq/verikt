@@ -48,16 +48,38 @@ func TestReadinessReportsAFailingDependencyWithoutItsError(t *testing.T) {
 		t.Errorf("readiness body does not name the failing check: %s", body)
 	}
 }
+
+func TestReadinessWithoutALoggerStillReportsTheFailure(t *testing.T) {
+	health := NewHealthHandler(nil)
+	health.Register("redis", HealthCheckFunc(func(context.Context) error {
+		return errors.New("dial tcp: connection refused")
+	}))
+
+	rec := httptest.NewRecorder()
+	health.Readiness(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("status = %d, want 503", rec.Code)
+	}
+}
 `
 
 // TestReadinessCanReportADependencyAsDown runs with and without bootstrap:
 // the health handler is wired by the architecture's main in one and by
-// bootstrap's in the other, and both must build.
+// bootstrap's in the other, and both must build. With a database or redis,
+// bootstrap registers a readiness check on the connection it opens, so each
+// of those must build too.
 func TestReadinessCanReportADependencyAsDown(t *testing.T) {
 	if os.Getenv(buildScaffoldsEnvForTemplates) != "1" {
 		t.Skipf("downloads chi and otel; set %s=1", buildScaffoldsEnvForTemplates)
 	}
-	for _, caps := range []string{"http-api,health", "platform,bootstrap,http-api,health"} {
+	for _, caps := range []string{
+		"http-api,health",
+		"platform,bootstrap,http-api,health",
+		"platform,bootstrap,http-api,health,postgres",
+		"platform,bootstrap,http-api,health,mysql",
+		"platform,bootstrap,http-api,health,redis",
+	} {
 		t.Run(caps, func(t *testing.T) {
 			svc := scaffoldArch(t, "hexagonal", caps)
 			scaffoldedPackageTest(t, svc, map[string]string{

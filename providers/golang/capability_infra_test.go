@@ -136,6 +136,28 @@ func TestDockerHealthcheckProbesARouteTheServiceServes(t *testing.T) {
 	}
 }
 
+// HTTP_PORT moves the listener, so the HEALTHCHECK must follow it: probing a
+// fixed 8080 marks a container on any other port unhealthy. The probe is run
+// through sh with wget swapped for echo, which shows the URL it would fetch.
+func TestDockerHealthcheckProbesThePortTheServiceListensOn(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "platform,http-api,health,docker")
+	dockerfile := readFile(t, filepath.Join(svc, "Dockerfile"))
+	m := regexp.MustCompile(`(?s)HEALTHCHECK .*?\bCMD (wget .*?)(?:\n\n|\n[A-Z]|$)`).FindStringSubmatch(dockerfile)
+	if m == nil {
+		t.Fatalf("Dockerfile has no wget HEALTHCHECK:\n%s", dockerfile)
+	}
+	probe := "echo" + strings.TrimPrefix(strings.TrimSpace(m[1]), "wget")
+	cmd := exec.CommandContext(t.Context(), "sh", "-c", probe)
+	cmd.Env = append(os.Environ(), "HTTP_PORT=9091")
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("run probe %q: %v", probe, err)
+	}
+	if !strings.Contains(string(out), "http://localhost:9091/healthz") {
+		t.Errorf("with HTTP_PORT=9091 the HEALTHCHECK fetches %q", strings.TrimSpace(string(out)))
+	}
+}
+
 // health's endpoints are served whether or not bootstrap wires main, and
 // registered once: chi panics on a second registration of the same route.
 func TestHealthRoutesAreRegisteredOnceWithOrWithoutBootstrap(t *testing.T) {
@@ -170,7 +192,7 @@ func goFileMatchCount(t *testing.T, dir string, re *regexp.Regexp) int {
 	return n
 }
 
-var healthcheckPathRE = regexp.MustCompile(`http://localhost:8080(/\S*)`)
+var healthcheckPathRE = regexp.MustCompile(`http://localhost:(?:8080|\$\{HTTP_PORT:-8080\})(/\S*)`)
 
 // anyGoFileMatches reports whether a .go file under dir matches re.
 func anyGoFileMatches(t *testing.T, dir string, re *regexp.Regexp) bool {

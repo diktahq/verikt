@@ -19,7 +19,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 ### Fixed
 
 - Capability suggestions come from each `capability.yaml`, the one source `verikt new`, `init` and `guide` read. The hand-kept Go table, the manifests and the website had disagreed.
-- `docker` ships the Go `Dockerfile` on every architecture; layered, clean and flat built from one that did not exist. It builds without a `go.sum`, its HEALTHCHECK probes a route the service serves, and a `.dockerignore` keeps `.env` and `.git` out of the build context. `docker-compose.yml` gains MongoDB and no longer writes empty keys.
+- `docker` ships the Go `Dockerfile` on every architecture; layered, clean and flat built from one that did not exist. It builds without a `go.sum`, its HEALTHCHECK probes a route the service serves on the port `HTTP_PORT` sets, and a `.dockerignore` keeps `.env` and `.git` out of the build context. `docker-compose.yml` gains MongoDB and no longer writes empty keys.
 - The app container in `docker-compose.yml` reaches each backing service by its compose name; it had no connection settings and dialled itself. Kafka advertises `kafka:19092` to the container and `localhost:9092` to the host. The TypeScript compose file runs a Kafka broker for `kafka-consumer`, gives each service a healthcheck and starts the app once they are healthy.
 - `.env.example` uses the variable names the `platform` config reads; its `APP_`-prefixed keys were ignored.
 - `health` serves `/healthz` and `/readyz` without `bootstrap`. `/readyz` can report a dependency down: with `bootstrap`, the Postgres, MySQL and Redis connections are checked. A failed check is reported as `fail` and its error is logged, not returned.

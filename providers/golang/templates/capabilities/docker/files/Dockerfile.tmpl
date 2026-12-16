@@ -41,7 +41,7 @@ EXPOSE 9090
 {{- if .HasHTTP}}
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8080{{if .HasHealth}}/healthz{{else}}/health/live{{end}} || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://localhost:${HTTP_PORT:-8080}{{if .HasHealth}}/healthz{{else}}/health/live{{end}} || exit 1
 {{- end}}
 
 ENTRYPOINT ["/bin/{{.ServiceName}}"]
