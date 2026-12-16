@@ -15,6 +15,11 @@
 		return redisClient.Ping(ctx).Err()
 	}))
 	{{- end}}
+	{{- if .HasMongoDB}}
+	health.Register("mongodb", httphandler.HealthCheckFunc(func(ctx context.Context) error {
+		return mongoDB.Client().Ping(ctx, nil)
+	}))
+	{{- end}}
 	{{- end}}
 	router := httphandler.NewRouter(logger, httpTimeouts, apiHandler.RegisterRoutes{{if .HasHealth}}, health{{end}})
 	httpServer := httphandler.NewHTTPServer(fmt.Sprintf(":%d", cfg.HTTP.Port), router, httpTimeouts, logger)

@@ -37,6 +37,9 @@ services:
       - MAILPIT_HOST=mailpit
       - MAILPIT_PORT=1025
       {{- end}}
+      {{- if .HasMongoDB}}
+      - MONGODB_URI=mongodb://mongodb:27017
+      {{- end}}
     {{- if or .HasMySQL .HasPostgreSQL .HasRedis .HasKafka .HasMailpit .HasMongoDB}}
     depends_on:
       {{- if .HasMySQL}}

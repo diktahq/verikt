@@ -19,6 +19,7 @@ path_mappings:
   adapter/grpchandler: handler
   adapter/mysqlrepo: repository/mysql
   adapter/redisrepo: repository/redis
+  adapter/mongorepo: repository/mongorepo
   adapter/esrepo: repository/elasticsearch
   adapter/kafkahandler: handler/kafka
   adapter/natshandler: handler/nats

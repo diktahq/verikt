@@ -92,6 +92,12 @@ func TestTemplateCompilation(t *testing.T) {
 		// Clean
 		{"clean", []string{"platform", "bootstrap", "http-api", "health"}},
 		{"clean", []string{"platform", "bootstrap", "http-api", "postgres", "health"}},
+		// mongodb opens its client in bootstrap and is checked by /readyz, so
+		// its import path must resolve in every architecture.
+		{"hexagonal", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		{"layered", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		{"clean", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		{"flat", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
 
 		// Capabilities that contribute bootstrap partials or config sections but
 		// had no combo here. mailpit shipped a partial that declared a provider

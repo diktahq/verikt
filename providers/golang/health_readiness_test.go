@@ -79,6 +79,7 @@ func TestReadinessCanReportADependencyAsDown(t *testing.T) {
 		"platform,bootstrap,http-api,health,postgres",
 		"platform,bootstrap,http-api,health,mysql",
 		"platform,bootstrap,http-api,health,redis",
+		"platform,bootstrap,http-api,health,mongodb",
 	} {
 		t.Run(caps, func(t *testing.T) {
 			svc := scaffoldArch(t, "hexagonal", caps)

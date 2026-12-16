@@ -14,6 +14,12 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 - Repository pattern
 - BSON helpers
 
+## Configuration
+
+With `bootstrap`, the service connects at startup and fails fast when MongoDB can't be reached: `NewMongoClient` pings the server before returning. The connection string comes from `MONGODB_URI`, and only from the environment, because it carries credentials once the server needs auth. The database name defaults to the service name; set `mongodb.database` in `config.yaml` or `MONGODB_DATABASE` to change it. With `health`, `/readyz` pings MongoDB on every check, and the client disconnects on shutdown.
+
+With `docker`, the compose file sets `MONGODB_URI=mongodb://mongodb:27017` for the app container, and `.env.example` holds `mongodb://localhost:27017` for a service run on your machine. The local MongoDB runs without authentication, which is why its port is published on `127.0.0.1` only.
+
 ## When to Use
 
 Use `mongodb` for document-oriented data, flexible schemas, or rapid prototyping where a relational model would be overly rigid. Well-suited for content, catalog, and event store use cases.

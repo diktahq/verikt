@@ -67,6 +67,7 @@ func (pm *PathMapper) ArchPaths() map[string]string {
 		"adapter/pgxrepo":      "PostgresRepo",
 		"adapter/mysqlrepo":    "MySQLRepo",
 		"adapter/redisrepo":    "RedisRepo",
+		"adapter/mongorepo":    "MongoRepo",
 		"adapter/esrepo":       "ElasticRepo",
 		"adapter/kafkahandler": "KafkaHandler",
 		"adapter/natshandler":  "NATSHandler",

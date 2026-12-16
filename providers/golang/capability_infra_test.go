@@ -574,7 +574,7 @@ func TestComposeKafkaFitsASingleBroker(t *testing.T) {
 // localhost inside the container is the container. Every variable it sets is
 // one the config loader reads, so none is silently ignored.
 func TestComposeAppReachesEachBackingService(t *testing.T) {
-	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,docker,mysql,postgres,redis,kafka-consumer,mailpit")
+	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,docker,mysql,postgres,redis,kafka-consumer,mailpit,mongodb")
 	read := configEnvKeys(t, svc)
 	env := composeAppEnv(t, svc)
 	for key := range env {
@@ -584,7 +584,7 @@ func TestComposeAppReachesEachBackingService(t *testing.T) {
 	}
 	for key, host := range map[string]string{
 		"MYSQL_DSN": "mysql:3306", "POSTGRES_URL": "postgresql:5432", "REDIS_ADDR": "redis:6379",
-		"KAFKA_BROKERS": "kafka:", "MAILPIT_HOST": "mailpit",
+		"KAFKA_BROKERS": "kafka:", "MAILPIT_HOST": "mailpit", "MONGODB_URI": "mongodb:27017",
 	} {
 		if !strings.Contains(env[key], host) {
 			t.Errorf("app %s = %q, want it to reach %s", key, env[key], host)
@@ -617,7 +617,7 @@ func TestComposeKafkaAdvertisesTheAddressTheAppUses(t *testing.T) {
 // a key the config loader does not read is a setting that silently does
 // nothing.
 func TestEnvExampleNamesOnlyKeysTheConfigReads(t *testing.T) {
-	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,grpc,docker,mysql,postgres,redis,kafka-consumer,mailpit,i18n")
+	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,grpc,docker,mysql,postgres,redis,kafka-consumer,mailpit,i18n,mongodb")
 	read := configEnvKeys(t, svc)
 	for _, line := range strings.Split(readFile(t, filepath.Join(svc, ".env.example")), "\n") {
 		key, _, ok := strings.Cut(strings.TrimSpace(line), "=")
@@ -709,9 +709,9 @@ func TestBitbucketPipelineBuildsWithTheProjectGoVersion(t *testing.T) {
 // builds the router, so /readyz checks each of them: a readiness probe that
 // cannot see its dependencies routes traffic to an instance that cannot serve.
 func TestBootstrapReadinessChecksEachConnectionItOpens(t *testing.T) {
-	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,health,postgres,mysql,redis")
+	svc := scaffoldArch(t, "hexagonal", "platform,bootstrap,http-api,health,postgres,mysql,redis,mongodb")
 	wiring := readFile(t, filepath.Join(svc, "internal", "bootstrap", "bootstrap.go"))
-	for _, check := range []string{"postgres", "mysql", "redis"} {
+	for _, check := range []string{"postgres", "mysql", "redis", "mongodb"} {
 		registered := regexp.MustCompile(`(?m)^\s*health\.Register\("` + check + `"`)
 		if !registered.MatchString(wiring) {
 			t.Errorf("bootstrap opens %s but /readyz does not check it", check)

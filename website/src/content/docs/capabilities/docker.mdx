@@ -15,7 +15,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 - A `.dockerignore` that keeps `.env` and `.git` out of the build context
 - `.env.example` with settings for running the service on your machine against these containers, under the variable names the `platform` config reads
 
-Inside the app container, `localhost` is the container itself, so its `environment:` points each connection setting at the backing service's compose name: `MYSQL_DSN` at `mysql`, `POSTGRES_URL` at `postgresql`, `KAFKA_BROKERS` at `kafka:19092`. Kafka advertises `kafka:19092` to the container and `localhost:9092` to a service run on your machine. The TypeScript compose file does the same with the variables its code reads (`DATABASE_URL`, `REDIS_URL`, `MONGODB_URI`, `KAFKA_BROKERS`). The app starts once every backing container passes its healthcheck.
+Inside the app container, `localhost` is the container itself, so its `environment:` points each connection setting at the backing service's compose name: `MYSQL_DSN` at `mysql`, `POSTGRES_URL` at `postgresql`, `MONGODB_URI` at `mongodb`, `KAFKA_BROKERS` at `kafka:19092`. Kafka advertises `kafka:19092` to the container and `localhost:9092` to a service run on your machine. The TypeScript compose file does the same with the variables its code reads (`DATABASE_URL`, `REDIS_URL`, `MONGODB_URI`, `KAFKA_BROKERS`). The app starts once every backing container passes its healthcheck.
 
 Capabilities without a container here, such as `s3`, `dynamodb` and `elasticsearch`, do not suggest `docker`.
 

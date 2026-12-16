@@ -37,6 +37,9 @@ type Config struct {
 	{{- if .HasRedis}}
 	Redis  RedisConfig  `yaml:"redis"`
 	{{- end}}
+	{{- if .HasMongoDB}}
+	MongoDB MongoDBConfig `yaml:"mongodb"`
+	{{- end}}
 	{{- if .HasNATS}}
 	NATS   NATSConfig   `yaml:"nats"`
 	{{- end}}
@@ -130,6 +133,17 @@ type RedisConfig struct {
 	DB       int    `yaml:"db"`
 }
 {{- end}}
+{{- if .HasMongoDB}}
+
+// MongoDBConfig holds MongoDB connection configuration.
+type MongoDBConfig struct {
+	// Carries credentials when the server needs them
+	// (mongodb://user:pass@host), so it has no yaml key — see
+	// MySQLConfig.DSN. Set MONGODB_URI instead.
+	URI      string `yaml:"-"`
+	Database string `yaml:"database"`
+}
+{{- end}}
 {{- if .HasNATS}}
 
 // NATSConfig holds the NATS server connection configuration.
@@ -213,6 +227,11 @@ func Default() Config {
 		{{- if .HasRedis}}
 		Redis: RedisConfig{
 			Addr: "localhost:6379",
+		},
+		{{- end}}
+		{{- if .HasMongoDB}}
+		MongoDB: MongoDBConfig{
+			Database: "{{.ServiceName}}",
 		},
 		{{- end}}
 		{{- if .HasNATS}}
@@ -339,6 +358,11 @@ func applyEnv(cfg *Config) error {
 	// Credential: has no yaml key, so this is the only way to supply it.
 	setString(&cfg.Redis.Password, "REDIS_PASSWORD")
 	collect(&errs, setInt(&cfg.Redis.DB, "REDIS_DB"))
+	{{- end}}
+	{{- if .HasMongoDB}}
+	// Credential: has no yaml key, so this is the only way to supply it.
+	setString(&cfg.MongoDB.URI, "MONGODB_URI")
+	setString(&cfg.MongoDB.Database, "MONGODB_DATABASE")
 	{{- end}}
 	{{- if .HasNATS}}
 	// Credential: has no yaml key, so this is the only way to supply it.
