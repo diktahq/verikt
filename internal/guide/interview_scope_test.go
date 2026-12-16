@@ -42,7 +42,7 @@ func TestBuildContent_InterviewProtocolOnlyInCatalogOnly(t *testing.T) {
 // The Claude target receives split rules files, which are steering rules rather
 // than onboarding instructions.
 func TestBuildSplitContent_ExcludesInterviewProtocol(t *testing.T) {
-	assert.NotContains(t, buildSplitContent(normativeOpts()).Index, interviewHeading)
+	assert.NotContains(t, splitContentFor(normativeOpts()).Index, interviewHeading)
 }
 
 // `verikt init --ai` composes the protocol itself and must be unaffected: gating the

@@ -232,7 +232,7 @@ func TestWriteWarnings_CriticalFirst(t *testing.T) {
 
 func TestWriteSuggestions_ListsWhatInstalledManifestsSuggest(t *testing.T) {
 	var b strings.Builder
-	writeSuggestions(&b, GenerateOptions{TemplateFS: testCapFS(), Capabilities: []string{"http-api"}})
+	writeSuggestions(&b, guideSuggestions(GenerateOptions{TemplateFS: testCapFS(), Capabilities: []string{"http-api"}}))
 	output := b.String()
 	if !strings.Contains(output, "## Architecture Suggestions") {
 		t.Fatalf("expected Architecture Suggestions section, got: %s", output)
@@ -245,17 +245,17 @@ func TestWriteSuggestions_ListsWhatInstalledManifestsSuggest(t *testing.T) {
 
 func TestWriteSuggestions_EmptyWhenAllInstalled(t *testing.T) {
 	var b strings.Builder
-	writeSuggestions(&b, GenerateOptions{TemplateFS: testCapFS(), Capabilities: []string{"http-api", "rate-limiting", "auth-jwt", "cors"}})
+	writeSuggestions(&b, guideSuggestions(GenerateOptions{TemplateFS: testCapFS(), Capabilities: []string{"http-api", "rate-limiting", "auth-jwt", "cors"}}))
 	if output := b.String(); output != "" {
 		t.Errorf("expected no suggestions, got: %s", output)
 	}
 }
 
-func TestWriteSuggestions_ReportsAnUnreadableManifestAsANotice(t *testing.T) {
+func TestGuideSuggestions_ReportsAnUnreadableManifestAsANotice(t *testing.T) {
 	fsys := testCapFS()
 	fsys["templates/capabilities/http-api/capability.yaml"] = &fstest.MapFile{Data: []byte("name: http-api\nsuggests: {broken\n")}
 	var b, notices strings.Builder
-	writeSuggestions(&b, GenerateOptions{TemplateFS: fsys, Capabilities: []string{"http-api"}, Notices: &notices})
+	writeSuggestions(&b, guideSuggestions(GenerateOptions{TemplateFS: fsys, Capabilities: []string{"http-api"}, Notices: &notices}))
 	if b.String() != "" {
 		t.Errorf("expected no suggestions section, got: %s", b.String())
 	}

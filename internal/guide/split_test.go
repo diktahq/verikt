@@ -12,6 +12,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// splitContentFor builds split content the way Generate does, with the
+// suggestions the options' capabilities produce.
+func splitContentFor(opts GenerateOptions) SplitContent {
+	return buildSplitContent(opts, guideSuggestions(opts))
+}
+
 func TestBuildSplitContent_CorrectFileCount(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
@@ -19,7 +25,7 @@ func TestBuildSplitContent_CorrectFileCount(t *testing.T) {
 		Capabilities: []string{"http-api", "mysql", "auth-jwt"},
 	}
 
-	sc := buildSplitContent(opts)
+	sc := splitContentFor(opts)
 
 	assert.NotEmpty(t, sc.Index)
 	// http-api -> http, mysql -> data, auth-jwt -> security
@@ -201,10 +207,10 @@ func TestBuildSplitContent_OnlyInstalledCategories(t *testing.T) {
 		TemplateFS:   goTemplates(),
 		Capabilities: []string{"testing"},
 	}
-	assert.Equal(t, []string{"quality"}, mapKeys(buildSplitContent(opts).Categories))
+	assert.Equal(t, []string{"quality"}, mapKeys(splitContentFor(opts).Categories))
 
 	opts.Capabilities = []string{"postgres"}
-	assert.Equal(t, []string{"data"}, mapKeys(buildSplitContent(opts).Categories))
+	assert.Equal(t, []string{"data"}, mapKeys(splitContentFor(opts).Categories))
 }
 
 func TestSplitFileTokenCompliance(t *testing.T) {
@@ -378,7 +384,7 @@ func TestCategorySuggestionsComeFromCapabilityManifests(t *testing.T) {
 	// Each category file needs a file of its capability to scope its paths to.
 	opts.TemplateFS.(fstest.MapFS)["templates/capabilities/http-api/files/adapter/httphandler/handler.go.tmpl"] = &fstest.MapFile{Data: []byte("package httphandler\n")}
 	opts.TemplateFS.(fstest.MapFS)["templates/capabilities/health/files/adapter/httphandler/health.go.tmpl"] = &fstest.MapFile{Data: []byte("package httphandler\n")}
-	sc := buildSplitContent(opts)
+	sc := splitContentFor(opts)
 	assert.Contains(t, sc.Categories["resilience"], "- **Add rate-limiting** — Rate limiter middleware")
 	assert.NotContains(t, sc.Categories["http"], "**Add rate-limiting**")
 }

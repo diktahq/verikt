@@ -71,7 +71,7 @@ func everySurface(opts GenerateOptions) map[string]string {
 	return map[string]string{
 		"index":                  buildWriterRules(opts),
 		"full guide":             buildContent(opts),
-		"architecture reference": buildReferences(opts)[refArchitecture.file],
+		"architecture reference": buildReferences(opts, guideSuggestions(opts))[refArchitecture.file],
 	}
 }
 

@@ -38,13 +38,12 @@ var categoryTitles = map[string]string{
 }
 
 // buildSplitContent generates split guide content for Claude target.
-func buildSplitContent(opts GenerateOptions) SplitContent {
+func buildSplitContent(opts GenerateOptions, suggestions []scaffold.Suggestion) SplitContent {
 	sc := SplitContent{
 		Index:      buildIndexContent(opts),
 		Categories: make(map[string]string),
 	}
 
-	suggestions := guideSuggestions(opts)
 	for category := range categoryCapabilities {
 		installed := installedInCategory(category, opts.Capabilities)
 		if len(installed) == 0 {

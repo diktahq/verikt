@@ -129,7 +129,7 @@ var hexagonalOnlyDirs = []string{"adapter/", "service/saga", "port interfaces", 
 // globs name scaffold directories it does not have: Claude Code would never
 // load it, and if it did, it would point at directories that do not exist.
 func TestCategoryFiles_CustomLayersKeepOnlyLayoutIndependentFiles(t *testing.T) {
-	sc := buildSplitContent(customOpts("http-api", "postgres", "auth-jwt", "circuit-breaker", "saga", "templ", "testing"))
+	sc := splitContentFor(customOpts("http-api", "postgres", "auth-jwt", "circuit-breaker", "saga", "templ", "testing"))
 	assert.Equal(t, []string{"quality"}, mapKeys(sc.Categories))
 	quality := sc.Categories["quality"]
 	for _, dir := range hexagonalOnlyDirs {
@@ -145,7 +145,7 @@ func TestCategoryFiles_StayPathScoped(t *testing.T) {
 		stockOpts(t, "go", "layered", "http-api", "postgres", "testing"),
 		stockOpts(t, "typescript", "hexagonal", "http-api", "postgres", "testing"),
 	} {
-		for category, content := range buildSplitContent(opts).Categories {
+		for category, content := range splitContentFor(opts).Categories {
 			globs := frontmatterPaths(content)
 			assert.NotEmpty(t, globs, "%s/%s: verikt-%s.md has no paths: and would load in every session", opts.Language, opts.Architecture, category)
 			assert.NotContains(t, globs, "**/*", "%s/%s: verikt-%s.md", opts.Language, opts.Architecture, category)
@@ -157,18 +157,18 @@ func TestCategoryFiles_StayPathScoped(t *testing.T) {
 // so a second repository adapter, or a breaker wrapped around a call in an
 // adapter, still loads the guidance.
 func TestCategoryFiles_PathsAreTheOwningLayers(t *testing.T) {
-	hex := buildSplitContent(stockOpts(t, "go", "hexagonal", "http-api", "postgres"))
+	hex := splitContentFor(stockOpts(t, "go", "hexagonal", "http-api", "postgres"))
 	assert.Equal(t, []string{"adapter/**", "api/**"}, frontmatterPaths(hex.Categories["http"]))
 	assert.Equal(t, []string{"adapter/**"}, frontmatterPaths(hex.Categories["data"]))
 
-	layered := buildSplitContent(stockOpts(t, "go", "layered", "http-api", "postgres"))
+	layered := splitContentFor(stockOpts(t, "go", "layered", "http-api", "postgres"))
 	assert.Equal(t, []string{"api/**", "internal/handler/**"}, frontmatterPaths(layered.Categories["http"]))
 	assert.Equal(t, []string{"internal/repository/**"}, frontmatterPaths(layered.Categories["data"]))
 	assert.NotContains(t, layered.Categories["http"], "adapter/httphandler")
 }
 
 func TestCategoryFiles_TypeScriptPathsAreUnderSrc(t *testing.T) {
-	sc := buildSplitContent(stockOpts(t, "typescript", "hexagonal", "http-api", "testing"))
+	sc := splitContentFor(stockOpts(t, "typescript", "hexagonal", "http-api", "testing"))
 	assert.Equal(t, []string{"src/transport/**"}, frontmatterPaths(sc.Categories["http"]))
 	assert.Equal(t, []string{"**/*.test.ts", "**/*.spec.ts"}, frontmatterPaths(sc.Categories["quality"]))
 }
@@ -177,7 +177,7 @@ func TestCategoryFiles_TypeScriptPathsAreUnderSrc(t *testing.T) {
 // holds config/ and internal/migrate/); only the glob that holds the
 // capability's code scopes the file.
 func TestCategoryFiles_PathsAreTheGlobThatHoldsTheCode(t *testing.T) {
-	paths := frontmatterPaths(buildSplitContent(stockOpts(t, "go", "layered", "http-client")).Categories["http"])
+	paths := frontmatterPaths(splitContentFor(stockOpts(t, "go", "layered", "http-client")).Categories["http"])
 	assert.Contains(t, paths, "platform/**")
 	assert.NotContains(t, paths, "internal/migrate/**")
 }
@@ -186,7 +186,7 @@ func TestCategoryFiles_PathsAreTheGlobThatHoldsTheCode(t *testing.T) {
 func TestCategoryFiles_DroppingALayerKeepsTheOthers(t *testing.T) {
 	opts := stockOpts(t, "go", "layered", "http-api", "postgres")
 	opts.Components = withoutComponent(opts.Components, "repository")
-	sc := buildSplitContent(opts)
+	sc := splitContentFor(opts)
 	assert.Contains(t, sc.Categories, "http")
 	assert.NotContains(t, sc.Categories, "data", "the repository layer that would hold postgres is not declared")
 }

@@ -7,31 +7,25 @@ import (
 	"strings"
 
 	"github.com/diktahq/verikt/internal/config"
-	"github.com/diktahq/verikt/internal/scaffold"
 )
 
 // GenerateOptions holds the inputs for guide generation.
 type GenerateOptions struct {
-	ProjectDir string
-	Target     string
-	Language   string // verikt.yaml language: "go" or "typescript"
-
-	// suggestions are computed once per Generate, so a manifest that cannot
-	// be read is reported once rather than once per file written.
-	suggestions         []scaffold.Suggestion
-	suggestionsComputed bool
-	Architecture        string
-	Capabilities        []string
-	Components          []config.Component
-	TemplateFS          fs.FS // optional: embedded FS for pattern extraction
-	CatalogOnly         bool  // when true, only output catalog-related sections
-	Decisions           []config.Decision
-	LanguageVersion     string                   // e.g., "Go 1.26"
-	Features            map[string]bool          // detected language features; only true entries are shown
-	GuideMode           string                   // "passive" | "audit" | "prompted" (default: "passive")
-	SeverityOverrides   config.SeverityOverrides // path-scoped severity overrides from verikt.yaml
-	Notices             io.Writer                // optional: receives non-fatal notices (e.g. legacy .cursorrules migration)
-	NoHooks             bool                     // when true, the Claude target writes no hook scripts, no .guide-hash and leaves .claude/settings.json alone
+	ProjectDir        string
+	Target            string
+	Language          string // verikt.yaml language: "go" or "typescript"
+	Architecture      string
+	Capabilities      []string
+	Components        []config.Component
+	TemplateFS        fs.FS // optional: embedded FS for pattern extraction
+	CatalogOnly       bool  // when true, only output catalog-related sections
+	Decisions         []config.Decision
+	LanguageVersion   string                   // e.g., "Go 1.26"
+	Features          map[string]bool          // detected language features; only true entries are shown
+	GuideMode         string                   // "passive" | "audit" | "prompted" (default: "passive")
+	SeverityOverrides config.SeverityOverrides // path-scoped severity overrides from verikt.yaml
+	Notices           io.Writer                // optional: receives non-fatal notices (e.g. legacy .cursorrules migration)
+	NoHooks           bool                     // when true, the Claude target writes no hook scripts, no .guide-hash and leaves .claude/settings.json alone
 }
 
 // Generate produces guide files for the specified target(s).
@@ -46,10 +40,11 @@ func Generate(opts GenerateOptions) error {
 	if err != nil {
 		return err
 	}
-	opts.suggestions = guideSuggestions(opts)
-	opts.suggestionsComputed = true
+	// Computed once, so a manifest that cannot be read is reported once
+	// rather than once per file written.
+	suggestions := guideSuggestions(opts)
 
-	if err := writeReferences(opts.ProjectDir, buildReferences(opts)); err != nil {
+	if err := writeReferences(opts.ProjectDir, buildReferences(opts, suggestions)); err != nil {
 		return fmt.Errorf("write guide references: %w", err)
 	}
 
@@ -57,7 +52,7 @@ func Generate(opts GenerateOptions) error {
 	for _, t := range targets {
 		if ct, ok := t.(*claudeTarget); ok && !opts.CatalogOnly {
 			ct.skipHooks = opts.NoHooks
-			if err := ct.WriteSplit(opts.ProjectDir, buildSplitContent(opts)); err != nil {
+			if err := ct.WriteSplit(opts.ProjectDir, buildSplitContent(opts, suggestions)); err != nil {
 				return fmt.Errorf("write split guide: %w", err)
 			}
 			continue
@@ -139,7 +134,7 @@ func buildContent(opts GenerateOptions) string {
 
 	// Write context-specific warnings and suggestions (based on installed caps).
 	writeWarnings(&b, opts.Capabilities, opts.SeverityOverrides)
-	writeSuggestions(&b, opts)
+	writeSuggestions(&b, guideSuggestions(opts))
 
 	if len(opts.Decisions) > 0 {
 		writeDecisionStatus(&b, opts.Decisions)

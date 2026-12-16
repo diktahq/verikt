@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/diktahq/verikt/internal/rules"
+	"github.com/diktahq/verikt/internal/scaffold"
 )
 
 // The guide output is split in two tiers (INV-001):
@@ -63,7 +64,7 @@ func referencePath(spec referenceSpec) string {
 
 // buildReferences returns the content of every on-demand reference for opts,
 // keyed by file name.
-func buildReferences(opts GenerateOptions) map[string]string {
+func buildReferences(opts GenerateOptions, suggestions []scaffold.Suggestion) map[string]string {
 	out := make(map[string]string, len(allReferenceSpecs))
 	for _, spec := range referenceSpecs(opts) {
 		var b strings.Builder
@@ -73,7 +74,7 @@ func buildReferences(opts GenerateOptions) map[string]string {
 		case refArchitecture:
 			writeArchitectureReference(&b, opts)
 		case refCapabilities:
-			writeCapabilitiesReference(&b, opts)
+			writeCapabilitiesReference(&b, opts, suggestions)
 		case refReview:
 			writeReviewReference(&b, opts)
 		case refInterview:
@@ -106,7 +107,7 @@ func writeArchitectureReference(b *strings.Builder, opts GenerateOptions) {
 	writeAntiPatterns(b, opts.Architecture, proseComponents(opts))
 }
 
-func writeCapabilitiesReference(b *strings.Builder, opts GenerateOptions) {
+func writeCapabilitiesReference(b *strings.Builder, opts GenerateOptions, suggestions []scaffold.Suggestion) {
 	if !opts.CatalogOnly {
 		writeCapabilities(b, opts)
 		if patterns := ExtractPatterns(opts); patterns != "" {
@@ -118,7 +119,7 @@ func writeCapabilitiesReference(b *strings.Builder, opts GenerateOptions) {
 	}
 	writeSmartSuggestions(b)
 	writeWarnings(b, opts.Capabilities, opts.SeverityOverrides)
-	writeSuggestions(b, opts)
+	writeSuggestions(b, suggestions)
 }
 
 func writeReviewReference(b *strings.Builder, opts GenerateOptions) {
