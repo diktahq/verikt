@@ -354,7 +354,7 @@ func writeInterviewProtocol(b *strings.Builder) {
 	b.WriteString("Ask: \"What does this service need?\" Guide the conversation:\n\n")
 	b.WriteString("- Start broad: \"Will it expose an HTTP API? Connect to a database? Consume events?\"\n")
 	b.WriteString("- As they answer, proactively suggest related capabilities:\n")
-	b.WriteString("  - `http-api` → suggest `health`, `request-id`, `cors` (browser), `rate-limiting` (public; Express and Fastify only, not Hono)\n")
+	b.WriteString("  - `http-api` → suggest `health`, `request-id`, `cors` (browser), `rate-limiting` (public; on TypeScript only with Express or Fastify, not Hono)\n")
 	b.WriteString("  - `postgres` or `mysql` → suggest `migrations`, `uuid`. For TypeScript, ask: \"Prisma (default) or Drizzle?\" If Drizzle, add `--set OrmLibrary=drizzle`.\n")
 	b.WriteString("  - `http-client` → suggest `circuit-breaker`, `retry`, `timeout`\n")
 	b.WriteString("  - `retry` → warn: \"also add `idempotency` — retrying without it causes duplicates\"\n")

@@ -13,14 +13,16 @@ func interviewLines() []string {
 
 // verikt new refuses rate-limiting on Hono. The interview still suggests it
 // for http-api, with the frameworks it works on, and never unqualified.
-func TestInterviewSuggestsRateLimitingOnlyForExpressAndFastify(t *testing.T) {
+func TestInterviewTiesRateLimitingFrameworksToTypeScript(t *testing.T) {
 	suggested := false
 	for _, line := range interviewLines() {
 		if !strings.Contains(line, "`http-api` →") || !strings.Contains(line, "rate-limiting") {
 			continue
 		}
 		suggested = true
-		if !strings.Contains(line, "Express and Fastify only") {
+		// The interview is shared by Go and TypeScript; only TypeScript's
+		// rate-limiting is tied to a framework.
+		if !strings.Contains(line, "TypeScript only with Express or Fastify") {
 			t.Errorf("the interview suggests rate-limiting without naming the frameworks it works on:\n%s", line)
 		}
 	}
