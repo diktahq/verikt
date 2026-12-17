@@ -5,7 +5,7 @@ description: "Add MySQL to a Go or TypeScript service. Go gets a database/sql po
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`mysql` connects a service to MySQL. Go gets a configured `database/sql` pool. TypeScript gets a Prisma or Drizzle client module. Like `postgres`, it does not ship a repository, a health check, or schema models.
+`mysql` connects a service to MySQL. Go gets a configured `database/sql` pool. TypeScript gets a Prisma or Drizzle client module. Like `postgres`, it does not ship a repository or schema models.
 
 ## When to Use
 
@@ -16,7 +16,7 @@ Use `mysql` when your data already lives in MySQL or your team runs it in produc
 Go (`adapter/mysqlrepo`):
 
 - `NewConnection(ConnectionConfig{DSN, MaxOpenConns, MaxIdleConns, ConnMaxLifetime}, logger)`, which returns a `*sql.DB` opened with the `mysql` driver from [go-sql-driver/mysql](https://github.com/go-sql-driver/mysql)
-- Defaults of 25 open connections, 5 idle, and a 5-minute connection lifetime. `MYSQL_MAX_OPEN_CONNS`, `MYSQL_MAX_IDLE_CONNS`, and `MYSQL_CONN_MAX_LIFETIME` override them
+- Defaults of 25 open connections, 5 idle, and a 5-minute connection lifetime. `MYSQL_MAX_OPEN_CONNS`, `MYSQL_MAX_IDLE_CONNS`, and `MYSQL_CONN_MAX_LIFETIME` (in seconds) override them. Zero keeps the default, and a negative value stops the service at startup
 - A `PingContext` with a 5-second timeout at startup
 - A shutdown hook that closes the pool. The generated `main` wires it
 - The DSN comes from `MYSQL_DSN`. It carries the password, so it is environment-only
@@ -27,7 +27,7 @@ TypeScript (`src/infrastructure/database/`):
 - Drizzle (`OrmLibrary=drizzle`): a client on a [mysql2](https://github.com/sidorares/node-mysql2) promise pool, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`. Drizzle's `connectDatabase()` does nothing: the mysql2 driver connects on the first query, so a wrong `DATABASE_URL` surfaces there, not at startup
 - A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables
 
-Not included: a repository layer, a health check, and schema models. The generated `main` does not call the TypeScript connect functions.
+Not included: a repository layer and schema models. The readiness check comes from [`health`](/capabilities/health/): in Go, with `health` and `bootstrap` selected, `/readyz` runs `db.PingContext` against the pool. TypeScript has no readiness check for the database. The generated `main` does not call the TypeScript connect functions.
 
 ## Go Implementation
 

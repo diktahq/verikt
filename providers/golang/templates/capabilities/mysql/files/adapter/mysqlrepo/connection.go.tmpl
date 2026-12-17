@@ -25,8 +25,25 @@ type ConnectionConfig struct {
 	ConnMaxLifetime time.Duration
 }
 
-// NewConnection creates a new MySQL connection pool.
+func (c ConnectionConfig) validate() error {
+	switch {
+	case c.MaxOpenConns < 0:
+		return fmt.Errorf("mysql MaxOpenConns is %d; use 0 for the default", c.MaxOpenConns)
+	case c.MaxIdleConns < 0:
+		return fmt.Errorf("mysql MaxIdleConns is %d; use 0 for the default", c.MaxIdleConns)
+	case c.ConnMaxLifetime < 0:
+		return fmt.Errorf("mysql ConnMaxLifetime is %s; use 0 for the default", c.ConnMaxLifetime)
+	}
+	return nil
+}
+
+// NewConnection creates a new MySQL connection pool. Zero settings take the
+// defaults above; a negative one is refused, because database/sql reads it as
+// "no limit" or "never expire".
 func NewConnection(cfg ConnectionConfig, logger *slog.Logger) (*sql.DB, error) {
+	if err := cfg.validate(); err != nil {
+		return nil, err
+	}
 	db, err := sql.Open("mysql", cfg.DSN)
 	if err != nil {
 		return nil, fmt.Errorf("open mysql connection: %w", err)

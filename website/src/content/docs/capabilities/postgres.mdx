@@ -5,7 +5,7 @@ description: "Add PostgreSQL to a Go or TypeScript service. Go gets a pgx connec
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`postgres` connects a service to PostgreSQL. Go gets a configured pgx pool. TypeScript gets a Prisma or Drizzle client module. It does not ship a repository, a health check, or schema models.
+`postgres` connects a service to PostgreSQL. Go gets a configured pgx pool. TypeScript gets a Prisma or Drizzle client module. It does not ship a repository or schema models.
 
 ## Why PostgreSQL
 
@@ -31,7 +31,7 @@ TypeScript (`src/infrastructure/database/`):
 - Drizzle (`OrmLibrary=drizzle`): a client on the [postgres.js](https://github.com/porsager/postgres) driver, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`. Drizzle's `connectDatabase()` does nothing: the postgres.js driver connects on the first query, so a wrong `DATABASE_URL` surfaces there, not at startup
 - A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables
 
-Not included: a repository layer, a health check, and schema models for your domain. The generated `main` does not call the TypeScript connect functions.
+Not included: a repository layer and schema models for your domain. The readiness check comes from [`health`](/capabilities/health/): in Go, with `health` and `bootstrap` selected, `/readyz` runs `pool.Ping` against the pool. TypeScript has no readiness check for the database. The generated `main` does not call the TypeScript connect functions.
 
 ## Go Implementation
 
@@ -87,7 +87,7 @@ PostgreSQL without migrations means schema changes are applied by hand and drift
 ```bash
 verikt new my-service --cap postgres
 # with Drizzle instead of Prisma (TypeScript only):
-verikt new my-service --cap postgres --set OrmLibrary=drizzle
+verikt new my-service --language typescript --cap postgres --set OrmLibrary=drizzle
 # or add to an existing service:
 verikt add postgres
 ```
