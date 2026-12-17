@@ -12,7 +12,7 @@ Rules from ADR-008, INV-001: ADR-008: Guide Is Normative, Check Is Observational
 ## Guidance
 
 - If filesystem coverage information is ever needed in the `verikt guide` output, it MAY ship only as an opt-in flag (`--with-coverage`), NEVER as the default; the `--with-coverage` hybrid stays deferred until there is evidence that coverage in the guide (vs in `verikt check`) provides value that justifies the complexity. (ref: ADR-008)
-- The codebase mapping in the `verikt guide` output MUST be derived statically from `verikt.yaml` component definitions; the mapping's data source MUST always be the config, NEVER the filesystem. (ref: ADR-008)
+- The codebase mapping in `verikt guide` output MUST be derived statically from `verikt.yaml` component definitions; its data source is always the config, never the filesystem (verikt's embedded templates are the amended second source). (ref: ADR-008)
 - Unmapped directories (Go files that don't match any component) MUST be reported by `verikt check`, not `verikt guide`; the guide MUST reference the checker with: "Run `verikt check` to identify directories not covered by any component." (ref: ADR-008)
 - `verikt guide` MUST be normative, describing architectural intent, and MUST NOT scan the filesystem; `verikt check` MUST be observational, reporting what the code actually looks like. (ref: ADR-008)
 - Generated rules files from `verikt guide` MUST include 3-5 code examples. (ref: INV-001)

@@ -41,7 +41,7 @@ surfaces:
   - path: ".claude/skills/edikt-guide/SKILL.md"
     kind: "skill-package"
     topic: "guide"
-    sha256: "411108708caf79773558dca138b4d7dd2c57998c0ac8942f69dd6dc29c382201"
+    sha256: "a4ea4b1b57e120fe658c0ec788e5cfc9138e6d24e86c30a435dfd89d7f771f06"
   - path: ".claude/skills/edikt-security/SKILL.md"
     kind: "skill-package"
     topic: "security"
