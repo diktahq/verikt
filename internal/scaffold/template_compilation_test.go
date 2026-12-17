@@ -98,6 +98,10 @@ func TestTemplateCompilation(t *testing.T) {
 		{"layered", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
 		{"clean", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
 		{"flat", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		// Without health nothing registers the database for readiness, so the
+		// client is used only to disconnect it.
+		{"hexagonal", []string{"platform", "bootstrap", "http-api", "mongodb"}},
+		{"hexagonal", []string{"platform", "bootstrap", "mongodb"}},
 
 		// Capabilities that contribute bootstrap partials or config sections but
 		// had no combo here. mailpit shipped a partial that declared a provider

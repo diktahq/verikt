@@ -1,5 +1,5 @@
 // Connect to MongoDB.
-	mongoDB, disconnectMongo, err := mongorepo.NewMongoClient(ctx, mongorepo.ConnectionConfig{
+	{{if and .HasHTTP .HasHealth}}mongoDB{{else}}_{{end}}, disconnectMongo, err := mongorepo.NewMongoClient(ctx, mongorepo.ConnectionConfig{
 		URI:      cfg.MongoDB.URI,
 		Database: cfg.MongoDB.Database,
 	})
