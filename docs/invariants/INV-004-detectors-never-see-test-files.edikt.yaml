@@ -112,6 +112,9 @@ directives:
         quote: It applies to dependency rules as well as anti-pattern detectors
     intent: 'An enforcement gap users cannot see is one they build around: a project moved integration tests into cmd/ and wrote a stub collector to avoid an import verikt would never have flagged.'
     falsifying_observation: The output of verikt check --help, or the CLI reference page, says nothing about _test.go files being excluded from dependency rules and anti-pattern detectors.
+paths:
+  - engine/crates/engine-bin/src/**/*.rs
+  - internal/analyzer/**/*.go
 scope:
   - implementation
   - review
@@ -125,11 +128,7 @@ verification:
   - '[ ] TestDetectTestingIgnoresRunCallsOutsideTests passes: a project with zero test files reports minimal with no evidence (ref: INV-004)'
   - '[ ] collect_go_files in engine/crates/engine-bin/src/import_graph.rs excludes _test.go files (ref: INV-004)'
   - '[ ] verikt check --help and the CLI reference state that test files are excluded from dependency rules and anti-pattern detectors (ref: INV-004)'
-proposed_paths:
-  - glob: internal/analyzer/**/*.go
-    evidence: INV-004's Constraint names internal/analyzer/analyzer.go (packages.Load with Tests disabled) and internal/analyzer/detector/convention.go (scanTestFiles).
-    matched_example: internal/analyzer/analyzer.go
-  - glob: engine/crates/engine-bin/src/**/*.rs
-    evidence: INV-004's engine section requires the _test.go exclusion in collect_go_files in engine/crates/engine-bin/src/import_graph.rs.
-    matched_example: engine/crates/engine-bin/src/import_graph.rs
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: 53a4581fd00ace8868b516c3614a3249ef87017c5c879b267f269704e422d051
 proposed_topic_description: Changing verikt's anti-pattern detectors, the packages.Load config used for detector analysis, test-file statistics, or the Rust engine's Go file walk and dependency-rule scope.

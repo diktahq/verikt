@@ -8,3 +8,708 @@
 # write-time index it once sat beside is retired, and nothing injects.
 schema_version: 1
 globs:
+  "cmd/verikt/**/*.go":
+    - id: ADR-005:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+  "engine/**/*.rs":
+    - id: ADR-006:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+  "engine/crates/engine-bin/src/**/*.rs":
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d02
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d03
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-004:d01
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d02
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d03
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d04
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d05
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-005:d01
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-005:d02
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-005:d03
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-005:d04
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+  "engine/proto/**/*.proto":
+    - id: ADR-006:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+  "internal/**/*.go":
+    - id: ADR-005:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+  "internal/analyzer/**/*.go":
+    - id: INV-004:d01
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d02
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d03
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d04
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d05
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+  "internal/analyzer/detector/**/*.go":
+    - id: ADR-011:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-011:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+  "internal/engineclient/**/*.go":
+    - id: ADR-006:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: INV-005:d01
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-005:d02
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-005:d03
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-005:d04
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+  "internal/engineclient/testdata/detector-restraint/**/*":
+    - id: ADR-012:d01
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d02
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d03
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d04
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d05
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d06
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d07
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+  "internal/guide/**/*.go":
+    - id: ADR-008:d01
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d02
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d03
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d04
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:p01
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: INV-001:d01
+      grade: must
+      class: invariant
+      topic: guide
+      surface: topic-file
+    - id: INV-001:d02
+      grade: must
+      class: invariant
+      topic: guide
+      surface: topic-file
+    - id: INV-001:d03
+      grade: must
+      class: invariant
+      topic: guide
+      surface: topic-file
+    - id: INV-001:d04
+      grade: must
+      class: invariant
+      topic: guide
+      surface: topic-file
+    - id: INV-001:d05
+      grade: must
+      class: invariant
+      topic: guide
+      surface: topic-file
+  "internal/rules/**/*.go":
+    - id: ADR-006:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d02
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d03
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+  "internal/security/**/*.go":
+    - id: INV-003:d01
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d02
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d03
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d04
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d05
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d06
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d07
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+  "providers/**/*":
+    - id: ADR-005:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+  "providers/**/features.yaml":
+    - id: ADR-007:d01
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d02
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d03
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d04
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d05
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d06
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d07
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d08
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:d09
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:p01
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:p02
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:p03
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+    - id: ADR-007:p04
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: skill
+  "scripts/corpus-audit.sh":
+    - id: ADR-012:d01
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d02
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d03
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d04
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d05
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d06
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file
+    - id: ADR-012:d07
+      grade: advisory
+      class: adr
+      topic: detectors
+      surface: topic-file

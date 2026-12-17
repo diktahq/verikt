@@ -66,6 +66,9 @@ directives:
             the directory belongs to this module before deriving an import path for it.
     intent: A directory containing .go files is evidence of files, not of module membership; a vendored module cannot be made to stop being a separate module.
     falsifying_observation: The orphan_package detector derives an import path for, and reports, a directory that belongs to a different Go module, such as a vendored module.
+paths:
+  - engine/crates/engine-bin/src/**/*.rs
+  - internal/engineclient/**/*.go
 scope:
   - implementation
   - review
@@ -78,9 +81,7 @@ verification:
   - '[ ] go test ./internal/engineclient/ -run TestHeuristicDetectorsAreNotErrorSeverity passes in internal/engineclient/severity_test.go (ref: INV-005)'
   - '[ ] engine/crates/engine-bin/src/antipatterns.rs tests sql_concatenation_needs_evidence_of_sql and global_mutable_state_ignores_unmutated_unexported_tables pass under cargo test (ref: INV-005)'
   - '[ ] scripts/corpus-audit.sh reports no detector whose findings concentrate in one file or directory without that cluster being investigated (ref: INV-005)'
-proposed_paths:
-  - glob: internal/engineclient/**/*.go
-    evidence: INV-005's Proven by section names internal/engineclient/detector_restraint_test.go (TestNoDetectorFiresOnCleanCode) and internal/engineclient/severity_test.go (TestHeuristicDetectorsAreNotErrorSeverity) as the restraint and severity gates.
-  - glob: engine/crates/engine-bin/src/**/*.rs
-    evidence: INV-005's Proven by section names engine/crates/engine-bin/src/antipatterns.rs, holding the sql_concatenation and global_mutable_state evidence tests the directives on those detectors depend on.
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: e07a76603508415e406e704de7682e2d9111ce253d3a86d42a85477e342040e3
 proposed_topic_description: Adding or changing a code-analysis detector, its severity, its false-positive restraint fixtures, or how its findings are audited for precision.

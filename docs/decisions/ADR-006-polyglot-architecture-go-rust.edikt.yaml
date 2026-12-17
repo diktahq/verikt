@@ -76,6 +76,11 @@ directives:
             their directory skip lists drifted apart, which is how that divergence was found.
     intent: The Go and Rust grep implementations can diverge silently, as when their directory skip lists drifted apart; comparing findings catches that divergence.
     falsifying_observation: TestGrepFindingParityBetweenGoAndEngine is deleted, skipped, or changed to compare only pass/fail statuses, or the Go and Rust grep paths report different findings for the same rules.
+paths:
+  - engine/**/*.rs
+  - engine/proto/**/*.proto
+  - internal/engineclient/**/*.go
+  - internal/rules/**/*.go
 scope:
   - design
   - implementation
@@ -139,16 +144,7 @@ prohibitions:
     derived_from: rejected_option_messagepack-for-internal-protocol
     intent: MessagePack has no schema enforcement, so Go and Rust engine message structs can drift silently, and it is not human-debuggable.
     falsifying_observation: A MessagePack library such as rmp-serde or vmihailenco/msgpack is added to the engine or the Go engine client.
-proposed_paths:
-  - glob: engine/**/*.rs
-    evidence: The Rust-owns directive anchors line 10, which names `engine/` as the Rust workspace that owns parsing, import graphs, detection and the rule engine.
-    matched_example: engine/
-  - glob: engine/proto/**/*.proto
-    evidence: The generated-types directive anchors line 11 naming `engine/proto/engine.proto` as the protobuf schema both sides generate from.
-    matched_example: engine/proto/engine.proto
-  - glob: internal/engineclient/**/*.go
-    evidence: The protocol directive anchors line 12 naming `internal/engineclient/` as the Go client that spawns the engine over length-prefixed protobuf.
-  - glob: internal/rules/**/*.go
-    evidence: The proxy grep directives (lines 149-165) name `internal/rules/grep.go`, `RunRules` and `RunResult.GrepEngine` as the Go grep fallback and its reporting.
-    matched_example: internal/rules/grep.go
+paths_approval:
+  approved_at: "2026-12-17T11:05:55Z"
+  globs_sha256: 77782e09f14fee3f666205a04fecc94319c03d27bad6081ee521fe71fb6efb92
 proposed_topic_description: Changing component or layer boundaries, including the Go orchestrator and Rust analysis engine split, the engine protobuf protocol, engine embedding, or which implementation analyses code.

@@ -51,17 +51,18 @@ directives:
         quote: '- Provider code at `providers/` level signals intentional extraction boundary'
     intent: Language providers are designed for future extraction to separate binaries; a root-level providers/ directory keeps that extraction boundary visible and the path to a standalone providers/golang/ module clear.
     falsifying_observation: Language provider code appears under internal/providers/ or elsewhere outside the root-level providers/ directory.
+paths:
+  - cmd/verikt/**/*.go
+  - internal/**/*.go
+  - providers/**/*
 scope:
   - design
   - implementation
   - review
 proposed_paths:
-  - glob: cmd/verikt/**/*.go
-    evidence: The Rationale requires `cmd/verikt/main.go` to stay minimal and just call the CLI root (line 98).
-  - glob: internal/**/*.go
-    evidence: The Consequences state all core logic is in `internal/` (line 102), and the Rationale places all command logic in `internal/cli/` (line 98).
-  - glob: providers/**/*
-    evidence: Provider code lives at root-level `providers/` (lines 90, 103), new languages add a directory under `providers/` (line 105), and embed.FS template directives sit in `providers/golang/templates/` (line 104).
   - glob: pkg/**/*.go
     evidence: The Consequences allow adding `pkg/` only if external consumption is needed (line 106), with any public Go API going in `pkg/verikt/` (line 94).
+paths_approval:
+  approved_at: "2026-12-17T11:06:01Z"
+  globs_sha256: 84917edef829ec0a0cf3b988190cf40386829d4e9328a0dbe891af9d87f0d230
 proposed_topic_description: Adding, moving or restructuring Go packages, CLI commands or language providers, or deciding where new code belongs among cmd/, internal/, providers/ and pkg/.

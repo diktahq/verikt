@@ -114,13 +114,17 @@ directives:
              `testdata/detector-restraint` (INV-005).
     intent: Configuring around a verikt false positive leaves the reporting project only a waiver or rewriting correct code, as when one project reworded English error messages to stop a detector firing.
     falsifying_observation: A false positive found by the corpus audit is resolved with a waiver or a reporting-project config change, and no new case appears in `testdata/detector-restraint`.
+paths:
+  - internal/engineclient/testdata/detector-restraint/**/*
+  - scripts/corpus-audit.sh
 scope:
   - design
   - implementation
   - review
 proposed_paths:
-  - glob: scripts/corpus-audit.sh
-    evidence: The Decision names `scripts/corpus-audit.sh` as the audit that copies, analyses and reports; kept to the single file because other scripts/ files are not governed by ADR-012.
   - glob: testdata/detector-restraint/**/*
     evidence: Rule 3 of the Decision requires every finding nobody would act on to become a case in `testdata/detector-restraint`.
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: 088f095f84293878b14c96115f7dde6969f0f2d05633d805e59debe01f68c56d
 proposed_topic_description: Changing a detector or its severity, scripts/corpus-audit.sh or testdata/detector-restraint, or tagging a release that ships detector changes.

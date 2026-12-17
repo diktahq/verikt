@@ -128,12 +128,13 @@ directives:
             language. A published support matrix is required, not optional.
     intent: Enforcement strength varies by language, so users who are not told what each language gets will assume a guarantee their language does not have.
     falsifying_observation: verikt documentation lists a supported language without stating whether its architecture is enforced by compiler/crate topology or by `verikt check`.
+paths:
+  - internal/analyzer/detector/**/*.go
 scope:
   - design
   - implementation
   - review
-proposed_paths:
-  - glob: internal/analyzer/detector/**/*.go
-    evidence: The ADR-006 amendment says architecture and convention detection remain in Go, implemented in internal/analyzer/detector/ against go/packages.
-    matched_example: internal/analyzer/detector/
+paths_approval:
+  approved_at: "2026-12-17T11:05:55Z"
+  globs_sha256: 530d2269f50ed57a5f60a4086de0c36b3dbc24771873a5e3d5553d3bb550b5d2
 proposed_topic_description: Choosing how verikt enforces architecture for a language (crate topology vs verikt check), sizing a language's checker or capability set, or deciding whether analysis belongs in the Go orchestrator or the Rust tree-sitter engine.

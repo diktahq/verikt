@@ -58,6 +58,9 @@ directives:
         quote: '- A symlinked `vendor/` or `node_modules/` must never produce orphan violations'
     intent: A symlinked vendor/ or node_modules/ directory holds external code beyond the project boundary; reporting its packages as orphans is a false violation.
     falsifying_observation: '`verikt check` on a project whose `vendor/` or `node_modules/` is a symlink reports an orphan-package violation for a path under that symlink.'
+paths:
+  - engine/crates/engine-bin/src/**/*.rs
+  - internal/rules/**/*.go
 scope:
   - implementation
   - review
@@ -66,11 +69,7 @@ verification:
   - '[ ] Rust tests `collect_go_files_skips_symlinked_dirs` and `collect_go_files_skips_symlinked_files` in engine/crates/engine-bin/src/import_graph.rs pass (ref: INV-002)'
   - '[ ] Rust test `collect_ts_files_skips_symlinked_dirs` in engine/crates/engine-bin/src/typescript_imports.rs passes (ref: INV-002)'
   - '[ ] No Go WalkDir callback in internal/rules/scope.go or elsewhere guards symlinks behind `d.IsDir()` — grep for `IsDir() && d.Type()&fs.ModeSymlink` returns nothing (ref: INV-002)'
-proposed_paths:
-  - glob: internal/rules/**/*.go
-    evidence: The Proven by list names internal/rules/scope_symlink_test.go, and the prose names internal/rules/scope.go as the ExpandScope walker that must skip symlinked files. Other walkers (detectOrphanPackagesFS, future walkers) are unlocated in the invariant, so reach is wider than this glob.
-    matched_example: internal/rules/scope.go
-  - glob: engine/crates/engine-bin/src/**/*.rs
-    evidence: The Proven by list names engine/crates/engine-bin/src/import_graph.rs and typescript_imports.rs as the Rust engine walkers whose tests prove symlink skipping.
-    matched_example: engine/crates/engine-bin/src/import_graph.rs
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: a540487d24d037d63ec3d912669f904b134baced7663bf0d06807b52798a4627
 proposed_topic_description: 'Changing how verikt walks and analyzes a project: filesystem walkers, scope expansion, orphan-package and architecture detectors, in the Go CLI or the Rust engine.'

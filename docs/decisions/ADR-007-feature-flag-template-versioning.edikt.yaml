@@ -115,6 +115,8 @@ directives:
         quote: If detection fails (tool not installed), fall back to the manifest's default version.
     intent: Language version detection fails when the language toolchain is not installed; the manifest default version keeps scaffolding usable in that case.
     falsifying_observation: verikt aborts scaffolding with a detection error on a machine without the language toolchain even though the template manifest declares a default version.
+paths:
+  - providers/**/features.yaml
 scope:
   - design
   - implementation
@@ -148,7 +150,7 @@ prohibitions:
         line_end: 182
         quote: '- **Cons:** Massively over-engineered for verikt''s scale, requires Go code for every version difference, breaks the "templates are the source of truth" principle'
     derived_from: rejected_option_programmatic-contributors
-proposed_paths:
-  - glob: providers/**/features.yaml
-    evidence: ADR-007 line 31 requires each language provider to ship a features.yaml; the example at line 34 places it at providers/golang/features.yaml.
+paths_approval:
+  approved_at: "2026-12-17T11:05:55Z"
+  globs_sha256: a1a3c7a8ccced20dfe5a8367bea271f48a716516a8628047a9a171a91b0cfef0
 proposed_topic_description: Changing scaffold templates, a language provider's features.yaml feature matrix, language version detection, or how generated code adapts to the target language version.

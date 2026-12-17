@@ -58,6 +58,8 @@ directives:
         quote: DT-006 enhances this with a human-readable mapping table, but the data source is always the config, never the filesystem (see the amendment below for verikt's embedded templates).
     intent: Deriving the guide's codebase mapping from `verikt.yaml` keeps guide output reproducible across machines, branches and CI, and lets the guide describe the target architecture on an empty project.
     falsifying_observation: The guide's directory-to-layer mapping table lists a directory that exists in the project but matches no glob in the `verikt.yaml` component definitions.
+paths:
+  - internal/guide/**/*.go
 scope:
   - design
   - implementation
@@ -76,4 +78,7 @@ proposed_paths:
   - glob: .claude/rules/verikt-*.md
     evidence: ADR-008's amendment says the category rule files (`.claude/rules/verikt-http.md` and the rest) are scoped with `paths:` frontmatter derived by `verikt guide`.
     matched_example: .claude/rules/verikt-index.md
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: ca373fa4d5b4112ab11f9da5ffd38b5ba8cb0e4ab7ccb8f62cc9c5ed6ffabc2f
 proposed_topic_description: 'Changing `verikt guide` output: the codebase mapping, category rule file `paths:` scoping, the quality rule file, or how capability templates map to `verikt.yaml` components.'

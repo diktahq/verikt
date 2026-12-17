@@ -82,6 +82,8 @@ directives:
         quote: '- **3-5 code examples** included (most reliable steering mechanism)'
     intent: Code examples are the most reliable steering mechanism in a generated verikt guide rules file.
     falsifying_observation: A verikt guide rules file contains fewer than 3 or more than 5 code examples.
+paths:
+  - internal/guide/**/*.go
 scope:
   - implementation
   - review
@@ -91,8 +93,7 @@ reminders:
 verification:
   - '[ ] Tests count instructions in verikt guide''s generated content, and TestGuideOutput_InstructionCount fails when more than 30 instructions are generated (ref: INV-001)'
   - '[ ] Generated output token count in internal/guide/guide.go is reviewed against 500–1,500 tokens per Claude Code rules file and 3,100 tokens for the composite file (ref: INV-001)'
-proposed_paths:
-  - glob: internal/guide/**/*.go
-    evidence: INV-001's Enforcement section requires reviewing the generated output token count in internal/guide/guide.go, the generator of verikt guide's rules files.
-    matched_example: internal/guide/guide.go
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: ca373fa4d5b4112ab11f9da5ffd38b5ba8cb0e4ab7ccb8f62cc9c5ed6ffabc2f
 proposed_topic_description: 'Changing what verikt guide emits: generated rules file content, instruction counts, token budgets per output shape, critical-rule placement, or code examples in guide output.'

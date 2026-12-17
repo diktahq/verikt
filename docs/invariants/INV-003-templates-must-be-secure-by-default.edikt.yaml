@@ -80,6 +80,8 @@ directives:
         line_end: 26
         quote: '- Security review is required for any new auth, database, or network capability template before merge.'
     falsifying_observation: A pull request adding a new auth, database or network capability template merges with no security review recorded on it.
+paths:
+  - internal/security/**/*.go
 scope:
   - implementation
   - review
@@ -92,7 +94,7 @@ verification:
   - '[ ] New auth, database, or network capability templates received a security review before merge (ref: INV-003)'
   - '[ ] No verikt template contains a fallback credential such as ''change-me-in-production'' (ref: INV-003)'
   - '[ ] No verikt template references a Docker image with the :latest tag (ref: INV-003)'
-proposed_paths:
-  - glob: internal/security/**/*.go
-    evidence: The Enforcement section names TestTemplates_NoInsecurePatterns in internal/security/ as the CI scan of all templates against the insecure-pattern deny-list.
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: 499ec4074a80b848dcec4a4bbb9cb40ab5370275b8c63081e8f479338fe4b5a9
 proposed_topic_description: Writing or changing verikt scaffold templates that touch secrets, CORS, TLS, gRPC reflection, auth verification, dependency pinning or SQL, or the template insecure-pattern deny-list test.

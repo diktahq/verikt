@@ -31,19 +31,19 @@ These hold everywhere, at all times. Violation is never acceptable.
 Everything else is scoped. Each line says when a task needs that topic, and
 where to read it.
 
-- **ai** — Rules from ADR-009: ADR-009: CLI as Agentic Engineering Infrastructure
+- **ai** — Adding or changing a verikt CLI command, skill or slash command, guide output, or product page copy, where the value to an AI agent session must be justified.
   Before you plan or change anything this covers, load the `edikt-ai` skill (`.claude/skills/edikt-ai/SKILL.md`); this topic has no rules file.
-- **analysis** — Rules from INV-002: INV-002: Symlinks Are Never Treated as Project-Local
-  Before you plan, create or edit anything under `**`, read `.claude/rules/governance/analysis.md`.
-- **architecture** — Rules from ADR-001, ADR-004, ADR-005, ADR-006, ADR-010, ADR-011: ADR-001: Embedded Language Providers Over Plugin System
+- **analysis** — Changing how verikt walks and analyzes a project: filesystem walkers, scope expansion, orphan-package and architecture detectors, in Go or the Rust engine.
+  Before you plan, create or edit anything under `engine/crates/engine-bin/src/`, `internal/rules/`, read `.claude/rules/governance/analysis.md`.
+- **architecture** — Adding or changing a verikt language provider, the provider interface, how providers are packaged or loaded, or any plugin mechanism (gRPC, WASM, .so).
   Before you plan or change anything this covers, load the `edikt-architecture` skill (`.claude/skills/edikt-architecture/SKILL.md`); this topic has no rules file.
-- **detectors** — Rules from ADR-012, INV-004, INV-005: ADR-012: Releases Are Gated on a Corpus of Real Repositories
-  Before you plan or change anything this covers, load the `edikt-detectors` skill (`.claude/skills/edikt-detectors/SKILL.md`); this topic has no rules file.
-- **guide** — Rules from ADR-008, INV-001: ADR-008: Guide Is Normative, Check Is Observational
-  Before you plan or change anything this covers, load the `edikt-guide` skill (`.claude/skills/edikt-guide/SKILL.md`); this topic has no rules file.
-- **security** — Rules from INV-003: INV-003: Templates Must Be Secure by Default
-  Before you plan, create or edit anything under `**`, read `.claude/rules/governance/security.md`.
-- **templates** — Rules from ADR-002, ADR-007: ADR-002: Template Architecture — text/template + embed.FS + Manifest
+- **detectors** — Changing a detector or its severity, scripts/corpus-audit.sh or testdata/detector-restraint, or tagging a release that ships detector changes.
+  Before you plan, create or edit anything under `internal/engineclient/`, `engine/crates/engine-bin/src/`, `internal/analyzer/`, `scripts/corpus-audit.sh`, read `.claude/rules/governance/detectors.md`.
+- **guide** — Changing how `verikt guide` builds its output or mapping, or deciding whether information belongs in the guide (verikt.yaml intent) or in `verikt check`.
+  Before you plan, create or edit anything under `internal/guide/`, read `.claude/rules/governance/guide.md`.
+- **security** — Changing scaffold templates that touch secrets, CORS, TLS, gRPC reflection, auth, dependency pinning or SQL, or the template insecure-pattern deny-list test.
+  Before you plan, create or edit anything under `internal/security/`, read `.claude/rules/governance/security.md`.
+- **templates** — Adding or changing scaffolding templates, their manifest.yaml or wizard.yaml, the template engine or loader, template embedding, or template rendering tests.
   Before you plan or change anything this covers, load the `edikt-templates` skill (`.claude/skills/edikt-templates/SKILL.md`); this topic has no rules file.
 
 Scoped rules load when you read a file they cover; each line above says what to read before that.
