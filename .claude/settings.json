@@ -48,7 +48,8 @@
             "type": "command",
             "command": "$HOME/.edikt/hooks/post-tool-use.sh"
           }
-        ]
+        ],
+        "if": "(Write(**/*.{go,ts,tsx,js,jsx,py,rb,php,rs}) | Edit(**/*.{go,ts,tsx,js,jsx,py,rb,php,rs})) & !Write(**/node_modules/**) & !Edit(**/node_modules/**) & !Write(**/.venv/**) & !Edit(**/.venv/**)"
       }
     ],
     "Stop": [
@@ -57,10 +58,6 @@
           {
             "type": "command",
             "command": "$HOME/.edikt/hooks/stop-hook.sh"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/phase-end-detector.sh"
           }
         ]
       }
@@ -92,77 +89,8 @@
             "type": "command",
             "command": "$HOME/.edikt/hooks/instructions-loaded.sh"
           }
-        ]
-      }
-    ],
-    "StopFailure": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/stop-failure.sh"
-          }
-        ]
-      }
-    ],
-    "TaskCreated": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/task-created.sh"
-          }
-        ]
-      }
-    ],
-    "CwdChanged": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/cwd-changed.sh"
-          }
-        ]
-      }
-    ],
-    "FileChanged": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/file-changed.sh"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/session-end.sh"
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/subagent-start.sh"
-          }
-        ]
-      }
-    ],
-    "TaskCompleted": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/task-completed.sh"
-          }
-        ]
+        ],
+        "if": "Read(.claude/rules/*.md)"
       }
     ]
   }
