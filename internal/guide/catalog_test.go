@@ -222,7 +222,7 @@ func TestWriteWarnings_SafeCombination(t *testing.T) {
 	var b strings.Builder
 	writeWarnings(&b, []string{"http-api", "rate-limiting", "cors", "health", "observability", "request-id"}, nil)
 	output := b.String()
-	if strings.Contains(output, "## Interaction Warnings") {
+	if strings.Contains(output, "## Your Stack: Specific Warnings") {
 		t.Errorf("expected no warnings for safe combination, got: %s", output)
 	}
 }

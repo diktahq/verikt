@@ -63,6 +63,7 @@ func TestEveryCapabilityHasWhenToUseGuidance(t *testing.T) {
 func TestPipelineGuidanceRequiresAPipelineFile(t *testing.T) {
 	pipelineClaim := regexp.MustCompile(`(?i)\b(ci/cd|pipeline)\b`)
 
+	checked := 0
 	for _, provider := range []string{"golang", "typescript"} {
 		for name := range providerCapabilities(t, provider) {
 			guidance, ok := whenToUse[name]
@@ -70,6 +71,7 @@ func TestPipelineGuidanceRequiresAPipelineFile(t *testing.T) {
 				continue
 			}
 
+			checked++
 			files := capabilityFiles(t, provider, name)
 			require.NotEmpty(t, files, "%s/%s ships no files at all", provider, name)
 
@@ -85,6 +87,7 @@ func TestPipelineGuidanceRequiresAPipelineFile(t *testing.T) {
 				name, guidance, files)
 		}
 	}
+	require.NotZero(t, checked, "no whenToUse entry claims a pipeline; did the wording or the pattern change?")
 }
 
 // The description an agent reads must match the capability's own declaration.
@@ -270,9 +273,11 @@ var featureClaims = []struct {
 		evidence: regexp.MustCompile(`ExecContext\(ctx, "(?:INSERT|UPDATE|DELETE)|\.(?:create|update|delete)\(\{`),
 	},
 	{
-		feature:  "drain on shutdown",
-		claim:    regexp.MustCompile(`(?i)graceful[\s_-]*(?:drain|shutdown with drain)|drains? (?:in-flight|pending) messages`),
-		evidence: regexp.MustCompile(`(?i)\bdrain\w*\(|\bwg\.Wait\(\)`),
+		feature: "drain on shutdown",
+		claim:   regexp.MustCompile(`(?i)graceful[\s_-]*(?:drain|shutdown with drain)|drains? (?:in-flight|pending) messages`),
+		// A drain waits for in-flight work after shutdown starts: a wait that
+		// follows the context's end. A WaitGroup used to fan out is not one.
+		evidence: regexp.MustCompile(`(?i)\bdrain\w*\(|(?s)<-ctx\.Done\(\)[^}]{0,200}\bwg\.Wait\(\)`),
 	},
 	{
 		feature:  "authorization server",
