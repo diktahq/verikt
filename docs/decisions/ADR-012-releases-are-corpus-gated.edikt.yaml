@@ -1,0 +1,126 @@
+next_rule_seq: 8
+next_manual_seq: 1
+schema_version: 3
+topic: detectors
+path: docs/decisions/ADR-012-releases-are-corpus-gated.md
+body_digest: 94633feae36ee259456527bf593a41d29c7351f4f650b8fa077856ea4f54f8cc
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - corpus audit
+  - corpus audit script
+  - detector precision
+  - detector restraint
+  - real repositories
+  - release procedure
+  - suspected false positive
+  - warning severity
+directives:
+  - id: ADR-012.R1
+    text: 'Detectors MUST be validated against real repositories before a release: before tagging, `scripts/corpus-audit.sh <repo>...` MUST be run over whatever real Go repositories are to hand, and its suspected-false-positive section MUST be read. (ref: ADR-012)'
+    source_excerpts:
+      - line_start: 36
+        line_end: 36
+        quote: '**Detectors are validated against real repositories before a release.**'
+      - line_start: 51
+        line_end: 53
+        quote: |-
+          0. **Run it before tagging.** `scripts/corpus-audit.sh <repo>...` over whatever
+             real Go repositories are to hand, and read the suspected-false-positive
+             section. It takes about a minute over 1,900 files.
+    intent: A ten-file hand-written restraint fixture passed while five false-positive classes were live; running the detectors over real repositories found all five, including one introduced by the fix for another.
+    falsifying_observation: A verikt release tag is cut with detector changes and no run of `scripts/corpus-audit.sh` over real Go repositories, or with its suspected-false-positive section unread.
+  - id: ADR-012.R2
+    text: '`scripts/corpus-audit.sh` MUST report every finding with the line that produced it, grouped by detector and by concentration. (ref: ADR-012)'
+    source_excerpts:
+      - line_start: 37
+        line_end: 39
+        quote: |-
+          `scripts/corpus-audit.sh` copies each repository to a scratch directory, analyses
+          the copy, and reports every finding with the line that produced it, grouped by
+          detector and by concentration.
+    falsifying_observation: '`scripts/corpus-audit.sh` prints a finding without the source line that produced it, or prints findings ungrouped by detector and by concentration.'
+  - id: ADR-012.R3
+    text: 'The corpus audit (`scripts/corpus-audit.sh`) is run by hand today, not in CI: until a corpus pinned by commit exists, the audit MUST remain a step in the release procedure and nothing stronger, and records MUST NOT describe it as a CI gate. (ref: ADR-012)'
+    source_excerpts:
+      - line_start: 37
+        line_end: 37
+        quote: '`scripts/corpus-audit.sh` copies each repository to a scratch directory, analyses'
+      - line_start: 41
+        line_end: 44
+        quote: |-
+          **This is run by hand today, not in CI.** Saying otherwise would repeat the
+          mistake this decision exists to correct: ADR-006 claimed a clean cut that the
+          code had never implemented, and a record that describes an intention as a fact is
+          worse than no record.
+      - line_start: 46
+        line_end: 47
+        quote: |-
+          Until that exists, the obligation is a step in the
+          release procedure and nothing stronger.
+    intent: A governance record that describes an intention as a fact is worse than no record; ADR-006 claimed a clean cut that the code had never implemented.
+    falsifying_observation: A README, ADR or governance file says verikt releases are corpus-gated in CI or against a pinned corpus while no CI workflow runs `scripts/corpus-audit.sh`.
+  - id: ADR-012.R4
+    text: 'A CI gate for `scripts/corpus-audit.sh` needs the corpus pinned by commit, which needs repositories that are public and permissively licensed. (ref: ADR-012)'
+    source_excerpts:
+      - line_start: 37
+        line_end: 37
+        quote: '`scripts/corpus-audit.sh` copies each repository to a scratch directory, analyses'
+      - line_start: 44
+        line_end: 45
+        quote: |-
+          A CI gate needs the corpus pinned by commit, which needs
+          repositories that are public and permissively licensed;
+    needs_review: true
+    falsifying_observation: A CI workflow runs `scripts/corpus-audit.sh` against corpus repositories that are not pinned to a commit, or that are private or not permissively licensed.
+  - id: ADR-012.R5
+    text: 'The corpus that `scripts/corpus-audit.sh` audits before a release MUST be real code, not written for the purpose, including code neither the author nor the project controls. (ref: ADR-012)'
+    source_excerpts:
+      - line_start: 37
+        line_end: 37
+        quote: '`scripts/corpus-audit.sh` copies each repository to a scratch directory, analyses'
+      - line_start: 54
+        line_end: 56
+        quote: |-
+          1. **The corpus is real code, not written for the purpose.** Including code
+             neither the author nor the project controls, because shared idioms produce
+             shared blind spots.
+    intent: Shared idioms produce shared blind spots, so a corpus of purpose-written or self-controlled code misses the false positives nobody pictured.
+    falsifying_observation: The repositories passed to `scripts/corpus-audit.sh` for a release are all written for the audit or all controlled by the verikt author or project.
+  - id: ADR-012.R6
+    text: 'Corpus repositories MUST NEVER be written to: the corpus audit MUST copy each repository to a scratch directory and analyse the copy, never the repository''s own checkout, even temporarily. (ref: ADR-012)'
+    source_excerpts:
+      - line_start: 37
+        line_end: 38
+        quote: |-
+          `scripts/corpus-audit.sh` copies each repository to a scratch directory, analyses
+          the copy,
+      - line_start: 57
+        line_end: 59
+        quote: |-
+          2. **Repositories are never written to.** Analysing a copy is not a convenience;
+             `verikt check` requires config in the project root, and writing into someone
+             else's checkout to audit it is the wrong trade even temporarily.
+    intent: '`verikt check` requires config in the project root, so auditing a repository in place means writing into someone else''s checkout, which is the wrong trade even temporarily.'
+    falsifying_observation: After a corpus audit, a corpus repository's own checkout contains a verikt config file or any other file the audit wrote.
+  - id: ADR-012.R7
+    text: 'A corpus-audit finding nobody would act on MUST be treated as a defect in verikt, not something for the reporting project to configure around, and MUST become a case in `testdata/detector-restraint` (INV-005). (ref: ADR-012)'
+    source_excerpts:
+      - line_start: 60
+        line_end: 62
+        quote: |-
+          3. **A finding nobody would act on is a defect in verikt**, not something for the
+             reporting project to configure around. It becomes a case in
+             `testdata/detector-restraint` (INV-005).
+    intent: Configuring around a verikt false positive leaves the reporting project only a waiver or rewriting correct code, as when one project reworded English error messages to stop a detector firing.
+    falsifying_observation: A false positive found by the corpus audit is resolved with a waiver or a reporting-project config change, and no new case appears in `testdata/detector-restraint`.
+scope:
+  - design
+  - implementation
+  - review
+proposed_paths:
+  - glob: scripts/corpus-audit.sh
+    evidence: The Decision names `scripts/corpus-audit.sh` as the audit that copies, analyses and reports; kept to the single file because other scripts/ files are not governed by ADR-012.
+  - glob: testdata/detector-restraint/**/*
+    evidence: Rule 3 of the Decision requires every finding nobody would act on to become a case in `testdata/detector-restraint`.
+proposed_topic_description: Changing a detector or its severity, scripts/corpus-audit.sh or testdata/detector-restraint, or tagging a release that ships detector changes.

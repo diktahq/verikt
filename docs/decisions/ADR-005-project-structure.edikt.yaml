@@ -1,0 +1,67 @@
+next_rule_seq: 4
+next_manual_seq: 1
+schema_version: 3
+topic: architecture
+path: docs/decisions/ADR-005-project-structure.md
+body_digest: 831f1e3fa1f7e6ba1267178915951767a53873fb28c28618851b54921c2b60c8
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - cli command files
+  - cli entry point
+  - core packages
+  - embed.fs templates
+  - go conventions
+  - internal packages
+  - language provider
+  - plugin extraction
+  - project structure
+  - providers directory
+  - public go api
+directives:
+  - id: ADR-005.R1
+    text: 'The verikt project layout MUST follow Go conventions (cmd/, internal/, pkg/). (ref: ADR-005)'
+    source_excerpts:
+      - line_start: 13
+        line_end: 13
+        quote: '- Must follow Go conventions (cmd/, internal/, pkg/)'
+    falsifying_observation: A verikt Go package sits at the repository root or in a top-level directory other than cmd/, internal/, pkg/ or providers/.
+  - id: ADR-005.R2
+    text: 'Core packages (cli, config, analyzer, scaffold, engineclient, output) are implementation details: all core logic MUST be in `internal/`, and core packages should not be imported by external consumers. (ref: ADR-005)'
+    source_excerpts:
+      - line_start: 86
+        line_end: 86
+        quote: Core packages (cli, config, analyzer, scaffold, engineclient, output) are implementation details. They should not be imported by external consumers. This gives us freedom to refactor without breaking external users.
+      - line_start: 102
+        line_end: 102
+        quote: '- All core logic is in `internal/` — maximum refactoring freedom'
+    intent: Keeping verikt's core packages under internal/ gives the maintainers freedom to refactor them without breaking external users.
+    falsifying_observation: A core verikt package such as cli, config, analyzer, scaffold, engineclient or output appears outside internal/, or an external module imports one of those packages.
+  - id: ADR-005.R3
+    text: 'Provider code MUST live at root-level `providers/` (not `internal/providers/`) and MUST be isolatable for future plugin extraction (ADR-001), keeping the extraction path clear so that `providers/golang/` can become its own module. (ref: ADR-005)'
+    source_excerpts:
+      - line_start: 15
+        line_end: 15
+        quote: '- Provider code must be isolatable for future plugin extraction (ADR-001)'
+      - line_start: 90
+        line_end: 90
+        quote: 'Providers are designed for future extraction to separate binaries (ADR-001). Keeping them at root level makes the extraction path clear: `providers/golang/` becomes its own module. Additionally, `providers/golang/templates/` needs embed.FS directives that are cleaner at a dedicated package level.'
+      - line_start: 103
+        line_end: 103
+        quote: '- Provider code at `providers/` level signals intentional extraction boundary'
+    intent: Language providers are designed for future extraction to separate binaries; a root-level providers/ directory keeps that extraction boundary visible and the path to a standalone providers/golang/ module clear.
+    falsifying_observation: Language provider code appears under internal/providers/ or elsewhere outside the root-level providers/ directory.
+scope:
+  - design
+  - implementation
+  - review
+proposed_paths:
+  - glob: cmd/verikt/**/*.go
+    evidence: The Rationale requires `cmd/verikt/main.go` to stay minimal and just call the CLI root (line 98).
+  - glob: internal/**/*.go
+    evidence: The Consequences state all core logic is in `internal/` (line 102), and the Rationale places all command logic in `internal/cli/` (line 98).
+  - glob: providers/**/*
+    evidence: Provider code lives at root-level `providers/` (lines 90, 103), new languages add a directory under `providers/` (line 105), and embed.FS template directives sit in `providers/golang/templates/` (line 104).
+  - glob: pkg/**/*.go
+    evidence: The Consequences allow adding `pkg/` only if external consumption is needed (line 106), with any public Go API going in `pkg/verikt/` (line 94).
+proposed_topic_description: Adding, moving or restructuring Go packages, CLI commands or language providers, or deciding where new code belongs among cmd/, internal/, providers/ and pkg/.

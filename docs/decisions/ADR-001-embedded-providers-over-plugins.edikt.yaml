@@ -1,0 +1,112 @@
+next_rule_seq: 7
+next_manual_seq: 1
+schema_version: 3
+topic: architecture
+path: docs/decisions/ADR-001-embedded-providers-over-plugins.md
+body_digest: 8c578cafdb76b7b024c217b5761055781ca1d284117756f9200c6bc18022dbbe
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - embedded providers
+  - exec bridges
+  - grpc plugins
+  - language provider
+  - native go plugins
+  - offline core features
+  - provider interface
+  - single binary distribution
+  - wasm plugins
+directives:
+  - id: ADR-001.R1
+    text: 'The verikt language provider interface MUST be clean enough to extract providers to gRPC plugins later without breaking changes to the provider interface contract. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 87
+        line_end: 87
+        quote: The provider interface is designed for future extraction — when community demand exists for 10+ languages, we can extract to Option B (gRPC plugins) without changing the provider interface contract.
+      - line_start: 93
+        line_end: 93
+        quote: '- Provider interface must be clean enough to extract to gRPC later without breaking changes'
+    intent: A clean language provider interface lets verikt move providers to gRPC plugins post-MVP without breaking the provider interface contract.
+    falsifying_observation: Extracting a verikt language provider into a gRPC plugin requires a breaking change to the language provider interface contract.
+  - id: ADR-001.R2
+    text: 'verikt MUST work offline, with no network dependencies for core features. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 15
+        line_end: 15
+        quote: '- Must work offline, no network dependencies for core features'
+    falsifying_observation: A core verikt feature fails, or makes a network request, when verikt runs on a machine without network access.
+  - id: ADR-001.R3
+    text: 'When community demand exists for 10+ languages, verikt language providers MAY be extracted to Option B (gRPC plugins) without changing the provider interface contract; the post-MVP migration path is embedded → gRPC plugins. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 87
+        line_end: 87
+        quote: The provider interface is designed for future extraction — when community demand exists for 10+ languages, we can extract to Option B (gRPC plugins) without changing the provider interface contract.
+      - line_start: 94
+        line_end: 94
+        quote: '- Post-MVP migration path: embedded → gRPC plugins when community demand exists'
+    needs_review: true
+    falsifying_observation: verikt language providers are moved to gRPC plugins before community demand exists for 10+ languages, or the move changes the provider interface contract.
+scope:
+  - design
+  - implementation
+  - review
+prohibitions:
+  - id: ADR-001.R4
+    text: 'MUST NOT implement verikt language providers as gRPC plugins (hashicorp/go-plugin), i.e. separate provider binaries communicating via gRPC over loopback — rejected for protobuf, gRPC, handshake and versioning complexity, multiple binaries to distribute, and RPC overhead 10-100x slower than direct calls. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 42
+        line_end: 42
+        quote: Each provider is a separate binary, communication via gRPC over loopback.
+      - line_start: 51
+        line_end: 51
+        quote: '- Significant complexity (protobuf, gRPC, handshake, versioning)'
+      - line_start: 52
+        line_end: 52
+        quote: '- Multiple binaries to distribute'
+      - line_start: 53
+        line_end: 53
+        quote: '- RPC overhead (10-100x slower than direct calls)'
+    derived_from: rejected_option_b
+    verify: test -f go.mod && ! grep -q 'hashicorp/go-plugin' go.mod
+    verify_kind: structural
+    intent: gRPC provider plugins add protobuf, gRPC handshake and versioning complexity, multiple binaries to distribute, and RPC overhead 10-100x slower than direct Go calls.
+    falsifying_observation: verikt's go.mod requires hashicorp/go-plugin, or a verikt language provider runs as a separate binary reached via gRPC over loopback.
+  - id: ADR-001.R5
+    text: 'MUST NOT implement verikt language providers as WASM plugins (knqyf263/go-plugin), i.e. providers compiled to WebAssembly and loaded in-process via the Wazero runtime — rejected because the WASM ecosystem is immature for Go (2026), data exchange needs complex FFI, and it has performance overhead vs native. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 59
+        line_end: 59
+        quote: Providers compiled to WebAssembly, loaded in-process via Wazero runtime.
+      - line_start: 67
+        line_end: 67
+        quote: '- WASM ecosystem immature for Go (2026)'
+      - line_start: 68
+        line_end: 68
+        quote: '- Complex FFI for data exchange'
+      - line_start: 69
+        line_end: 69
+        quote: '- Performance overhead vs native'
+    derived_from: rejected_option_c
+    verify: test -f go.mod && ! grep -Eq 'tetratelabs/wazero|knqyf263/go-plugin' go.mod
+    verify_kind: structural
+    intent: WASM provider plugins depend on a WASM ecosystem immature for Go, need complex FFI for data exchange, and run slower than native Go code.
+    falsifying_observation: verikt's go.mod requires tetratelabs/wazero or knqyf263/go-plugin, or a verikt language provider is compiled to WebAssembly.
+  - id: ADR-001.R6
+    text: 'MUST NOT implement verikt language providers as native Go plugins (.so dynamic shared libraries loaded at runtime) — rejected because they are Linux/macOS only (no Windows), require an exact Go version + dependency match, and are fragile and widely considered deprecated. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 74
+        line_end: 74
+        quote: Dynamic shared libraries loaded at runtime.
+      - line_start: 80
+        line_end: 80
+        quote: '- Linux/macOS only (no Windows)'
+      - line_start: 81
+        line_end: 81
+        quote: '- Exact Go version + dependency match required'
+      - line_start: 82
+        line_end: 82
+        quote: '- Fragile, widely considered deprecated'
+    derived_from: rejected_option_d
+    intent: Native Go .so plugins do not run on Windows, require an exact Go version and dependency match with the host binary, and are fragile and widely considered deprecated.
+    falsifying_observation: A verikt Go package imports the standard library plugin package, or verikt loads a language provider from a .so file at runtime.
+proposed_topic_description: Adding or changing a verikt language provider, the provider interface, how providers are packaged or loaded, or any plugin mechanism (gRPC, WASM, .so).

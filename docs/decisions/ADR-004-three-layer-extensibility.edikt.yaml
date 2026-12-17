@@ -1,0 +1,128 @@
+next_rule_seq: 11
+next_manual_seq: 1
+schema_version: 3
+topic: architecture
+path: docs/decisions/ADR-004-three-layer-extensibility.md
+body_digest: 3405e066f95e792b2e8f237c94e8d71063b1aff6cd16970ffac0a91b10033459
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - analyzer interface
+  - contribution guides
+  - language analyzers
+  - manifest.yaml
+  - preset extends chain
+  - rule presets
+  - single binary distribution
+  - template format
+  - text template placeholders
+  - three-layer extensibility
+  - verikt.yaml presets
+  - wizard.yaml
+directives:
+  - id: ADR-004.R1
+    text: 'verikt''s extensibility MUST follow the three-layer model, each layer matching a natural skill level and contribution type: templates are the lowest barrier (anyone can create a directory of files), presets are the community backbone (shareable YAML configs), and analyzers are the protected core (compiled Go code requiring expertise). (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 95
+        line_end: 95
+        quote: '**Option A: Three-layer model.** Each layer matches a natural skill level and contribution type. Templates are the lowest barrier (anyone can create a directory of files), presets are the community backbone (shareable YAML configs), and analyzers are the protected core (compiled Go code requiring expertise).'
+    intent: Splitting verikt extension by skill level enables broad contribution without requiring Go expertise for every kind of extension.
+    falsifying_observation: Adding a verikt template or preset requires writing or compiling Go code, or a language analyzer is loaded from outside the verikt binary.
+  - id: ADR-004.R2
+    text: 'The verikt template format (manifest.yaml + wizard.yaml + files/) is a public contract and MUST be stable. (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 107
+        line_end: 107
+        quote: '- Template format (manifest.yaml + wizard.yaml + files/) is a public contract — must be stable'
+    falsifying_observation: A verikt release renames, removes or changes the meaning of a manifest.yaml or wizard.yaml field, or the files/ layout, so existing templates stop scaffolding.
+  - id: ADR-004.R3
+    text: 'verikt preset resolution (the `extends:` chain) MUST handle conflicts and ordering. (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 108
+        line_end: 108
+        quote: '- Preset resolution (`extends:` chain) must handle conflicts and ordering'
+    falsifying_observation: 'Two presets in a verikt.yaml extends: chain set conflicting values for one rule and the resolved config has no defined precedence or changes with load order.'
+  - id: ADR-004.R4
+    text: 'The verikt analyzer interface MUST be designed for future extraction to plugins (ADR-001). (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 109
+        line_end: 109
+        quote: '- Analyzer interface must be designed for future extraction to plugins (ADR-001)'
+    falsifying_observation: A verikt language analyzer depends on verikt internals outside the analyzer interface, so extracting it into a plugin would require rewriting it.
+  - id: ADR-004.R5
+    text: 'verikt documentation MUST provide three separate contribution guides for the three extension layers (templates, presets, analyzers). (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 95
+        line_end: 95
+        quote: Each layer matches a natural skill level and contribution type.
+      - line_start: 110
+        line_end: 110
+        quote: '- Documentation needs three separate contribution guides'
+    falsifying_observation: verikt's docs have a single combined contribution guide, or no contribution guide for one of templates, presets or analyzers.
+scope:
+  - design
+  - implementation
+  - review
+prohibitions:
+  - id: ADR-004.R6
+    text: 'MUST NOT use the everything-is-a-plugin model (hashicorp/go-plugin) that makes verikt templates, rules and analyzers all gRPC plugins — templates as gRPC plugins is massive complexity for simple use cases. (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 54
+        line_end: 54
+        quote: Templates, rules, and analyzers all as gRPC plugins.
+      - line_start: 61
+        line_end: 61
+        quote: '- Massive complexity for simple use cases (templates as gRPC plugins?)'
+    derived_from: rejected_option_b
+    falsifying_observation: A verikt template, preset or analyzer is loaded through a hashicorp/go-plugin gRPC plugin.
+  - id: ADR-004.R7
+    text: 'MUST NOT distribute verikt extensions as multiple binaries to manage, as the everything-is-a-plugin (hashicorp/go-plugin gRPC) model would. (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 54
+        line_end: 54
+        quote: Templates, rules, and analyzers all as gRPC plugins.
+      - line_start: 62
+        line_end: 62
+        quote: '- Multiple binaries to manage'
+    derived_from: rejected_option_b
+    falsifying_observation: Installing a verikt template, preset or analyzer requires installing and managing a separate plugin binary.
+  - id: ADR-004.R8
+    text: 'MUST NOT compile all verikt templates, rules and analyzers into the binary with configuration via flags only (everything embedded, no extensibility), which leaves no community contribution path, no team-specific customization, and requires a core release for every change. (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 68
+        line_end: 68
+        quote: All templates, rules, and analyzers compiled in. Users configure via flags only.
+      - line_start: 75
+        line_end: 75
+        quote: '- No community contribution path'
+      - line_start: 76
+        line_end: 76
+        quote: '- No team-specific customization'
+      - line_start: 77
+        line_end: 77
+        quote: '- Every change requires core release'
+    derived_from: rejected_option_c
+    falsifying_observation: A team cannot add a verikt template or preset without a new verikt core release.
+  - id: ADR-004.R9
+    text: 'MUST NOT distribute verikt templates and rules as npm-style packages with a central registry, which requires registry infrastructure. (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 82
+        line_end: 82
+        quote: Templates and rules as npm/Go modules with a central registry.
+      - line_start: 89
+        line_end: 89
+        quote: '- Requires registry infrastructure'
+    derived_from: rejected_option_d
+    falsifying_observation: verikt resolves a template or preset by name from a central package registry service.
+  - id: ADR-004.R10
+    text: 'MUST NOT package verikt templates and rules as Go modules — the Go module system is not designed for non-code assets. (ref: ADR-004)'
+    source_excerpts:
+      - line_start: 82
+        line_end: 82
+        quote: Templates and rules as npm/Go modules with a central registry.
+      - line_start: 91
+        line_end: 91
+        quote: '- Go module system not designed for non-code assets'
+    derived_from: rejected_option_d
+    falsifying_observation: A verikt template or preset is fetched through go get or declared as a dependency in a go.mod file.
+proposed_topic_description: 'Adding or changing a verikt extension point: the template format (manifest.yaml, wizard.yaml, files/), preset composition via extends:, or the compiled-in language analyzers.'

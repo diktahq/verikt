@@ -1,0 +1,98 @@
+next_rule_seq: 8
+next_manual_seq: 1
+schema_version: 3
+topic: security
+path: docs/invariants/INV-003-templates-must-be-secure-by-default.md
+body_digest: dfa14bc7c46ed32f2486710fc6469768c22b5d92ab3d7867902b82afbf16bb21
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - cors default
+  - csrf state parameter
+  - dependency pinning
+  - docker image pinning
+  - fallback credentials
+  - grpc reflection
+  - hardcoded secrets
+  - insecure pattern deny-list
+  - parameterized queries
+  - secure by default
+  - security review
+  - template security
+  - tls default
+  - token validation
+directives:
+  - id: INV-003.R1
+    text: 'Every template that verikt ships MUST produce code that is secure with zero configuration; a developer who scaffolds a project and deploys it without changing any defaults MUST NOT have an exploitable vulnerability. No exceptions. (ref: INV-003)'
+    source_excerpts:
+      - line_start: 8
+        line_end: 8
+        quote: Every template that verikt ships MUST produce code that is secure with zero configuration. A developer who scaffolds a project and deploys it without changing any defaults MUST NOT have an exploitable vulnerability.
+    intent: A single insecure pattern in a verikt template ships to every project scaffolded from it, past and future, and agents reproduce the patterns verikt templates give them.
+    falsifying_observation: A project scaffolded with verikt new and deployed with every default untouched exposes an exploitable vulnerability.
+  - id: INV-003.R2
+    text: 'Templates MUST NOT contain hardcoded secrets or fallback credentials: templates MUST read secrets from environment variables and fail at startup if they are missing, and NEVER provide a fallback value like `''change-me-in-production''`. No exceptions. (ref: INV-003)'
+    source_excerpts:
+      - line_start: 12
+        line_end: 12
+        quote: 1. **No hardcoded secrets or fallback credentials.** Templates MUST read secrets from environment variables and fail at startup if they are missing. NEVER provide a fallback value like `'change-me-in-production'` — it will ship to production.
+    intent: A fallback credential such as 'change-me-in-production' in a verikt template ships to production in every project scaffolded from that template.
+    falsifying_observation: A verikt template contains a literal fallback secret such as 'change-me-in-production', or scaffolded code starts successfully while a required secret environment variable is unset.
+  - id: INV-003.R3
+    text: 'Templates MUST NOT ship permissive defaults that weaken security: CORS MUST NOT default to `*`, gRPC reflection MUST default to `false`, and TLS MUST NOT default to disabled. No exceptions. (ref: INV-003)'
+    source_excerpts:
+      - line_start: 14
+        line_end: 14
+        quote: 2. **No permissive defaults that weaken security.** CORS MUST NOT default to `*`. gRPC reflection MUST default to `false`. TLS MUST NOT default to disabled.
+    intent: A permissive default in a verikt template ships to every project scaffolded from it, and a developer who deploys without changing defaults inherits the exposure.
+    falsifying_observation: A verikt template sets the CORS allowed origin to * by default, enables gRPC reflection by default, or disables TLS by default.
+  - id: INV-003.R4
+    text: 'Templates MUST NOT use unpinned dependencies: Docker images MUST pin to a major version, not `:latest`, and Go modules and npm packages MUST use fixed versions (caret ranges acceptable for npm given lockfiles). (ref: INV-003)'
+    source_excerpts:
+      - line_start: 16
+        line_end: 16
+        quote: 3. **No unpinned dependencies.** Docker images MUST pin to a major version, not `:latest`. Go modules and npm packages MUST use fixed versions (caret ranges acceptable for npm given lockfiles).
+    intent: An unpinned dependency in a verikt template ships to every project scaffolded from it, so one insecure pattern multiplies across the whole user base.
+    falsifying_observation: A verikt template references a Docker image tagged :latest or untagged, a Go module without a fixed version, or an npm package with a range looser than a caret.
+  - id: INV-003.R5
+    text: 'Auth templates MUST complete the verification: a middleware that extracts a token MUST validate it (signature, expiry, issuer), not just check it exists; a callback handler MUST verify the CSRF state parameter; a token exchange MUST use URL-encoded parameters, not string interpolation. (ref: INV-003)'
+    source_excerpts:
+      - line_start: 14
+        line_end: 14
+        quote: Auth middleware MUST validate tokens, not just check they exist.
+      - line_start: 18
+        line_end: 18
+        quote: 4. **Auth templates MUST complete the verification.** A middleware that extracts a token MUST validate it (signature, expiry, issuer). A callback handler MUST verify the CSRF state parameter. A token exchange MUST use URL-encoded parameters, not string interpolation.
+    intent: An incomplete auth check in a verikt template ships to every scaffolded project, leaving each one accepting forged tokens or forged callbacks out of the box.
+    falsifying_observation: A verikt auth template's middleware accepts a token without checking its signature, expiry or issuer, a callback handler skips the CSRF state check, or a token exchange builds its parameters by string interpolation.
+  - id: INV-003.R6
+    text: 'Generated code MUST use parameterized queries; no template may produce SQL via string concatenation or interpolation. No exceptions. (ref: INV-003)'
+    source_excerpts:
+      - line_start: 20
+        line_end: 20
+        quote: 5. **Generated code MUST use parameterized queries.** No template may produce SQL via string concatenation or interpolation.
+    intent: SQL built by concatenation in a verikt template ships an injection vulnerability to every project scaffolded from that template.
+    falsifying_observation: A verikt template emits an SQL statement assembled with string concatenation or fmt.Sprintf-style interpolation of values.
+  - id: INV-003.R7
+    text: 'Security review MUST be performed for any new auth, database, or network capability template before merge. (ref: INV-003)'
+    source_excerpts:
+      - line_start: 26
+        line_end: 26
+        quote: '- Security review is required for any new auth, database, or network capability template before merge.'
+    falsifying_observation: A pull request adding a new auth, database or network capability template merges with no security review recorded on it.
+scope:
+  - implementation
+  - review
+reminders:
+  - 'Before adding or changing a verikt template → run go test ./internal/security/ -run TestTemplates_NoInsecurePatterns (ref: INV-003)'
+  - 'Before merging a new auth, database, or network capability template → obtain a security review on the pull request (ref: INV-003)'
+  - 'Before fixing an insecure pattern discovered in a template → add that pattern to the TestTemplates_NoInsecurePatterns deny-list in internal/security/ (ref: INV-003)'
+verification:
+  - '[ ] TestTemplates_NoInsecurePatterns in internal/security/ passes and runs on every CI build (ref: INV-003)'
+  - '[ ] New auth, database, or network capability templates received a security review before merge (ref: INV-003)'
+  - '[ ] No verikt template contains a fallback credential such as ''change-me-in-production'' (ref: INV-003)'
+  - '[ ] No verikt template references a Docker image with the :latest tag (ref: INV-003)'
+proposed_paths:
+  - glob: internal/security/**/*.go
+    evidence: The Enforcement section names TestTemplates_NoInsecurePatterns in internal/security/ as the CI scan of all templates against the insecure-pattern deny-list.
+proposed_topic_description: Writing or changing verikt scaffold templates that touch secrets, CORS, TLS, gRPC reflection, auth verification, dependency pinning or SQL, or the template insecure-pattern deny-list test.

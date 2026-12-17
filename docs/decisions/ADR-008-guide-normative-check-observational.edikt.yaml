@@ -1,0 +1,72 @@
+next_rule_seq: 6
+next_manual_seq: 1
+schema_version: 3
+topic: guide
+path: docs/decisions/ADR-008-guide-normative-check-observational.md
+body_digest: 3df2a21e9fe0c4863e7ebae9948e797a3af6206647300da58d134c99aa2615a3
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - codebase mapping
+  - component definitions
+  - filesystem scanning
+  - guide reproducibility
+  - normative guide
+  - observational check
+  - unmapped directories
+  - verikt check
+  - verikt guide
+  - with-coverage flag
+directives:
+  - id: ADR-008.R1
+    text: '`verikt guide` MUST be normative, describing architectural intent, and MUST NOT scan the filesystem; `verikt check` MUST be observational, reporting what the code actually looks like. (ref: ADR-008)'
+    source_excerpts:
+      - line_start: 15
+        line_end: 15
+        quote: '`verikt guide` is normative — it describes architectural intent. `verikt check` is observational — it reports what the code actually looks like. The guide does not scan the filesystem.'
+    intent: Filesystem scanning would make `verikt guide` output vary by machine and branch, go stale when a file is added, grow its token budget with project size, and break on empty projects.
+    falsifying_observation: The `verikt guide` code path reads project directories (os.ReadDir, filepath.WalkDir, os.Stat on source trees), or two checkouts with an identical verikt.yaml yield different guide output.
+  - id: ADR-008.R2
+    text: 'The codebase mapping in the `verikt guide` output MUST be derived statically from `verikt.yaml` component definitions; the mapping''s data source MUST always be the config, NEVER the filesystem. (ref: ADR-008)'
+    source_excerpts:
+      - line_start: 17
+        line_end: 17
+        quote: The codebase mapping in the guide is derived statically from `verikt.yaml` component definitions.
+      - line_start: 17
+        line_end: 17
+        quote: but the data source is always the config, never the filesystem.
+    intent: Deriving the `verikt guide` codebase mapping from verikt.yaml keeps guide output reproducible on any machine, branch or CI environment and unchanged when files are added.
+    falsifying_observation: Adding a Go file without touching verikt.yaml changes the directory-to-layer mapping table that `verikt guide` emits.
+  - id: ADR-008.R3
+    text: 'Unmapped directories (Go files that don''t match any component) MUST be reported by `verikt check`, not `verikt guide`; the guide MUST reference the checker with: "Run `verikt check` to identify directories not covered by any component." (ref: ADR-008)'
+    source_excerpts:
+      - line_start: 19
+        line_end: 19
+        quote: 'Unmapped directories — Go files that don''t match any component — are the checker''s domain, not the guide''s. The guide references this with: "Run `verikt check` to identify directories not covered by any component."'
+    falsifying_observation: '`verikt guide` output lists on-disk directories that match no verikt.yaml component, or lacks the line pointing readers to `verikt check` for uncovered directories.'
+  - id: ADR-008.R4
+    text: 'If filesystem coverage information is ever needed in the `verikt guide` output, it MAY ship only as an opt-in flag (`--with-coverage`), NEVER as the default; the `--with-coverage` hybrid stays deferred until there is evidence that coverage in the guide (vs in `verikt check`) provides value that justifies the complexity. (ref: ADR-008)'
+    source_excerpts:
+      - line_start: 28
+        line_end: 28
+        quote: '- If filesystem coverage information is ever needed in the guide, it ships as an opt-in flag (`--with-coverage`), never as the default'
+      - line_start: 34
+        line_end: 34
+        quote: Not rejected — deferred until there is evidence that coverage in the guide (vs in `verikt check`) provides value that justifies the complexity.
+    intent: EXP-06d validated only static mapping in `verikt guide`; default filesystem coverage would reintroduce machine-dependent, unbounded guide output without evidence it helps.
+    falsifying_observation: Running `verikt guide` without `--with-coverage` emits a filesystem coverage table, or a coverage table ships with no recorded evidence of its value.
+scope:
+  - design
+  - implementation
+  - review
+prohibitions:
+  - id: ADR-008.R5
+    text: 'MUST NOT implement dynamic scanning in `verikt guide` — scanning the filesystem at guide time, matching files to components and reporting coverage. (ref: ADR-008)'
+    source_excerpts:
+      - line_start: 32
+        line_end: 32
+        quote: '**Dynamic scanning (rejected):** Scan the filesystem at `verikt guide` time, match files to components, report coverage. Rejected because: output varies by machine/branch (not reproducible), goes stale the moment a file is added (staleness inversion), token budget grows unboundedly with project size, useless on empty projects ("no directories found"), and duplicates what `verikt check` already does with orphan detection.'
+    derived_from: rejected_option_dynamic-scanning
+    intent: Dynamic scanning makes `verikt guide` output vary by machine and branch, go stale when a file is added, grow tokens unboundedly with project size, fail on empty projects, and duplicate `verikt check` orphan detection.
+    falsifying_observation: '`verikt guide` output contains a per-file or per-directory coverage report built from walking the project tree, or prints "no directories found" on a freshly scaffolded project.'
+proposed_topic_description: Changing how `verikt guide` builds its output or codebase mapping, or deciding whether information belongs in the guide (declared intent from verikt.yaml) or in `verikt check` (observed code).

@@ -4,17 +4,6 @@ version: "0.1.0"
 ---
 <!-- edikt:generated -->
 
-<governance_checkpoint>
-Before modifying any file, pause and verify:
-1. List which rules from this file apply to the change you are about to make.
-2. Check if the change violates layer boundaries, dependency direction, or bounded context isolation.
-3. If multiple rules conflict, state the conflict before proceeding.
-After receiving tool results (test output, lint output, build errors), re-check:
-1. Verify the result complies with the rules you identified above.
-2. If it does not, fix the violation before taking any other action.
-3. Do not chain corrections — verify each step against these rules before proceeding.
-</governance_checkpoint>
-
 # Architecture
 
 Enable this pack for projects with complex domain logic, multiple bounded contexts, or business rules beyond simple CRUD.

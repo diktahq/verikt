@@ -1,0 +1,154 @@
+next_rule_seq: 14
+next_manual_seq: 1
+schema_version: 3
+topic: architecture
+path: docs/decisions/ADR-006-polyglot-architecture-go-rust.md
+body_digest: fe90751c6faaef54b8ea8c3392ba7ac6387ec54a09bcbe0b7c370e6d083375d7
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - clean cut
+  - engine fallback
+  - engine proto schema
+  - engine streaming
+  - go embed engine binary
+  - go orchestrator
+  - grep engine parity
+  - length-prefixed framing
+  - polyglot architecture
+  - protobuf over stdin
+  - proxy grep rules
+  - rust analysis engine
+  - scope walker
+  - tree-sitter parsing
+directives:
+  - id: ADR-006.R1
+    text: 'The Rust engine binary MUST be embedded inside the Go `verikt` binary via `//go:embed` and extracted to cache on first run, shipping as a single `verikt` binary so users don''t know it''s polyglot; GoReleaser MUST build the Rust engine per target platform first, then Go embeds the right one. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 37
+        line_end: 37
+        quote: The Rust binary is embedded inside the Go binary via `//go:embed`.
+      - line_start: 56
+        line_end: 56
+        quote: '**Distribution:** Rust binary embedded in Go binary via `//go:embed`. Extracted to cache on first run. Single `verikt` binary — users don''t know it''s polyglot. GoReleaser builds Rust engine per target platform first, then Go embeds the right one.'
+    falsifying_observation: A verikt release ships the Rust engine as a separate download, or installation instructions ask users to install verikt-engine alongside the verikt binary.
+  - id: ADR-006.R2
+    text: 'Go MUST own the CLI (Cobra), TUI wizard (Bubbletea), config (Viper), template rendering, scaffold composition, verikt.yaml generation and output formatting. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 52
+        line_end: 52
+        quote: '**Go owns:** CLI (Cobra), TUI wizard (Bubbletea), config (Viper), template rendering, scaffold composition, verikt.yaml generation, output formatting.'
+    falsifying_observation: The Rust engine renders templates, parses verikt.yaml config, generates verikt.yaml, or formats user-facing CLI output.
+  - id: ADR-006.R3
+    text: 'The Rust engine MUST send length-prefixed `EngineMessage` packets as findings are discovered, and Go MUST read and display them incrementally (progress bars, real-time findings on large codebases). (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 113
+        line_end: 113
+        quote: '**Streaming:** The Rust engine sends length-prefixed `EngineMessage` packets as findings are discovered. Go reads and displays them incrementally — progress bars, real-time findings on large codebases.'
+    falsifying_observation: The Rust engine buffers all findings and writes them in one message at the end of a run, or the Go side waits for engine completion before displaying any finding.
+  - id: ADR-006.R4
+    text: 'User-facing formats MUST remain human-readable YAML (verikt.yaml, rule definitions, manifests); the Go/Rust engine protobuf MUST be purely internal and invisible to users. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 115
+        line_end: 115
+        quote: '**User-facing formats remain YAML:** verikt.yaml, rule definitions, manifests — all human-readable YAML. Protobuf is purely internal, invisible to users.'
+    falsifying_observation: Users are asked to author or read a protobuf file, or a rule definition or manifest format is protobuf rather than YAML.
+  - id: ADR-006.R5
+    text: 'Proxy grep rules are excluded from the clean cut of `go/ast` code analysis: `internal/rules/grep.go` MUST keep a Go implementation so a platform with no engine build (Windows today) can still evaluate rules. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 149
+        line_end: 152
+        quote: |-
+          **Proxy grep rules are excluded from it.** `internal/rules/grep.go` keeps a Go
+          implementation, for one reason: a platform with no engine build — Windows today
+          — must still be able to evaluate rules at all, and a literal clean cut would
+          make `verikt check --proxy-rules` unusable there rather than degraded.
+    intent: Without a Go grep implementation, `verikt check --proxy-rules` would be unusable on a platform with no engine build, such as Windows, rather than degraded.
+    falsifying_observation: internal/rules/grep.go loses its Go grep implementation, and `verikt check --proxy-rules` on Windows evaluates no rules.
+  - id: ADR-006.R6
+    text: 'The Go and Rust engine proxy grep implementations MUST agree: `TestGrepFindingParityBetweenGoAndEngine` runs the same rules through both and compares findings, not merely statuses. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 159
+        line_end: 161
+        quote: |-
+          - **They must agree.** `TestGrepFindingParityBetweenGoAndEngine` runs the same
+            rules through both and compares findings, not merely statuses. It failed when
+            their directory skip lists drifted apart, which is how that divergence was found.
+    intent: The Go and Rust grep implementations can diverge silently, as when their directory skip lists drifted apart; comparing findings catches that divergence.
+    falsifying_observation: TestGrepFindingParityBetweenGoAndEngine is deleted, skipped, or changed to compare only pass/fail statuses, or the Go and Rust grep paths report different findings for the same rules.
+scope:
+  - design
+  - implementation
+  - review
+prohibitions:
+  - id: ADR-006.R7
+    text: 'MUST NOT use Pure Go + CGo tree-sitter for the analysis engine — 3.9x parse slowdown, breaks cross-compilation, no sum types for AST. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 172
+        line_end: 172
+        quote: '| Pure Go + CGo tree-sitter | 3.9x parse slowdown, breaks cross-compilation, no sum types for AST |'
+    derived_from: rejected_option_pure-go-cgo-tree-sitter
+    falsifying_observation: A Go package imports a CGo tree-sitter binding to parse source code.
+  - id: ADR-006.R8
+    text: 'MUST NOT do a Pure Rust rewrite of verikt — it loses the Cobra + Bubbletea Go CLI stack at massive rewrite cost. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 173
+        line_end: 173
+        quote: '| Pure Rust rewrite | Loses Cobra + Bubbletea CLI stack, massive rewrite cost |'
+    derived_from: rejected_option_pure-rust-rewrite
+    falsifying_observation: CLI commands, the TUI wizard or config handling are reimplemented in Rust, replacing the Cobra and Bubbletea Go code.
+  - id: ADR-006.R9
+    text: 'MUST NOT write the analysis engine in Pure Zig — pre-1.0, no ecosystem (CLI, YAML, TUI), and its C interop advantage is irrelevant in the separate-binary model. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 174
+        line_end: 174
+        quote: '| Pure Zig | Pre-1.0, no ecosystem (CLI, YAML, TUI). C interop advantage irrelevant in separate-binary model |'
+    derived_from: rejected_option_pure-zig
+    falsifying_observation: Zig source files or a build.zig appear in the repository for the analysis engine.
+  - id: ADR-006.R10
+    text: 'MUST NOT replace the Rust analysis engine with Go shelling out to ast-grep — an external dependency with less control over the rule engine. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 176
+        line_end: 176
+        quote: '| Go shelling out to ast-grep | External dependency, less control over rule engine |'
+    derived_from: rejected_option_go-shelling-out-to-ast-grep
+    falsifying_observation: Go code execs an ast-grep binary to evaluate rules or detect patterns.
+  - id: ADR-006.R11
+    text: 'MUST NOT ship the Rust analysis engine as a C shared library (.so/.dylib) loaded from Go — it brings back CGo cross-compile pain. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 177
+        line_end: 177
+        quote: '| Rust as C shared library (.so/.dylib) | Back to CGo cross-compile pain |'
+    derived_from: rejected_option_rust-as-c-shared-library
+    falsifying_observation: The engine Cargo crate sets crate-type cdylib, or Go code links the Rust engine through CGo.
+  - id: ADR-006.R12
+    text: 'MUST NOT use JSON for the internal Go/Rust engine protocol — no schema enforcement, Go/Rust structs can drift silently, slower parsing. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 178
+        line_end: 178
+        quote: '| JSON for internal protocol | No schema enforcement, Go/Rust structs can drift silently, slower parsing |'
+    derived_from: rejected_option_json-for-internal-protocol
+    intent: JSON has no schema enforcement, so Go and Rust structs for engine messages can drift silently.
+    falsifying_observation: The Go engine client or the Rust engine serialises engine requests or findings as JSON outside the --debug dump.
+  - id: ADR-006.R13
+    text: 'MUST NOT use MessagePack for the internal Go/Rust engine protocol — no schema enforcement (same drift risk as JSON), not human-debuggable. (ref: ADR-006)'
+    source_excerpts:
+      - line_start: 179
+        line_end: 179
+        quote: '| MessagePack for internal protocol | No schema enforcement (same drift risk as JSON), not human-debuggable |'
+    derived_from: rejected_option_messagepack-for-internal-protocol
+    intent: MessagePack has no schema enforcement, so Go and Rust engine message structs can drift silently, and it is not human-debuggable.
+    falsifying_observation: A MessagePack library such as rmp-serde or vmihailenco/msgpack is added to the engine or the Go engine client.
+proposed_paths:
+  - glob: engine/**/*.rs
+    evidence: The Rust-owns directive anchors line 10, which names `engine/` as the Rust workspace that owns parsing, import graphs, detection and the rule engine.
+    matched_example: engine/
+  - glob: engine/proto/**/*.proto
+    evidence: The generated-types directive anchors line 11 naming `engine/proto/engine.proto` as the protobuf schema both sides generate from.
+    matched_example: engine/proto/engine.proto
+  - glob: internal/engineclient/**/*.go
+    evidence: The protocol directive anchors line 12 naming `internal/engineclient/` as the Go client that spawns the engine over length-prefixed protobuf.
+  - glob: internal/rules/**/*.go
+    evidence: The proxy grep directives (lines 149-165) name `internal/rules/grep.go`, `RunRules` and `RunResult.GrepEngine` as the Go grep fallback and its reporting.
+    matched_example: internal/rules/grep.go
+proposed_topic_description: Changing component or layer boundaries, including the Go orchestrator and Rust analysis engine split, the engine protobuf protocol, engine embedding, or which implementation analyses code.
