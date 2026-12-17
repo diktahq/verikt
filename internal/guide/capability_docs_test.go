@@ -83,7 +83,9 @@ func readTree(t *testing.T, dir string) string {
 			}
 			return err
 		}
-		if d.IsDir() {
+		// INV-002: before the IsDir check, which is false for a link to a
+		// directory because WalkDir reports links from Lstat.
+		if d.Type()&fs.ModeSymlink != 0 || d.IsDir() {
 			return nil
 		}
 		data, readErr := os.ReadFile(p)
@@ -156,5 +158,24 @@ func TestEveryShippedCapabilityHasAPage(t *testing.T) {
 	slices.Sort(missing)
 	if len(missing) > 0 {
 		t.Errorf("capabilities with a template but no website page: %s", strings.Join(missing, ", "))
+	}
+}
+
+// INV-002: a symlink in a template tree is not project code. Following it
+// would let text from outside the templates count as evidence a page is true.
+func TestReadTreeSkipsSymlinks(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	target := filepath.Join(outside, "external.go.tmpl")
+	if err := os.WriteFile(target, []byte("opossum"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(root, "linked.go.tmpl")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, "linked-dir")); err != nil {
+		t.Fatal(err)
+	}
+	if got := readTree(t, root); strings.Contains(got, "opossum") {
+		t.Errorf("readTree followed a symlink out of the template tree: %q", got)
 	}
 }
