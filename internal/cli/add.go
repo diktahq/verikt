@@ -353,8 +353,35 @@ func applyAdd(tFS fs.FS, plan *scaffold.CompositionPlan, cfg *config.VeriktConfi
 	if len(autoDeps) > 0 {
 		fmt.Printf("Auto-resolved dependencies: %s\n", strings.Join(autoDeps, ", "))
 	}
+	for _, note := range filesWrittenWithout(cfg.Capabilities, toAdd) {
+		fmt.Printf("Note: %s\n", note)
+	}
 
 	return nil
+}
+
+// dependentFiles lists, for a capability, the files other capabilities write
+// differently once it is installed.
+var dependentFiles = map[string][]struct{ capability, note string }{
+	"docker": {
+		{"makefile", "Makefile was written without docker: add a docker-build target (docker build -t $(SERVICE_NAME):latest .)"},
+		{"ci-gitlab", ".gitlab-ci.yml was written without docker: add the docker stage that builds and pushes the image"},
+	},
+}
+
+// filesWrittenWithout names the files installed capabilities wrote before
+// one being added existed. verikt add never rewrites a file that exists, as it
+// may have been edited, so these keep their earlier content.
+func filesWrittenWithout(installed, added []string) []string {
+	var notes []string
+	for _, a := range added {
+		for _, dep := range dependentFiles[a] {
+			if slices.Contains(installed, dep.capability) && !slices.Contains(added, dep.capability) {
+				notes = append(notes, dep.note)
+			}
+		}
+	}
+	return notes
 }
 
 // validateArchitecture fails with a clear error when verikt.yaml names no
