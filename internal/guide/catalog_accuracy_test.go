@@ -605,7 +605,7 @@ func referenceCapabilityClaims(t *testing.T, provider, name string) (string, boo
 	}
 	data, err := os.ReadFile(filepath.Join(docs, "concepts", "capabilities.mdx"))
 	require.NoError(t, err)
-	parts = append(parts, conceptsEntry(string(data), name, provider == "golang", tabLabel)...)
+	parts = append(parts, conceptsEntry(string(data), name, tabLabel)...)
 
 	// The wizard and the guide read this description from matrix.go.
 	matrix, err := os.ReadFile(filepath.Join("..", "..", "providers", provider, "matrix.go"))
@@ -619,9 +619,11 @@ func referenceCapabilityClaims(t *testing.T, provider, name string) (string, boo
 }
 
 // conceptsEntry returns a capability's entry on the concepts page, up to the
-// next heading: the lines outside tabs when withShared is set, and the lines
-// of the tab labelled tabLabel.
-func conceptsEntry(page, name string, withShared bool, tabLabel string) []string {
+// next heading: the lines outside tabs, which every provider that ships the
+// capability must live up to, and the lines of the tab labelled tabLabel. An
+// entry whose providers differ belongs in tabs; untabbed text that holds for
+// Go but not TypeScript is what let a token bucket reach the TypeScript docs.
+func conceptsEntry(page, name, tabLabel string) []string {
 	lines := strings.Split(page, "\n")
 	var parts []string
 	for i, line := range lines {
@@ -644,7 +646,7 @@ func conceptsEntry(page, name string, withShared bool, tabLabel string) []string
 			case strings.HasPrefix(trimmed, "</TabItem"):
 				inOwnTab = false
 			case trimmed == "":
-			case inTabs && inOwnTab, !inTabs && withShared:
+			case inTabs && inOwnTab, !inTabs:
 				parts = append(parts, next)
 			}
 		}

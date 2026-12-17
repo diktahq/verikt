@@ -69,11 +69,16 @@ Cross-Origin Resource Sharing middleware.
 **Requires:** `http-api`
 
 ### `rate-limiting`
-Token bucket rate limiter.
+Per-client-IP rate limiting.
 
-**What you get:** Rate limiting middleware, per-client-IP limits set by `rps` and `burst`.
-
-**Requires:** `http-api`
+<Tabs>
+<TabItem label="Go">
+**What you get:** Token bucket middleware with per-client-IP limits set by `rps` and `burst`, mounted on a route group. **Requires:** `http-api`
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** `express-rate-limit` or `@fastify/rate-limit` with a fixed window of 100 requests a minute per IP, exported for you to mount. Express and Fastify only; `verikt new` refuses it on Hono.
+</TabItem>
+</Tabs>
 
 ### `timeout`
 Context-based timeout middleware for HTTP handlers.
@@ -190,7 +195,7 @@ Versioned database schema changes with up/down migrations.
 Uses [golang-migrate](https://github.com/golang-migrate/migrate). **What you get:** Migration runner, up/down migration files, version tracking.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [Prisma Migrate](https://www.prisma.io/docs/concepts/components/prisma-migrate). **What you get:** Migration files generated from schema changes, `prisma migrate dev` for development, `prisma migrate deploy` for production.
+**What you get:** An empty migrations directory for your ORM: `prisma/migrations/` for Prisma, where [Prisma Migrate](https://www.prisma.io/docs/concepts/components/prisma-migrate) writes the files `prisma migrate dev` generates, or `drizzle/` for Drizzle, filled by `drizzle-kit generate`. Written with `postgres` or `mysql`.
 </TabItem>
 </Tabs>
 
@@ -202,7 +207,7 @@ Data access abstraction: repository interfaces for your domain layer.
 Uses Go generics for type-safe repositories. **What you get:** Generic repository and pagination interfaces.
 </TabItem>
 <TabItem label="TypeScript">
-Uses an abstract `PrismaBaseRepository` class. **What you get:** Abstract base with `toDomain` and `toPersistence` hooks, typed CRUD methods, enforced mapping between persistence and domain models.
+**What you get:** A `BaseRepository<T, ID>` interface and an abstract base class for your ORM, with abstract `findById`, `findAll`, `save` and `delete`. The Prisma base, `PrismaBaseRepository`, adds `toDomain` and `toPersistence` mapping hooks; the Drizzle base has none, and its subclasses write their Drizzle queries in each method.
 </TabItem>
 </Tabs>
 
@@ -239,7 +244,14 @@ Kafka consumer with handler pattern.
 ### `event-bus`
 In-process domain event bus with publish/subscribe pattern.
 
-**What you get:** Event publisher, subscriber interface, synchronous event dispatch.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Event publisher and subscriber interface. `Publish` calls each handler in turn and stops at the first error, so the handlers after it do not run.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A typed bus on `eventemitter3`. `publish` runs every listener at once with `Promise.all`, so there is no ordering between them, and rejects if any of them does.
+</TabItem>
+</Tabs>
 
 ### `outbox`
 Transactional outbox pattern for reliable event publishing.
@@ -272,7 +284,14 @@ Circuit breaker pattern for external service calls.
 ### `retry`
 Retry logic with backoff strategies.
 
-**What you get:** Retry wrapper with exponential backoff and max attempts. Go adds jitter; TypeScript's p-retry does not by default.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Retry wrapper with exponential backoff, jitter and max attempts.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A `p-retry` wrapper with exponential backoff and max attempts, without jitter by default.
+</TabItem>
+</Tabs>
 
 ### `bulkhead`
 Concurrency limiter using semaphore pattern for load isolation.
@@ -300,9 +319,14 @@ Standalone graceful shutdown manager.
 ### `auth-jwt`
 JWT authentication.
 
-**What you get:** Go: middleware that validates tokens against a JWKS endpoint and puts the subject in the request context; you mount it on the routes that need it. TypeScript: an HS256 `verifyToken` function, no middleware.
-
-**Requires:** `http-api` (Go)
+<Tabs>
+<TabItem label="Go">
+**What you get:** Middleware that validates tokens against a JWKS endpoint and puts the subject in the request context; you mount it on the routes that need it. **Requires:** `http-api`
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** HS256 `signToken` and `verifyToken` functions and `extractBearerToken`, keyed by `JWT_SECRET`. No middleware: call `verifyToken` from your own.
+</TabItem>
+</Tabs>
 
 ### `oauth2`
 OAuth2 authorization code flow.
@@ -359,7 +383,14 @@ Audit logging for sensitive operations.
 ### `http-client`
 Outbound HTTP client.
 
-**What you get:** Go: retry and timeout, and a circuit breaker you turn on with `WithCircuitBreaker`. TypeScript: a typed `fetch` wrapper with a timeout and base URL, no retry.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Retry and timeout, and a circuit breaker you turn on with `WithCircuitBreaker`.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A typed `fetch` wrapper with a timeout and base URL, no retry.
+</TabItem>
+</Tabs>
 
 **Suggests:** `circuit-breaker`, `retry`
 
@@ -432,7 +463,14 @@ The production infrastructure layer.
 
 Every service needs config loading, structured logging, lifecycle management, and graceful shutdown. Most services implement these ad-hoc, inconsistently, and with subtle gaps — the logger that doesn't redact PII, the shutdown that doesn't wait for in-flight requests. `platform` implements them correctly once, as a composable capability every service gets the same way.
 
+<Tabs>
+<TabItem label="Go">
 **What you get:** YAML config loading with capability-aware struct fields, `lifecycle.App` with ordered startup/shutdown, structured logging via `slog`, PII redaction log handler, OpenTelemetry SDK setup with OTLP/gRPC export (started by `bootstrap`), live reload with `.air.toml`.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** Environment config validated with `envalid` and a `pino` logger (pretty-printed outside production). No lifecycle manager, redaction or tracing.
+</TabItem>
+</Tabs>
 
 **Suggests:** `bootstrap`
 
@@ -467,7 +505,14 @@ Feature flag evaluation from an in-memory flag map.
 ### `scheduler`
 Periodic task scheduling.
 
-**What you get:** Go: a fixed-interval scheduler with task registration. TypeScript: node-cron jobs on cron expressions.
+<Tabs>
+<TabItem label="Go">
+**What you get:** A fixed-interval scheduler with task registration.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** `node-cron` jobs on cron expressions.
+</TabItem>
+</Tabs>
 
 ## Development & DevOps
 
@@ -482,9 +527,16 @@ VS Code Dev Container for consistent development environments.
 **What you get:** `.devcontainer/devcontainer.json`, Docker configuration, extension recommendations.
 
 ### `ci-github`
-GitHub workflow and templates.
+GitHub project files.
 
-**What you get:** Issue templates (bug report, feature request), pull request template.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Issue templates (bug report, feature request) and a pull request template. No workflow.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A GitHub Actions workflow that runs typecheck, test, lint and build on push and pull request.
+</TabItem>
+</Tabs>
 
 ### `ci-gitlab`
 GitLab CI/CD pipeline configuration.
