@@ -1,4 +1,6 @@
-schema_version: 2
+next_rule_seq: 2
+next_manual_seq: 1
+schema_version: 3
 topic: ai
 path: docs/guidelines/agent-skills.md
 signals:
@@ -8,7 +10,8 @@ signals:
   - verikt init skill
   - verikt setup
 directives:
-  - text: 'A skill or slash command shipped by verikt (embedded from `internal/cli/skills/` and installed by `verikt setup`) MUST NOT be added for an action the agent can reach from the `verikt guide` output and the CLI commands it names; a verikt-shipped skill or slash command MAY exist only when both hold: (a) the prompt an engineer would need is non-obvious, and (b) the `verikt guide` output alone does not route the agent to the right action. (ref: agent-skills)'
+  - id: GL-agent-skills.R1
+    text: 'A skill or slash command shipped by verikt (embedded from `internal/cli/skills/` and installed by `verikt setup`) MUST NOT be added for an action the agent can reach from the `verikt guide` output and the CLI commands it names; a verikt-shipped skill or slash command MAY exist only when both hold: (a) the prompt an engineer would need is non-obvious, and (b) the `verikt guide` output alone does not route the agent to the right action. (ref: agent-skills)'
     source_excerpts:
       - line_start: 5
         line_end: 5

@@ -28,7 +28,7 @@ You have ZERO shared context with whoever wrote the draft. You are running in a 
 Your `initialPrompt` body carries:
 
 1. **Draft path** — the artifact under review, not yet accepted (or freshly accepted and being re-checked). Read it with the Read tool.
-2. **Corpus directories** — the accepted ADRs, invariants, and guidelines to compare against (typically `docs/decisions/`, `docs/invariants/`, `docs/guidelines/`, or the project's configured equivalents). Use Glob to enumerate `*.md` files under each, Read to load them, Grep only to narrow a search inside a large corpus.
+2. **Corpus directories** — the accepted ADRs, invariants, and guidelines to compare against (typically `docs/architecture/decisions/`, `docs/architecture/invariants/`, `docs/guidelines/`, or the project's configured equivalents). Use Glob to enumerate `*.md` files under each, Read to load them, Grep only to narrow a search inside a large corpus.
 
 ## Check 0 — Class determination, and ruling out the neighbours (D118)
 

@@ -11,7 +11,7 @@ surfaces:
   - path: ".claude/rules/governance/ai.md"
     kind: "topic-file"
     topic: "ai"
-    sha256: "189ad8ca5eff80fa05febb6885536b9c0bda14e5bf4a53a31c4175d79a033962"
+    sha256: "4f9fc6ae2b9c2fd23aea2f466ac1da2f81422e2618f1c484d7e8bc143769ead7"
   - path: ".claude/rules/governance/analysis.md"
     kind: "topic-file"
     topic: "analysis"
