@@ -2,7 +2,7 @@
 edikt_version: 1.0.0
 base: docs
 
-stack: [go]
+stack: [go, rust]
 
 review:
   mode: standard

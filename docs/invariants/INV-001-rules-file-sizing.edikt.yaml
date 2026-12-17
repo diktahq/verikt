@@ -1,45 +1,23 @@
 next_rule_seq: 6
-next_manual_seq: 3
+next_manual_seq: 5
 schema_version: 3
 topic: guide
 path: docs/invariants/INV-001-rules-file-sizing.md
-body_digest: fed0fce4faa351e38baa2e61eea24c98461ddc8c9a26bc34b58a47cca174c7e0
+body_digest: 83db9ce34d7a8b6a401d0faab5611cfafe64ac1c8819e3a759847dc8cb578514
 extractor_model: unrecorded
 extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
 signals:
   - catalog-only output
-  - code examples
-  - composite rules file
+  - critical rule placement
   - generated rules files
   - instruction count
+  - instruction motivation
   - rules file sizing
   - scaffold interview
   - token budget
   - verikt guide
+  - verikt references
 directives:
-  - id: INV-001.R2
-    text: 'Generated rules files from `verikt guide` MUST stay within 500-1,500 tokens per file, applied per file to each output shape: `.claude/rules/verikt-index.md` + `verikt-<category>.md` for Claude Code MUST be 500–1,500 tokens each, and the single composite file for cursor, copilot and windsurf MUST be bounded at 3,100 tokens. (ref: INV-001)'
-    source_excerpts:
-      - line_start: 8
-        line_end: 8
-        quote: 'Generated rules files (from `verikt guide`) MUST stay within these bounds:'
-      - line_start: 11
-        line_end: 11
-        quote: '- **500-1,500 tokens** per file'
-      - line_start: 18
-        line_end: 18
-        quote: '`verikt guide` emits two shapes, and the bound above applies per file:'
-      - line_start: 22
-        line_end: 22
-        quote: '| `.claude/rules/verikt-index.md` + `verikt-<category>.md` | Claude Code | 500–1,500 tokens each |'
-      - line_start: 23
-        line_end: 23
-        quote: '| A single composite file | cursor, copilot, windsurf | **3,100 tokens** |'
-      - line_start: 28
-        line_end: 28
-        quote: That composite is bounded at 3,100 tokens rather than 1,500.
-    intent: Bloated verikt guide rules files lower an agent's total instruction compliance and produce inconsistent AI agent behavior, degrading the value of verikt guide.
-    falsifying_observation: A generated .claude/rules/verikt-index.md or verikt-<category>.md file exceeds 1,500 tokens, or the composite cursor/copilot/windsurf file exceeds 3,100 tokens.
   - id: INV-001.R3
     text: 'Generated rules files from `verikt guide` MUST place critical rules (NEVER/ALWAYS) at the start and end of the file. (ref: INV-001)'
     source_excerpts:
@@ -61,17 +39,6 @@ directives:
         line_end: 13
         quote: '- Each instruction paired with **motivation** (why, not just what)'
     falsifying_observation: A verikt guide rules file states an instruction with no accompanying reason why it applies.
-  - id: INV-001.R5
-    text: 'Generated rules files from `verikt guide` MUST include 3-5 code examples. (ref: INV-001)'
-    source_excerpts:
-      - line_start: 8
-        line_end: 8
-        quote: 'Generated rules files (from `verikt guide`) MUST stay within these bounds:'
-      - line_start: 14
-        line_end: 14
-        quote: '- **3-5 code examples** included (most reliable steering mechanism)'
-    intent: Code examples are the most reliable steering mechanism in a generated verikt guide rules file.
-    falsifying_observation: A verikt guide rules file contains fewer than 3 or more than 5 code examples.
 paths:
   - internal/guide/**/*.go
 scope:
@@ -80,21 +47,27 @@ scope:
 suppressed_directives:
   - 'Generated rules files from `verikt guide` MUST pair each instruction with motivation (why, not just what). No exceptions. (ref: INV-001)'
 reminders:
-  - 'Before changing how `verikt guide` composes rules files in internal/guide/ → run go test ./internal/guide/... -run TestGuideOutput_InstructionCount and confirm no generated file exceeds 30 instructions (ref: INV-001)'
-  - 'Before adding content to `verikt guide` output in internal/guide/guide.go → review the generated token count: 500-1,500 tokens per Claude Code index or category file, 3,100 tokens for the cursor/copilot/windsurf composite file (ref: INV-001)'
+  - 'Before changing how `verikt guide` composes rules files in internal/guide/ → run go test ./internal/guide/ -run TestGuideOutput_InstructionCount and confirm no generated file exceeds 30 instructions (ref: INV-001)'
+  - 'Before adding content to `verikt guide` output in internal/guide/guide.go → run go test ./internal/guide/ -run TestGuideOutput_TokenBudget and confirm no generated rules file exceeds ~1,500 tokens (ref: INV-001)'
 verification:
-  - '[ ] go test ./internal/guide/... -run TestGuideOutput_InstructionCount passes, and TestGuideOutput_InstructionCount fails if any `verikt guide` generated file has more than 30 instructions (ref: INV-001)'
-  - '[ ] `verikt guide` generated output token count reviewed in internal/guide/guide.go: Claude Code index and category files 500-1,500 tokens each, cursor/copilot/windsurf composite file at most 3,100 tokens (ref: INV-001)'
+  - '[ ] go test ./internal/guide/ -run TestGuideOutput_InstructionCount passes, and TestGuideOutput_InstructionCount fails if any `verikt guide` generated file has more than 30 instructions (ref: INV-001)'
+  - '[ ] go test ./internal/guide/ -run TestGuideOutput_TokenBudget passes, and TestGuideOutput_TokenBudget fails if any `verikt guide` generated file has more than ~1,500 tokens (ref: INV-001)'
+  - '[ ] `verikt guide` generated output token count reviewed in internal/guide/guide.go (ref: INV-001)'
   - '[ ] Tests in internal/guide count instructions in `verikt guide` generated content (ref: INV-001)'
 proposed_paths:
   - glob: internal/guide/**/*.go
-    evidence: INV-001's Enforcement section requires reviewing generated output token count in `internal/guide/guide.go`, the code that produces every rules file the size bounds govern.
+    evidence: INV-001 names internal/guide/budget_test.go as home of TestGuideOutput_InstructionCount and TestGuideOutput_TokenBudget, and its Enforcement section requires reviewing output token count in internal/guide/guide.go.
     matched_example: internal/guide/guide.go
 paths_approval:
   approved_at: "2026-12-17T11:05:56Z"
   globs_sha256: ca373fa4d5b4112ab11f9da5ffd38b5ba8cb0e4ab7ccb8f62cc9c5ed6ffabc2f
+proposed_topic_description: 'Changing how `verikt guide` composes or sizes its generated rules files: instruction count, token budget, critical-rule placement, what moves to .verikt/references/, or when the scaffold interview is emitted.'
 manual_directives:
   - id: INV-001.M1
     text: 'Generated rules files from `verikt guide` MUST pair each instruction with motivation (why, not just what). (ref: INV-001)'
   - id: INV-001.M2
     text: 'Generated rules files from `verikt guide` MUST stay at or below 30 instructions per file, aiming for 15-25; 30 is the hard ceiling TestGuideOutput_InstructionCount enforces. (ref: INV-001)'
+  - id: INV-001.M3
+    text: 'Every file `verikt guide` generates MUST stay at or below ~1,500 tokens (the Claude Code rules files, `.cursor/rules/verikt.mdc`, `.github/copilot-instructions.md`, `.windsurfrules` and the verikt section of `AGENTS.md`); detail that does not fit moves into `.verikt/references/`. (ref: INV-001)'
+  - id: INV-001.M4
+    text: '`verikt guide` MUST emit the scaffold interview only in catalog-only output, the shape a project without a `verikt.yaml` receives. (ref: INV-001)'

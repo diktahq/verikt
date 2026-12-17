@@ -1,5 +1,5 @@
 next_rule_seq: 14
-next_manual_seq: 3
+next_manual_seq: 5
 schema_version: 3
 topic: templates
 path: docs/decisions/ADR-007-feature-flag-template-versioning.md
@@ -158,7 +158,7 @@ paths_approval:
   globs_sha256: a1a3c7a8ccced20dfe5a8367bea271f48a716516a8628047a9a171a91b0cfef0
 proposed_topic_description: Changing scaffold templates, a language provider's features.yaml feature matrix, language version detection, or how generated code adapts to the target language version.
 manual_directives:
-  - id: ADR-007.M1
-    text: 'Templates and architectures MAY declare minimum feature requirements; when the detected language version lacks a required feature, verikt MUST give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007)'
-  - id: ADR-007.M2
-    text: 'A language provider that detects its language version MUST expose it through the optional `DetectVersion()` interface, opted into by type assertion, and MUST NOT modify the `LanguageProvider` interface to add it; for Go, `go env GOVERSION`, parsing `go1.26.1` to `1.26`. (ref: ADR-007)'
+  - id: ADR-007.M3
+    text: 'When a template or architecture declares `requires_features` and the detected language version lacks one, verikt MUST give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007)'
+  - id: ADR-007.M4
+    text: 'A provider that supports language-version detection MUST do so by implementing the optional `VersionDetector` interface (`DetectVersion`) with the language''s standard tooling, for Go `go env GOVERSION` parsed from `go1.26.1` to `1.26`. (ref: ADR-007)'

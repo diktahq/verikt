@@ -90,7 +90,6 @@ suppressed_directives:
   - 'Generated code MUST use parameterized queries; no template may produce SQL via string concatenation or interpolation. No exceptions. (ref: INV-003)'
   - 'Templates MUST NOT ship permissive defaults that weaken security: CORS MUST NOT default to `*`, gRPC reflection MUST default to `false`, and TLS MUST NOT default to disabled. No exceptions. (ref: INV-003)'
   - 'Templates MUST NOT contain hardcoded secrets or fallback credentials: templates MUST read secrets from environment variables and fail at startup if they are missing, and NEVER provide a fallback value like `''change-me-in-production''`. No exceptions. (ref: INV-003)'
-  - 'Every template that verikt ships MUST produce code that is secure with zero configuration; a developer who scaffolds a project and deploys it without changing any defaults MUST NOT have an exploitable vulnerability. No exceptions. (ref: INV-003)'
 reminders:
   - 'Before adding or changing a verikt template → run go test ./internal/security/ -run TestTemplates_NoInsecurePatterns (ref: INV-003)'
   - 'Before merging a new auth, database, or network capability template → obtain a security review on the pull request (ref: INV-003)'
@@ -111,5 +110,3 @@ manual_directives:
     text: 'Templates MUST NOT ship permissive defaults that weaken security: CORS MUST NOT default to `*`, gRPC reflection MUST default to `false`, and TLS MUST NOT default to disabled. (ref: INV-003)'
   - id: INV-003.M3
     text: 'Templates MUST NOT contain hardcoded secrets or fallback credentials: templates MUST read secrets from environment variables and fail at startup if they are missing, and NEVER provide a fallback value like `''change-me-in-production''`. (ref: INV-003)'
-  - id: INV-003.M4
-    text: 'Every template that verikt ships MUST produce code that is secure with zero configuration; a developer who scaffolds a project and deploys it without changing any defaults MUST NOT have an exploitable vulnerability. (ref: INV-003)'

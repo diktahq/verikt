@@ -62,20 +62,16 @@ paths:
   - engine/crates/engine-bin/src/**/*.rs
   - internal/checker/**/*.go
   - internal/rules/**/*.go
+  - internal/scaffold/renderer.go
 scope:
   - implementation
   - review
-suppressed_directives:
-  - 'When traversing a project directory, every symlink MUST be skipped — files as well as directories, not only symlinked directories; a symlink to a regular file is equally not project-local code. No exceptions. (ref: INV-002)'
 verification:
   - '[ ] `go test ./internal/rules/ -run ''TestExpandScopeSkipsSymlinked''` passes, covering `TestExpandScopeSkipsSymlinkedFiles` and `TestExpandScopeSkipsSymlinkedDirectories` (ref: INV-002)'
   - '[ ] Rust tests `collect_go_files_skips_symlinked_dirs` and `collect_go_files_skips_symlinked_files` in engine/crates/engine-bin/src/import_graph.rs pass (ref: INV-002)'
   - '[ ] Rust test `collect_ts_files_skips_symlinked_dirs` in engine/crates/engine-bin/src/typescript_imports.rs passes (ref: INV-002)'
   - '[ ] No Go WalkDir callback in internal/rules/scope.go or elsewhere guards symlinks behind `d.IsDir()` — grep for `IsDir() && d.Type()&fs.ModeSymlink` returns nothing (ref: INV-002)'
 paths_approval:
-  approved_at: "2026-12-17T11:39:53Z"
-  globs_sha256: e69d8e240e3adc6c059d458a27f377bd85fa877488a3ca404423c05d6416e71d
+  approved_at: "2026-12-17T12:03:34Z"
+  globs_sha256: 45f9f45815e548cbf1660ef7c7f1da6ac78453b6223322813c24b2c830ea4407
 proposed_topic_description: 'Changing how verikt walks and analyzes a project: filesystem walkers, scope expansion, orphan-package and architecture detectors, in the Go CLI or the Rust engine.'
-manual_directives:
-  - id: INV-002.M1
-    text: 'When traversing a project directory, every symlink MUST be skipped — files as well as directories, not only symlinked directories; a symlink to a regular file is equally not project-local code. (ref: INV-002)'

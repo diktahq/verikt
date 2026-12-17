@@ -14,7 +14,6 @@ Changing a language provider or plugin mechanism, or the Go/Rust split: the Rust
 - The verikt language provider interface MUST be clean enough to extract providers to gRPC plugins later without breaking changes to the provider interface contract. (ref: ADR-001)
 - When community demand exists for 10+ languages, verikt language providers MAY be extracted to Option B (gRPC plugins) without changing the provider interface contract; the post-MVP migration path is embedded → gRPC plugins. (ref: ADR-001)
 - verikt MUST work offline, with no network dependencies for core features. (ref: ADR-001)
-- verikt language providers MUST NOT be implemented as gRPC plugins (hashicorp/go-plugin) for the MVP; extraction to gRPC plugins is deferred until community demand exists for 10+ languages. (ref: ADR-001) *(manual)*
 - The verikt analyzer interface MUST be designed for future extraction to plugins (ADR-001). (ref: ADR-004)
 - The verikt template format (manifest.yaml + wizard.yaml + files/) is a public contract and MUST be stable. (ref: ADR-004)
 - verikt documentation MUST provide three separate contribution guides for the three extension layers (templates, presets, analyzers). (ref: ADR-004)
@@ -30,7 +29,7 @@ Changing a language provider or plugin mechanism, or the Go/Rust split: the Rust
 - The Rust engine binary MUST be embedded inside the Go `verikt` binary via `//go:embed` and extracted to cache on first run, shipping as a single `verikt` binary so users don't know it's polyglot; GoReleaser MUST build the Rust engine per target platform first, then Go embeds the right one. (ref: ADR-006)
 - User-facing formats MUST remain human-readable YAML (verikt.yaml, rule definitions, manifests); the Go/Rust engine protobuf MUST be purely internal and invisible to users. (ref: ADR-006)
 - An engine that is present but fails MUST NOT trigger the Go grep fallback: `RunRules` returns `ErrGrepEngineFailed`; the fallback exists for absence, not for failure. (ref: ADR-006) *(manual)*
-- When proxy grep rules run on the Go fallback, `RunResult.GrepEngine` MUST record which implementation ran and the terminal output MUST say so. (ref: ADR-006) *(manual)*
+- `RunResult.GrepEngine` MUST record which grep implementation ran, and the terminal output MUST say so when it was the Go one. (ref: ADR-006) *(manual)*
 - `verikt check` MUST fail with `ErrEngineRequired` when the engine is absent rather than analysing Go code with a second implementation; the clean cut covers dependency graphs, anti-patterns and function metrics. (ref: ADR-006) *(manual)*
 - `verikt check` MUST validate that code matches the declared architecture, using AST-based detectors that catch dependency violations, anti-patterns, and structural drift, and MUST run locally or in CI; `verikt analyze` MUST detect architecture in existing codebases for brownfield adoption. (ref: ADR-010)
 - `verikt guide` MUST generate architecture context for every AI agent (Claude Code, Cursor, Copilot, Windsurf), and `verikt setup` MUST register verikt globally with installed agents. (ref: ADR-010)
@@ -48,7 +47,6 @@ Changing a language provider or plugin mechanism, or the Go/Rust split: the Rust
 - NEVER add a source-analysing dependency checker for a language whose dependency graph is already declared in a manifest the build enforces. (ref: ADR-011)
 - The analysis boundary MUST be syntax versus semantics, not Go versus Rust: syntactic analysis MUST live in Rust via tree-sitter, for every language; semantic analysis (questions needing type information, such as whether a type satisfies `port.Repository`) MUST live in a per-language tool, and only where it buys a check that cannot otherwise be written. (ref: ADR-011)
 - verikt MUST publish a support matrix telling users what enforcement they get per language, because enforcement strength varies by language; the support matrix is required, not optional. (ref: ADR-011)
-- The Go duplicates of anti-pattern, dependency and metric analysis MUST be deleted, because the Rust engine already implements them; this does not apply to Go-only analysis that has no Rust counterpart. (ref: ADR-011) *(manual)*
 
 ## Prohibitions
 

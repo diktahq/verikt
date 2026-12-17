@@ -91,6 +91,11 @@ globs:
       topic: architecture
       surface: skill
   "engine/crates/engine-bin/src/**/*.rs":
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
     - id: INV-002:d02
       grade: must
       class: invariant
@@ -301,6 +306,11 @@ globs:
       topic: architecture
       surface: skill
   "internal/checker/**/*.go":
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
     - id: INV-002:d02
       grade: must
       class: invariant
@@ -459,16 +469,6 @@ globs:
       class: invariant
       topic: guide
       surface: topic-file
-    - id: INV-001:d02
-      grade: must
-      class: invariant
-      topic: guide
-      surface: topic-file
-    - id: INV-001:d04
-      grade: must
-      class: invariant
-      topic: guide
-      surface: topic-file
   "internal/rules/**/*.go":
     - id: ADR-006:d01
       grade: advisory
@@ -535,6 +535,27 @@ globs:
       class: adr
       topic: architecture
       surface: skill
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d02
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d03
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+  "internal/scaffold/renderer.go":
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
     - id: INV-002:d02
       grade: must
       class: invariant
@@ -546,6 +567,11 @@ globs:
       topic: analysis
       surface: topic-file
   "internal/security/**/*.go":
+    - id: INV-003:d01
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
     - id: INV-003:d04
       grade: must
       class: invariant
@@ -634,6 +660,11 @@ globs:
       topic: templates
       surface: skill
   "providers/*/templates/**":
+    - id: INV-003:d01
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
     - id: INV-003:d04
       grade: must
       class: invariant

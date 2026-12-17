@@ -56,6 +56,7 @@ Before starting any task, state what lens you're applying and what you'll focus 
 
 After writing or editing any file, run the appropriate formatter before proceeding:
 - Go (*.go): `gofmt -w <file>`
+- Rust (*.rs): `rustfmt <file>`
 
 Run the formatter immediately after each Write or Edit tool call. Skip silently if the formatter is not installed.
 

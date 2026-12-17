@@ -22,8 +22,8 @@ Adding or changing scaffolding templates, their manifest.yaml or wizard.yaml, th
 - If language version detection fails (tool not installed), scaffolding MAY fall back to the template manifest's default version. (ref: ADR-007)
 - Templates MUST check feature flags, NEVER version numbers; the scaffold engine MUST resolve features from the target language version at scaffold time. (ref: ADR-007)
 - The existing `LanguageProvider` interface MUST NOT be modified; feature support MUST instead come through two optional interfaces, `VersionDetector` and `FeatureMatrixProvider`, which providers implement to opt in and callers detect with type assertions. (ref: ADR-007)
-- A language provider that detects its language version MUST expose it through the optional `DetectVersion()` interface, opted into by type assertion, and MUST NOT modify the `LanguageProvider` interface to add it; for Go, `go env GOVERSION`, parsing `go1.26.1` to `1.26`. (ref: ADR-007) *(manual)*
-- Templates and architectures MAY declare minimum feature requirements; when the detected language version lacks a required feature, verikt MUST give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007) *(manual)*
+- A provider that supports language-version detection MUST do so by implementing the optional `VersionDetector` interface (`DetectVersion`) with the language's standard tooling, for Go `go env GOVERSION` parsed from `go1.26.1` to `1.26`. (ref: ADR-007) *(manual)*
+- When a template or architecture declares `requires_features` and the detected language version lacks one, verikt MUST give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007) *(manual)*
 
 ## Prohibitions
 
