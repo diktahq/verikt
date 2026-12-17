@@ -14,3 +14,5 @@ suggests:
   - uuid
 conflicts:
   - sqlite
+  # Both write schema.prisma, drizzle.config.ts and the database client.
+  - mysql

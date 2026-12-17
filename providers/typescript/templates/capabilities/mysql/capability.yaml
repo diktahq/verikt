@@ -16,3 +16,5 @@ suggests:
     reason: "Validated env config and structured logging with pino"
 conflicts:
   - sqlite
+  # Both write schema.prisma, drizzle.config.ts and the database client.
+  - postgres

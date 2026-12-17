@@ -36,26 +36,27 @@ func scaffoldTS(t *testing.T, arch, caps string) string {
 // no auth at all. Published on every interface they are reachable from the
 // whole network the laptop is on, so every published port binds loopback.
 func TestRenderedComposePublishesPortsOnLoopbackOnly(t *testing.T) {
-	svc := scaffoldTS(t, "hexagonal", "http-api,docker,postgres,mysql,redis,mongodb")
-	data, err := os.ReadFile(filepath.Join(svc, "docker-compose.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var compose struct {
-		Services map[string]struct {
-			Ports []string `yaml:"ports"`
-		} `yaml:"services"`
-	}
-	if err := yaml.Unmarshal(data, &compose); err != nil {
-		t.Fatalf("parse docker-compose.yml: %v", err)
-	}
-
+	// postgres and mysql conflict, so each is rendered in its own project.
 	published := 0
-	for name, s := range compose.Services {
-		for _, p := range s.Ports {
-			published++
-			if !strings.HasPrefix(p, "127.0.0.1:") {
-				t.Errorf("service %s publishes %q on every interface; bind it to 127.0.0.1", name, p)
+	for _, caps := range []string{"http-api,docker,postgres,redis,mongodb", "docker,mysql"} {
+		data, err := os.ReadFile(filepath.Join(scaffoldTS(t, "hexagonal", caps), "docker-compose.yml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var compose struct {
+			Services map[string]struct {
+				Ports []string `yaml:"ports"`
+			} `yaml:"services"`
+		}
+		if err := yaml.Unmarshal(data, &compose); err != nil {
+			t.Fatalf("parse docker-compose.yml: %v", err)
+		}
+		for name, s := range compose.Services {
+			for _, p := range s.Ports {
+				published++
+				if !strings.HasPrefix(p, "127.0.0.1:") {
+					t.Errorf("service %s publishes %q on every interface; bind it to 127.0.0.1", name, p)
+				}
 			}
 		}
 	}
@@ -66,12 +67,15 @@ func TestRenderedComposePublishesPortsOnLoopbackOnly(t *testing.T) {
 
 // INV-003: every compose image is pinned to at least major.minor.
 func TestComposeImagesArePinnedToMajorMinor(t *testing.T) {
-	svc := scaffoldTS(t, "hexagonal", "http-api,docker,postgres,mysql,redis,mongodb")
-	data, err := os.ReadFile(filepath.Join(svc, "docker-compose.yml"))
-	if err != nil {
-		t.Fatal(err)
+	projects := []string{"http-api,docker,postgres,redis,mongodb", "docker,mysql"}
+	images := make([][]string, 0, 4*len(projects))
+	for _, caps := range projects {
+		data, err := os.ReadFile(filepath.Join(scaffoldTS(t, "hexagonal", caps), "docker-compose.yml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		images = append(images, regexp.MustCompile(`(?m)^\s+image:\s*(\S+)$`).FindAllStringSubmatch(string(data), -1)...)
 	}
-	images := regexp.MustCompile(`(?m)^\s+image:\s*(\S+)$`).FindAllStringSubmatch(string(data), -1)
 	if len(images) < 4 {
 		t.Fatalf("expected four backing-service images; found %v", images)
 	}
