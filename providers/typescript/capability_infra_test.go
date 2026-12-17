@@ -182,6 +182,18 @@ func composeServices(t *testing.T, svc string) map[string]composeService {
 	return compose.Services
 }
 
+// See the Go provider's TestComposeDatabaseHealthchecksProbeOverTCP: a
+// healthcheck over the Unix socket passes while the init server runs.
+func TestComposeDatabaseHealthchecksProbeOverTCP(t *testing.T) {
+	for caps, service := range map[string]string{"http-api,docker,mysql": "mysql", "http-api,docker,postgres": "postgres"} {
+		services := composeServices(t, scaffoldTS(t, "hexagonal", caps))
+		test := strings.Join(services[service].Healthcheck.Test, " ")
+		if !strings.Contains(test, "127.0.0.1") {
+			t.Errorf("%s healthcheck %q probes the socket, not TCP", service, test)
+		}
+	}
+}
+
 // envReadRE matches process.env.X in TypeScript and env("X") in a Prisma schema.
 var envReadRE = regexp.MustCompile(`process\.env\.([A-Z0-9_]+)|env\("([A-Z0-9_]+)"\)`)
 

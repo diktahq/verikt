@@ -361,6 +361,28 @@ func TestComposeAppWaitsForEachBackingService(t *testing.T) {
 	}
 }
 
+// On a fresh volume the MySQL and Postgres images first run an init server
+// that listens on the Unix socket only. A healthcheck over the socket passes
+// then, the app is started, and its TCP connection is refused. Probing
+// 127.0.0.1 waits for the server the app will reach.
+func TestComposeDatabaseHealthchecksProbeOverTCP(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "http-api,docker,mysql,postgres")
+	var compose struct {
+		Services map[string]struct {
+			Healthcheck struct {
+				Test []string `yaml:"test"`
+			} `yaml:"healthcheck"`
+		} `yaml:"services"`
+	}
+	readYAML(t, filepath.Join(svc, "docker-compose.yml"), &compose)
+	for _, name := range []string{"mysql", "postgresql"} {
+		test := strings.Join(compose.Services[name].Healthcheck.Test, " ")
+		if !strings.Contains(test, "127.0.0.1") {
+			t.Errorf("%s healthcheck %q probes the socket, not TCP", name, test)
+		}
+	}
+}
+
 // The Dockerfile and docker-compose.yml come from the docker capability, so a
 // hexagonal project without it must not offer make targets that need them.
 func TestHexagonalWithoutDockerOffersNoDockerTargets(t *testing.T) {
