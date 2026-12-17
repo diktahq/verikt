@@ -1,5 +1,5 @@
 name: platform
-description: "Config loading, structured logging (pino), and lifecycle management"
+description: "Env config validated with envalid, structured logging with pino"
 suggests:
   - bootstrap
   - observability

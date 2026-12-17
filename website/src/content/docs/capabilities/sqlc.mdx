@@ -1,0 +1,70 @@
+---
+title: "sqlc capability"
+description: "Write SQL in .sql files and generate typed Go functions from it with sqlc. The capability ships the sqlc.yaml config and the query and schema folders. It does not ship example queries or run sqlc."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+`sqlc` generates typed Go code from the SQL you write. You keep the queries in plain `.sql` files, and sqlc checks them against your schema and produces a Go function for each one. That removes the hand-written scan code between a query and its result type.
+
+## Why sqlc
+
+Hand-written data access drifts. A column is renamed, the query still compiles, and the scan fails at runtime. sqlc reads the same schema your queries run against, so a bad column name or a changed type fails at `sqlc generate` instead of in production. The SQL stays visible in review, which is harder to get from an ORM's generated query builder.
+
+sqlc is the wrong fit when your queries are built at runtime from user-chosen filters. For that, use [squirrel](/capabilities/squirrel/). It is also more work than an ORM when most of your queries are simple CRUD.
+
+## What You Get
+
+- `sqlc.yaml`, configured for `version: "2"`, with the `queries/` and `schema/` folders as inputs and `adapter/db` as the output package `db`
+- `queries/` and `schema/` folders. Each holds a placeholder file with a comment showing the annotation format and a sample `CREATE TABLE`. No real queries ship.
+- Engine selection from your architecture config: `postgresql` when `postgres` is present, `mysql` when only `mysql` is, and `postgresql` when neither is
+
+verikt does not run `sqlc generate`. Install the sqlc CLI and run it yourself.
+
+## Writing Queries
+
+Each query is a `.sql` file in `queries/` with an annotation that names the Go function and its return shape. sqlc generates the function and the result struct from it.
+
+```sql
+-- name: GetUser :one
+SELECT * FROM users WHERE id = $1;
+
+-- name: ListUsers :many
+SELECT * FROM users ORDER BY created_at DESC;
+```
+
+Run `sqlc generate`. The output lands in `adapter/db`, and you call the generated functions with the request context:
+
+```go
+user, err := queries.GetUser(ctx, userID)
+```
+
+## Things to Change Before You Generate
+
+The template sets `sql_package: "pgx/v5"` for every engine. Generated code imports `pgx/v5` even when the engine is `mysql`, so a MySQL project has to change that line before `sqlc generate`. The generated code also imports `pgx/v5`, so that module must be in your `go.mod`.
+
+Keep the `schema/` folder in step with your migrations. sqlc reads the schema from these files, not from the database, so a migration that is not mirrored here makes the generated code stale.
+
+<Aside type="caution">
+sqlc sees only the SQL you give it. A query that concatenates user input into the string is not parameterized, and sqlc will not flag it. Use `$1` or `?` placeholders for every value.
+</Aside>
+
+## Requirements & Suggestions
+
+**Suggests:** [`postgres`](/capabilities/postgres/), [`mysql`](/capabilities/mysql/), [`migrations`](/capabilities/migrations/)
+
+## Add to Your Service
+
+```bash
+verikt new my-service --language go --cap postgres,sqlc
+# or add to an existing service:
+verikt add sqlc
+```
+
+## Related Capabilities
+
+<CardGrid>
+  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL connection pool that the generated code runs against.</Card>
+  <Card title="squirrel" href="/capabilities/squirrel/">Query builder for SQL that is assembled at runtime.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">Versioned schema changes. Keep the sqlc schema folder in step with them.</Card>
+</CardGrid>

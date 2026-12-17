@@ -1,5 +1,5 @@
 name: timeout
-description: "Context-based timeout middleware for HTTP handlers and service calls"
+description: "Context-based timeout middleware for HTTP handlers"
 requires:
   - http-api
 suggests:

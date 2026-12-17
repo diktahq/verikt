@@ -1,6 +1,6 @@
 ---
 title: "event-bus capability"
-description: "Add an in-process domain event bus to your Go service with publish/subscribe pattern and async event dispatch."
+description: "Add an in-process domain event bus to your Go service with publish/subscribe pattern and synchronous in-process dispatch."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -11,7 +11,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 - Event publisher
 - Subscriber interface
-- Async event dispatch
+- Synchronous dispatch: `Publish` runs the registered handlers before it returns
 
 ## When to Use
 

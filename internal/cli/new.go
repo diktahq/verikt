@@ -113,12 +113,12 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 	for k, v := range wizardVars {
 		options[k] = fmt.Sprint(v)
 	}
-	for _, kv := range opts.Sets {
-		parts := strings.SplitN(kv, "=", 2)
-		if len(parts) != 2 {
-			return fmt.Errorf("invalid --set %q (expected key=value)", kv)
-		}
-		options[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
+	sets, err := setValues(opts.Sets)
+	if err != nil {
+		return err
+	}
+	for k, v := range sets {
+		options[k] = v
 	}
 
 	// Pass capabilities to the provider.
@@ -147,15 +147,9 @@ func runNew(ctx context.Context, opts *newCommandOptions) error {
 		return err
 	}
 
-	// Show capability warnings.
 	if opts.Capabilities != "" {
-		caps := strings.Split(opts.Capabilities, ",")
-		capWarnings := scaffold.CapabilityWarnings(caps)
-		if len(capWarnings) > 0 {
-			fmt.Println("\n⚠  Capability warnings:")
-			for _, w := range capWarnings {
-				fmt.Printf("  • %s\n", w.Message)
-			}
+		if err := printCapabilityWarnings(providerImpl.GetTemplateFS(), strings.Split(opts.Capabilities, ","), options); err != nil {
+			return err
 		}
 	}
 
@@ -282,8 +276,19 @@ func runCompositionWizard(opts *newCommandOptions) (map[string]interface{}, erro
 		return nil, err
 	}
 
+	// --set values that a capability does not support rule it out: verikt
+	// new would refuse it after the last question.
+	sets, err := setValues(opts.Sets)
+	if err != nil {
+		return nil, err
+	}
 	capOpts := make([]huh.Option[string], 0, len(capabilities))
 	for _, c := range capabilities {
+		if out, err := scaffold.Unavailable(tFS, c.name, sets); err != nil {
+			return nil, err
+		} else if out {
+			continue
+		}
 		capOpts = append(capOpts, huh.NewOption(
 			fmt.Sprintf("%-18s %s", c.name, c.description),
 			c.name,
@@ -303,6 +308,9 @@ func runCompositionWizard(opts *newCommandOptions) (map[string]interface{}, erro
 	// Step 4: Suggestions.
 	suggestions, err := scaffold.ComputeSuggestions(tFS, selectedCaps)
 	if err != nil {
+		return nil, fmt.Errorf("compute capability suggestions: %w", err)
+	}
+	if suggestions, err = scaffold.AvailableSuggestions(tFS, suggestions, sets); err != nil {
 		return nil, fmt.Errorf("compute capability suggestions: %w", err)
 	}
 	if len(suggestions) > 0 {
@@ -327,13 +335,8 @@ func runCompositionWizard(opts *newCommandOptions) (map[string]interface{}, erro
 	}
 
 	// Step 4b: Capability warnings.
-	capWarnings := scaffold.CapabilityWarnings(selectedCaps)
-	if len(capWarnings) > 0 {
-		fmt.Println("\n⚠  Capability warnings:")
-		for _, w := range capWarnings {
-			fmt.Printf("  • %s\n", w.Message)
-		}
-		fmt.Println()
+	if err := printCapabilityWarnings(tFS, selectedCaps, sets); err != nil {
+		return nil, err
 	}
 
 	opts.Capabilities = strings.Join(selectedCaps, ",")
@@ -539,5 +542,36 @@ func ensureEmptyOrMissing(dir string) error {
 		}
 		return fmt.Errorf("%s already exists and is not empty; verikt new would overwrite its files. Choose another name, or pass --force to scaffold into it anyway", dir)
 	}
+	return nil
+}
+
+// setValues parses --set key=value pairs.
+func setValues(sets []string) (map[string]string, error) {
+	values := make(map[string]string, len(sets))
+	for _, kv := range sets {
+		parts := strings.SplitN(kv, "=", 2)
+		if len(parts) != 2 {
+			return nil, fmt.Errorf("invalid --set %q (expected key=value)", kv)
+		}
+		values[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
+	}
+	return values, nil
+}
+
+// printCapabilityWarnings prints the warnings for caps, leaving out advice to
+// add a capability that vars rule out.
+func printCapabilityWarnings(tFS fs.FS, caps []string, vars map[string]string) error {
+	warnings, err := scaffold.AvailableWarnings(tFS, scaffold.CapabilityWarnings(caps), vars)
+	if err != nil {
+		return fmt.Errorf("capability warnings: %w", err)
+	}
+	if len(warnings) == 0 {
+		return nil
+	}
+	fmt.Println("\n⚠  Capability warnings:")
+	for _, w := range warnings {
+		fmt.Printf("  • %s\n", w.Message)
+	}
+	fmt.Println()
 	return nil
 }

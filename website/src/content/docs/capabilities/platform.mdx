@@ -25,7 +25,7 @@ Add `platform` to any production service — it's the foundation everything else
 **Suggests:** [`bootstrap`](/capabilities/bootstrap/)
 
 <Aside type="caution">
-`platform` conflicts with `graceful` — platform includes its own shutdown manager.
+Do not combine `platform` with `graceful`. `graceful` declares the conflict, and `platform` includes its own shutdown manager.
 </Aside>
 
 ## Add to Your Service

@@ -146,7 +146,8 @@ func readSuggestionManifest(templateFS fs.FS, name string) (*CapabilityManifest,
 
 // CapabilityWarning represents a potential issue with the selected capability combination.
 type CapabilityWarning struct {
-	Key      string // the triggering capability (ifHas), used as override key
+	Key      string   // the triggering capability (ifHas), used as override key
+	Missing  []string // the capabilities the warning asks the user to add
 	Message  string
 	Critical bool // true = 🔴 MUST, false = 🟡 SHOULD
 }
@@ -198,7 +199,7 @@ func CapabilityWarnings(selected []string) []CapabilityWarning {
 			}
 		}
 		if !hasSome {
-			warnings = append(warnings, CapabilityWarning{Key: rule.ifHas, Message: rule.message, Critical: rule.critical})
+			warnings = append(warnings, CapabilityWarning{Key: rule.ifHas, Missing: rule.missing, Message: rule.message, Critical: rule.critical})
 		}
 	}
 	return warnings

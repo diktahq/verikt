@@ -1,0 +1,66 @@
+---
+title: "squirrel capability"
+description: "Build SQL queries in Go with Masterminds/squirrel. The capability ships one builder function that sets the right placeholder format for PostgreSQL or MySQL. It does not ship query helpers or examples."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+`squirrel` builds SQL in Go from parts, so a query with optional filters never has to be assembled by string concatenation. The capability ships a single builder, `QB()`, that already uses the placeholder format your database expects.
+
+## When You Need It
+
+Use squirrel when the shape of a query depends on input: a list endpoint with optional filters, a sort order picked by the caller, or a bulk update with a variable number of columns. Writing those by hand means concatenating strings, which is how SQL injection gets in. A builder keeps the values as parameters.
+
+For queries whose shape is fixed, [sqlc](/capabilities/sqlc/) gives you typed functions from the SQL itself, and you do not need a builder.
+
+## What You Get
+
+- `adapter/querybuilder/builder.go`, with `QB()` returning a `sq.StatementBuilderType` from [Masterminds/squirrel](https://github.com/Masterminds/squirrel)
+- On PostgreSQL, `QB()` uses `$1`, `$2` placeholders. On MySQL, it uses `?`. The choice follows your architecture config
+- A doc comment on `QB()` with a `Select` example
+
+Nothing else ships. There are no query helpers, no repository, and no tests for the builder.
+
+## Using the Builder
+
+`QB()` returns a builder you extend with `Select`, `Where`, `OrderBy`, and the other squirrel methods. `ToSql()` returns the query text and its arguments, which you pass to the driver:
+
+```go
+query, args, err := querybuilder.QB().
+    Select("id", "name", "email").
+    From("users").
+    Where(sq.Eq{"id": userID}).
+    ToSql()
+if err != nil {
+    return nil, fmt.Errorf("build user query: %w", err)
+}
+rows, err := pool.Query(ctx, query, args...)
+```
+
+`sq` is the squirrel import alias. Add the import where you use it. The `ToSql` error is the one to check: it is returned for an invalid builder, and squirrel does not run the query for you.
+
+Use `sq.Eq`, `sq.Like`, and the other condition types for values. Do not pass user input into `Select`, `From`, or `OrderBy` as raw text. Those arguments are not parameterized, so a sort column from a request must be checked against an allowlist first.
+
+<Aside type="caution">
+Values go through `sq.Eq` and the other condition types as parameters. Identifiers and sort clauses do not. Whitelist them in code before they reach the builder.
+</Aside>
+
+## Requirements & Suggestions
+
+**Suggests:** [`postgres`](/capabilities/postgres/), [`mysql`](/capabilities/mysql/)
+
+## Add to Your Service
+
+```bash
+verikt new my-service --language go --cap postgres,squirrel
+# or add to an existing service:
+verikt add squirrel
+```
+
+## Related Capabilities
+
+<CardGrid>
+  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL connection pool. Squirrel's `$1` placeholders match it.</Card>
+  <Card title="mysql" href="/capabilities/mysql/">MySQL connection pool. Squirrel's `?` placeholders match it.</Card>
+  <Card title="sqlc" href="/capabilities/sqlc/">Generated typed functions for queries with a fixed shape.</Card>
+</CardGrid>

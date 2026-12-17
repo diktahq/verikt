@@ -1,2 +1,2 @@
 name: testing
-description: "Vitest config with coverage and test helper utilities"
+description: "Vitest config with v8 coverage; no test helpers or example tests ship"

@@ -1,2 +1,2 @@
 name: timeout
-description: "AbortController-based timeout wrapper — prevents goroutine-equivalent leaks from hung calls"
+description: "Promise.race timeout wrapper — rejects with TimeoutError after a deadline; the underlying work is not cancelled"

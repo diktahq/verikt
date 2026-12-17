@@ -1,19 +1,21 @@
 ---
 title: "http-client capability"
-description: "Add a resilient outbound HTTP client to your Go service with retry, timeout, and observability built in for calling external services."
+description: "Add an outbound HTTP client to your Go service with retry, a timeout, and an opt-in circuit breaker."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`http-client` adds a resilient HTTP client to your Go service with retry, timeout, and observability built in for outbound calls.
+`http-client` adds an HTTP client to your Go service for outbound calls, with retry and a timeout, and a circuit breaker you turn on.
 
 ## What You Get
 
-- HTTP client with retry, timeout, and observability built in
+- HTTP client with retry and a timeout. `New` makes 3 attempts in total
+- A circuit breaker, off until you pass `WithCircuitBreaker`. It counts every failed attempt, not every failed call
+- Retries on transport errors and 5xx for every method, POST included, resending the body each time. A body `http.NewRequest` cannot rewind (one without `GetBody`, such as a stream) is sent once, with no retry. A retried POST can run twice on the server, so retry only calls that are safe to repeat or carry an idempotency key
 
 ## When to Use
 
-Use `http-client` for any outbound HTTP call to external services. A raw `http.DefaultClient` has no timeout, no retry, and no tracing — all three are production requirements. Pair with `circuit-breaker` to stop calling dependencies that are clearly down.
+Use `http-client` for any outbound HTTP call to external services. A raw `http.DefaultClient` has no timeout, so a hung dependency holds the calling goroutine until the connection dies. Pair with `circuit-breaker` to stop calling dependencies that are clearly down.
 
 ## Requirements & Suggestions
 

@@ -1,15 +1,15 @@
 ---
 title: "scheduler capability"
-description: "Add cron-style periodic task scheduling to your Go service with job registration and configurable intervals."
+description: "Add interval-based periodic task scheduling to your Go service with task registration and configurable intervals."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`scheduler` adds cron-style periodic task scheduling to your Go service for recurring background jobs.
+`scheduler` adds interval-based periodic task scheduling to your Go service for recurring background jobs.
 
 ## What You Get
 
-- Cron-like scheduler
+- Fixed-interval scheduler on `time.Ticker`; no cron expressions
 - Job registration
 - Configurable intervals
 

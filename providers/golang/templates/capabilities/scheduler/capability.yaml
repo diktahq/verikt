@@ -1,5 +1,5 @@
 name: scheduler
-description: "Cron-style periodic task scheduler"
+description: "Interval-based periodic task scheduler"
 requires: []
 suggests:
   - observability

@@ -1,6 +1,6 @@
 ---
 title: "audit-log capability"
-description: "Add structured audit logging to your Go service for compliance, change tracking, and security forensics with configurable retention."
+description: "Add structured audit logging to your Go service for change tracking and security forensics, written through slog."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -11,7 +11,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 - Audit log writer
 - Structured audit events
-- Configurable retention
+- Entries written through `slog`; retention is handled by your log pipeline
 
 ## When to Use
 
@@ -33,6 +33,6 @@ verikt add audit-log
 
 <CardGrid>
   <Card title="auth-jwt" href="/capabilities/auth-jwt/">Enrich audit events with authenticated user identity.</Card>
-  <Card title="multi-tenancy" href="/capabilities/multi-tenancy/">Per-tenant audit trails for SaaS compliance.</Card>
+  <Card title="multi-tenancy" href="/capabilities/multi-tenancy/">Audit entries. The tenant ID is recorded only if your code adds it.</Card>
   <Card title="postgres" href="/capabilities/postgres/">PostgreSQL for durable audit log storage.</Card>
 </CardGrid>

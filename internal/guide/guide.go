@@ -336,7 +336,7 @@ func writeInterviewProtocol(b *strings.Builder) {
 	b.WriteString("### Step 2 — Language\n\n")
 	b.WriteString("Ask: \"Go or TypeScript?\"\n\n")
 	b.WriteString("- **go** — Go module. Also ask for the module path (e.g. github.com/myorg/my-service). Collect as `--language go --module <value>`.\n")
-	b.WriteString("- **typescript** — TypeScript/Node.js. Also ask for the HTTP framework: Express (default), Fastify, or Hono. Collect as `--language typescript`. If not Express, add `--set HttpFramework=<value>`.\n\n")
+	b.WriteString("- **typescript** — TypeScript/Node.js. Also ask for the HTTP framework: Express (default), Fastify, or Hono. Collect as `--language typescript`. If not Express, add `--set HttpFramework=fastify` or `--set HttpFramework=hono`; the value is lowercase (`express`, `fastify`, `hono`), and any other spelling is refused.\n\n")
 
 	b.WriteString("### Step 3 — Architecture\n\n")
 	b.WriteString("Present the options available for the chosen language:\n\n")
@@ -354,7 +354,7 @@ func writeInterviewProtocol(b *strings.Builder) {
 	b.WriteString("Ask: \"What does this service need?\" Guide the conversation:\n\n")
 	b.WriteString("- Start broad: \"Will it expose an HTTP API? Connect to a database? Consume events?\"\n")
 	b.WriteString("- As they answer, proactively suggest related capabilities:\n")
-	b.WriteString("  - `http-api` → suggest `health`, `request-id`, `cors` (browser), `rate-limiting` (public)\n")
+	b.WriteString("  - `http-api` → suggest `health`, `request-id`, `cors` (browser), `rate-limiting` (public; on TypeScript only with Express or Fastify, not Hono)\n")
 	b.WriteString("  - `postgres` or `mysql` → suggest `migrations`, `uuid`. For TypeScript, ask: \"Prisma (default) or Drizzle?\" If Drizzle, add `--set OrmLibrary=drizzle`.\n")
 	b.WriteString("  - `http-client` → suggest `circuit-breaker`, `retry`, `timeout`\n")
 	b.WriteString("  - `retry` → warn: \"also add `idempotency` — retrying without it causes duplicates\"\n")

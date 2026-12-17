@@ -22,7 +22,7 @@ REST API with a full middleware chain and structured error responses.
 Built on [Chi](https://github.com/go-chi/chi) v5. **What you get:** Chi router, middleware chain (Recoverer, RequestID, OTel, request logging, security headers; forwarding headers are not trusted), RFC 7807 Problem Detail error responses, pagination helpers, OpenAPI spec, handler patterns with request/response types.
 </TabItem>
 <TabItem label="TypeScript">
-Framework is chosen during scaffold (Express, Fastify, or Hono). **What you get:** Router setup, middleware chain, RFC 7807-compatible error responses, handler patterns with typed request/response shapes.
+Framework is chosen during scaffold (Express, Fastify, or Hono). **What you get:** Server setup for the chosen framework, with health and request-ID wiring when those capabilities are installed. Express ships an error middleware that returns `{ error }` JSON; Fastify and Hono ship no error handler. No RFC 7807 responses.
 </TabItem>
 </Tabs>
 
@@ -36,7 +36,7 @@ gRPC service with [buf](https://buf.build/) tooling.
 ### `graphql`
 GraphQL API with [gqlgen](https://gqlgen.com/) code generation.
 
-**What you get:** gqlgen config, schema definition, resolver scaffolding, playground for development.
+**What you get:** gqlgen config, schema definition, resolver scaffolding, gqlgen code generation.
 
 **Suggests:** `auth-jwt`, `observability`, `health`
 
@@ -69,18 +69,28 @@ Cross-Origin Resource Sharing middleware.
 **Requires:** `http-api`
 
 ### `rate-limiting`
-Token bucket rate limiter.
+Per-client-IP rate limiting.
 
-**What you get:** Rate limiting middleware, per-endpoint configuration.
-
-**Requires:** `http-api`
+<Tabs>
+<TabItem label="Go">
+**What you get:** Token bucket middleware with per-client-IP limits set by `rps` and `burst`, mounted on a route group. **Requires:** `http-api`
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** `express-rate-limit` or `@fastify/rate-limit` with a fixed window of 100 requests a minute per IP, exported for you to mount. Express and Fastify only; `verikt new` refuses it on Hono.
+</TabItem>
+</Tabs>
 
 ### `timeout`
-Context-based timeout middleware for HTTP handlers and service calls.
+A deadline on work that could hang.
 
-**What you get:** Timeout middleware, configurable per-route timeouts, context cancellation propagation.
-
-**Requires:** `http-api`
+<Tabs>
+<TabItem label="Go">
+**What you get:** A middleware that sets a deadline on each request's context, replacing the chi `Timeout` the router applies by default. Neither interrupts a handler: handlers must watch `ctx.Done()` and return. **Requires:** `http-api`
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** `withTimeout` and `withTimeoutFn`, which reject with `TimeoutError` after the deadline. The work itself keeps running: `Promise.race` stops waiting, it does not cancel.
+</TabItem>
+</Tabs>
 
 ### `api-versioning`
 API versioning support.
@@ -92,28 +102,28 @@ API versioning support.
 ## Data & Storage
 
 ### `postgres`
-PostgreSQL database with connection pooling and health checks.
+PostgreSQL database with a connection pool.
 
 <Tabs>
 <TabItem label="Go">
-Uses the [pgx](https://github.com/jackc/pgx) driver directly. **What you get:** Connection setup, pool configuration, health checks, repository scaffold.
+Uses the [pgx](https://github.com/jackc/pgx) driver directly. **What you get:** Connection pool with configurable sizes and a startup ping, closed on shutdown.
 </TabItem>
 <TabItem label="TypeScript">
-ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code, SQL-first query builder with `drizzle-orm` + `postgres`). Both include health check integration.
+ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code, SQL-first query builder with `drizzle-orm` + `postgres`). Both expose connect and disconnect helpers that nothing calls automatically.
 </TabItem>
 </Tabs>
 
 **Suggests:** `migrations`, `docker`, `uuid`
 
 ### `mysql`
-MySQL database with connection pooling and health checks.
+MySQL database with a connection pool.
 
 <Tabs>
 <TabItem label="Go">
-Uses `database/sql` with the MySQL driver. **What you get:** Connection setup with pool configuration, health checks, repository pattern scaffold.
+Uses `database/sql` with the MySQL driver. **What you get:** Connection pool with configurable sizes and a startup ping, closed on shutdown.
 </TabItem>
 <TabItem label="TypeScript">
-ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) with the MySQL provider (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code with `drizzle-orm` + `mysql2`). Both include health check integration.
+ORM is chosen during scaffold. **What you get:** Either [Prisma](https://www.prisma.io/) with the MySQL provider (PrismaClient singleton, schema file, type-safe query client) or [Drizzle ORM](https://orm.drizzle.team/) (schema-in-code with `drizzle-orm` + `mysql2`). Both expose connect and disconnect helpers that nothing calls automatically.
 </TabItem>
 </Tabs>
 
@@ -127,7 +137,7 @@ MongoDB connection with collection abstractions and repository pattern.
 Uses the official Go driver. **What you get:** Client connection, database/collection abstractions, repository pattern, BSON helpers.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [Mongoose ODM](https://mongoosejs.com/). **What you get:** Mongoose connection, schema definitions, model abstractions, repository pattern scaffold.
+Uses [Mongoose ODM](https://mongoosejs.com/). **What you get:** `connectDatabase` and `disconnectDatabase` helpers around a Mongoose connection. No schemas, models or repositories ship.
 </TabItem>
 </Tabs>
 
@@ -141,7 +151,7 @@ SQLite database for embedded or single-node applications.
 Uses [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) — pure Go, no CGO required. **What you get:** Database connection, query helpers.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) with WAL mode enabled. **What you get:** Synchronous database client, query helpers, WAL journal mode for concurrent reads.
+Uses [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) with WAL mode enabled. **What you get:** Synchronous database client via `getDatabase()` and `closeDatabase()`, WAL journal mode for concurrent reads, foreign keys on. No query helpers ship.
 </TabItem>
 </Tabs>
 
@@ -155,14 +165,14 @@ AWS DynamoDB client built from a region, and a repository to put, get and query 
 **Suggests:** `platform`, `observability`
 
 ### `redis`
-Redis connection and repository pattern.
+Redis client with lifecycle hooks.
 
 <Tabs>
 <TabItem label="Go">
-Uses [go-redis](https://github.com/redis/go-redis). **What you get:** Connection management, repository pattern scaffold.
+Uses [go-redis](https://github.com/redis/go-redis). **What you get:** Client setup with a startup ping, closed on shutdown.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [ioredis](https://github.com/redis/ioredis) with lazy connect. **What you get:** Redis client with lazy connection, repository pattern scaffold, health check integration.
+Uses [ioredis](https://github.com/redis/ioredis) with lazy connect. **What you get:** Redis client with lazy connection and connect and disconnect helpers.
 </TabItem>
 </Tabs>
 
@@ -178,7 +188,7 @@ Elasticsearch client with helpers to index, search and delete documents.
 ### `s3`
 AWS S3 object storage client.
 
-**What you get:** S3 client setup, upload/download operations, presigned URLs, multipart upload support.
+**What you get:** S3 client setup, upload, download, and delete operations.
 
 **Suggests:** `platform`, `observability`
 
@@ -190,19 +200,19 @@ Versioned database schema changes with up/down migrations.
 Uses [golang-migrate](https://github.com/golang-migrate/migrate). **What you get:** Migration runner, up/down migration files, version tracking.
 </TabItem>
 <TabItem label="TypeScript">
-Uses [Prisma Migrate](https://www.prisma.io/docs/concepts/components/prisma-migrate). **What you get:** Migration files generated from schema changes, `prisma migrate dev` for development, `prisma migrate deploy` for production.
+**What you get:** An empty migrations directory for your ORM: `prisma/migrations/` for Prisma, where [Prisma Migrate](https://www.prisma.io/docs/concepts/components/prisma-migrate) writes the files `prisma migrate dev` generates, or `drizzle/` for Drizzle, filled by `drizzle-kit generate`. Written with `postgres` or `mysql`.
 </TabItem>
 </Tabs>
 
 ### `repository`
-Data access abstraction with a base implementation covering common CRUD operations.
+Data access abstraction: repository interfaces for your domain layer.
 
 <Tabs>
 <TabItem label="Go">
-Uses Go generics for type-safe repositories. **What you get:** Generic repository interface and base implementation with common CRUD operations.
+Uses Go generics for type-safe repositories. **What you get:** Generic repository and pagination interfaces.
 </TabItem>
 <TabItem label="TypeScript">
-Uses an abstract `PrismaBaseRepository` class. **What you get:** Abstract base with `toDomain` and `toPersistence` hooks, typed CRUD methods, enforced mapping between persistence and domain models.
+**What you get:** A `BaseRepository<T, ID>` interface and an abstract base class for your ORM, with abstract `findById`, `findAll`, `save` and `delete`. The Prisma base, `PrismaBaseRepository`, adds `toDomain` and `toPersistence` mapping hooks; the Drizzle base has none, and its subclasses write their Drizzle queries in each method.
 </TabItem>
 </Tabs>
 
@@ -211,14 +221,14 @@ Uses an abstract `PrismaBaseRepository` class. **What you get:** Abstract base w
 ### `squirrel`
 Fluent SQL query builder for Go — type-safe query construction without string concatenation.
 
-Uses [Squirrel](https://github.com/Masterminds/squirrel). **What you get:** Query builder setup, `QB()` helper with PostgreSQL-aware placeholder formatting (`$1`, `$2`), examples for SELECT/INSERT/UPDATE with dynamic WHERE clauses.
+Uses [Squirrel](https://github.com/Masterminds/squirrel). **What you get:** Query builder setup, `QB()` helper with PostgreSQL-aware placeholder formatting (`$1`, `$2`), and one SELECT example in its doc comment.
 
 **Suggests:** `postgres`, `mysql`
 
 ### `sqlc`
 Compile SQL to type-safe Go code — write `.sql` query files, get generated Go functions.
 
-Uses [sqlc](https://sqlc.dev/). **What you get:** `sqlc.yaml` config, example `.sql` query files with annotations, `sqlc generate` wired into the build, generated Go functions with full type safety at compile time.
+Uses [sqlc](https://sqlc.dev/). **What you get:** `sqlc.yaml` config and empty `queries/` and `schema/` folders with annotation examples in comments. You write the `.sql` files and run `sqlc generate` yourself.
 
 **Suggests:** `postgres`, `mysql`, `migrations`
 
@@ -227,7 +237,7 @@ Uses [sqlc](https://sqlc.dev/). **What you get:** `sqlc.yaml` config, example `.
 ### `kafka-consumer`
 Kafka consumer with handler pattern.
 
-**What you get:** Consumer group setup, message handler interface, graceful shutdown with drain, config for brokers/topics/consumer group.
+**What you get:** Consumer group setup, message handler interface, config for brokers, topics and consumer group. On shutdown the consumer is closed, not drained.
 
 ### `nats`
 [NATS](https://nats.io/) messaging for core pub/sub and request-reply.
@@ -239,7 +249,14 @@ Kafka consumer with handler pattern.
 ### `event-bus`
 In-process domain event bus with publish/subscribe pattern.
 
-**What you get:** Event publisher, subscriber interface, async event dispatch.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Event publisher and subscriber interface. `Publish` calls each handler in turn and stops at the first error, so the handlers after it do not run.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A typed bus on `eventemitter3`. `publish` starts the listeners in order and awaits them together with `Promise.all`, so their async work interleaves and `publish` rejects if any of them does. A listener that throws before returning a promise stops `publish` there, and the listeners after it never start.
+</TabItem>
+</Tabs>
 
 ### `outbox`
 Transactional outbox pattern for reliable event publishing.
@@ -251,9 +268,9 @@ The default approach — publishing events directly after a database write — l
 **Suggests:** `postgres`, `event-bus`, `scheduler`
 
 ### `saga`
-Saga orchestrator for distributed transactions.
+Saga orchestrator with step compensation, in memory.
 
-**What you get:** Saga definition, step executor, compensation logic, state persistence.
+**What you get:** Saga definition, step executor, compensation logic, in-memory state.
 
 **Requires:** `event-bus` · **Suggests:** `observability`, `outbox`
 
@@ -272,12 +289,19 @@ Circuit breaker pattern for external service calls.
 ### `retry`
 Retry logic with backoff strategies.
 
-**What you get:** Retry wrapper with exponential backoff, jitter, max attempts configuration.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Retry wrapper with exponential backoff, jitter and max attempts.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A `p-retry` wrapper with exponential backoff and max attempts, without jitter by default.
+</TabItem>
+</Tabs>
 
 ### `bulkhead`
 Concurrency limiter using semaphore pattern for load isolation.
 
-**What you get:** Semaphore-based concurrency limiter, configurable max concurrent operations, timeout support.
+**What you get:** Semaphore-based concurrency limiter, configurable max concurrent operations, fails fast when full.
 
 **Suggests:** `observability`, `circuit-breaker`
 
@@ -291,35 +315,40 @@ Idempotency key support for safe retries.
 ### `graceful`
 Standalone graceful shutdown manager.
 
-**What you get:** Signal handling, ordered shutdown with timeouts, component registration.
+**What you get:** Signal handling, ordered shutdown, component registration.
 
 **Conflicts:** `platform` (platform includes its own shutdown manager)
 
 ## Security
 
 ### `auth-jwt`
-JWT authentication middleware.
+JWT authentication.
 
-**What you get:** Middleware that validates JWT tokens, claims extraction into request context, route-level authentication.
-
-**Requires:** `http-api`
+<Tabs>
+<TabItem label="Go">
+**What you get:** Middleware that validates tokens against a JWKS endpoint and puts the subject in the request context; you mount it on the routes that need it. **Requires:** `http-api`
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** HS256 `signToken` and `verifyToken` functions and `extractBearerToken`, keyed by `JWT_SECRET`. No middleware: call `verifyToken` from your own.
+</TabItem>
+</Tabs>
 
 ### `oauth2`
-OAuth2 client credentials and authorization code flow.
+OAuth2 authorization code flow.
 
-**What you get:** OAuth2 provider integration, token exchange, callback handler, session management.
+**What you get:** OAuth2 login and callback handlers, token exchange, token introspection middleware.
 
 **Requires:** `http-api` · **Suggests:** `auth-jwt`
 
 ### `encryption`
 At-rest encryption helpers using AES-256-GCM.
 
-**What you get:** Encrypt/decrypt functions, key management helpers, field-level encryption for sensitive data.
+**What you get:** Encrypt/decrypt functions and base64 string helpers.
 
 ### `multi-tenancy`
-Row-level tenant isolation with tenant context middleware.
+Tenant resolution with context propagation and HTTP middleware.
 
-**What you get:** Tenant middleware, context-based tenant propagation, query scoping helpers.
+**What you get:** Tenant middleware, context-based tenant propagation, the TenantResolver interface.
 
 **Requires:** `http-api` · **Suggests:** `auth-jwt`, `observability`
 
@@ -354,12 +383,19 @@ Uses [OpenTelemetry](https://opentelemetry.io/). **What you get:** `@opentelemet
 ### `audit-log`
 Audit logging for sensitive operations.
 
-**What you get:** Audit log writer, structured audit events, configurable retention.
+**What you get:** Audit log writer, structured audit events written through slog.
 
 ### `http-client`
-Resilient HTTP client with retry and observability.
+Outbound HTTP client.
 
-**What you get:** HTTP client with retry, timeout, and observability built in.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Retry and timeout, and a circuit breaker you turn on with `WithCircuitBreaker`.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A typed `fetch` wrapper with a timeout and base URL, no retry.
+</TabItem>
+</Tabs>
 
 **Suggests:** `circuit-breaker`, `retry`
 
@@ -368,14 +404,14 @@ Resilient HTTP client with retry and observability.
 ### `templ`
 Type-safe HTML templating with [templ](https://templ.guide/) — server-rendered components.
 
-**What you get:** templ setup, layout components, page templates, hot reload configuration.
+**What you get:** templ setup, layout components, page templates.
 
 **Requires:** `http-api` · **Suggests:** `htmx`, `static-assets`
 
 ### `htmx`
-[HTMX](https://htmx.org/) integration for server-driven interactivity without JavaScript.
+[HTMX](https://htmx.org/) request and response helpers for server-driven partial rendering. The `templ` layout loads htmx 2.0.4.
 
-**What you get:** HTMX response helpers, partial rendering patterns, swap configuration.
+**What you get:** HTMX request detection and response helpers, partial rendering patterns.
 
 **Requires:** `http-api`, `templ` · **Suggests:** `static-assets`
 
@@ -398,7 +434,7 @@ Internationalization with message catalogs and locale middleware.
 ### `email-gateway`
 Email sending with provider abstraction.
 
-**What you get:** Email gateway interface, provider implementation, template support.
+**What you get:** Email gateway interface, `Provider` interface, template support.
 
 **Suggests:** `i18n`, `mailpit`
 
@@ -432,7 +468,14 @@ The production infrastructure layer.
 
 Every service needs config loading, structured logging, lifecycle management, and graceful shutdown. Most services implement these ad-hoc, inconsistently, and with subtle gaps — the logger that doesn't redact PII, the shutdown that doesn't wait for in-flight requests. `platform` implements them correctly once, as a composable capability every service gets the same way.
 
+<Tabs>
+<TabItem label="Go">
 **What you get:** YAML config loading with capability-aware struct fields, `lifecycle.App` with ordered startup/shutdown, structured logging via `slog`, PII redaction log handler, OpenTelemetry SDK setup with OTLP/gRPC export (started by `bootstrap`), live reload with `.air.toml`.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** Environment config validated with `envalid` and a `pino` logger (pretty-printed outside production). No lifecycle manager, redaction or tracing.
+</TabItem>
+</Tabs>
 
 **Suggests:** `bootstrap`
 
@@ -458,16 +501,23 @@ Time-sortable UUIDs (UUIDv7) for database-friendly primary keys.
 ## Feature Management
 
 ### `feature-flags`
-Feature flag evaluation with local config fallback.
+Feature flag evaluation from an in-memory flag map.
 
-**What you get:** Flag evaluator, YAML-based flag definitions, context-aware evaluation.
+**What you get:** Flag evaluator over an in-memory flag map, flag constants.
 
 **Suggests:** `platform`, `observability`
 
 ### `scheduler`
-Cron-style periodic task scheduling.
+Periodic task scheduling.
 
-**What you get:** Cron-like scheduler, job registration, configurable intervals.
+<Tabs>
+<TabItem label="Go">
+**What you get:** A fixed-interval scheduler with task registration.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** `node-cron` jobs on cron expressions.
+</TabItem>
+</Tabs>
 
 ## Development & DevOps
 
@@ -482,21 +532,28 @@ VS Code Dev Container for consistent development environments.
 **What you get:** `.devcontainer/devcontainer.json`, Docker configuration, extension recommendations.
 
 ### `ci-github`
-GitHub workflow and templates.
+GitHub project files.
 
-**What you get:** Issue templates (bug report, feature request), pull request template.
+<Tabs>
+<TabItem label="Go">
+**What you get:** Issue templates (bug report, feature request) and a pull request template. No workflow.
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** A GitHub Actions workflow that runs typecheck, test, lint and build on push and pull request.
+</TabItem>
+</Tabs>
 
 ### `ci-gitlab`
 GitLab CI/CD pipeline configuration.
 
-**What you get:** `.gitlab-ci.yml` with build, test, lint, and deploy stages.
+**What you get:** `.gitlab-ci.yml` with lint, test and build stages. With `docker` it adds a stage that builds the image and pushes it to the registry from `main`.
 
 **Suggests:** `docker`, `linting`, `testing` · **Conflicts:** `ci-github`
 
 ### `ci-bitbucket`
 Bitbucket Pipelines CI/CD configuration.
 
-**What you get:** `bitbucket-pipelines.yml` with build, test, and deploy steps.
+**What you get:** `bitbucket-pipelines.yml` with build and test steps.
 
 **Suggests:** `linting`, `testing`
 
@@ -513,26 +570,26 @@ Linting configuration with a curated rule set.
 **What you get:** `.golangci.yaml` with curated linter set (errcheck, govet, staticcheck, bodyclose, noctx, and more).
 </TabItem>
 <TabItem label="TypeScript">
-**What you get:** ESLint config with `@typescript-eslint/recommended`, Prettier integration, and `lint-staged` configuration for pre-commit enforcement.
+**What you get:** ESLint config with `@typescript-eslint` recommended and strict rules, type-aware. Prettier is installed as a dev dependency, with a config only in the hexagonal architecture. No `lint-staged` config ships.
 </TabItem>
 </Tabs>
 
 ### `testing`
-Test utilities and example tests.
+Test helper functions and an example service test file.
 
 <Tabs>
 <TabItem label="Go">
-**What you get:** Test helper functions using [testify](https://github.com/stretchr/testify), example table-driven tests, test fixtures pattern.
+**What you get:** Test helper functions (Ptr, MustJSON, FixedTime) and an example service test file with no test functions yet.
 </TabItem>
 <TabItem label="TypeScript">
-**What you get:** [Vitest](https://vitest.dev/) setup with coverage configuration, test helper utilities, example test patterns.
+**What you get:** [Vitest](https://vitest.dev/) config (`vitest.config.ts`) with v8 coverage. No test helpers or example tests ship.
 </TabItem>
 </Tabs>
 
 ### `pre-commit`
 Pre-commit hook configuration.
 
-**What you get:** Pre-commit hooks for formatting, linting, and test execution.
+**What you get:** Go: a `.pre-commit-config.yaml` with an empty hook list for you to fill. TypeScript: `husky` and `lint-staged` in `devDependencies` and a `.husky/pre-commit` hook that runs `lint-staged`. Nothing turns the hook on (there is no `prepare` script), and no lint-staged config ships.
 
 <Aside type="tip">
 Use the interactive wizard (`verikt new my-service`) to explore capabilities with descriptions and smart suggestions. Or see the [Capabilities Matrix](/reference/capabilities-matrix/) for a condensed overview. To add capabilities to an existing project, see [Adding Capabilities](/guides/adding-capabilities/).

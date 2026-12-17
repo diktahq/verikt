@@ -81,22 +81,17 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 	}
 
 	var lastErr error
-	for attempt := range c.maxRetries {
-		if attempt > 0 {
-			backoff := c.backoff * time.Duration(1<<(attempt-1))
-			c.logger.DebugContext(ctx, "retrying request",
-				"attempt", attempt+1,
-				"backoff", backoff,
-				"url", req.URL.String(),
-			)
-			select {
-			case <-ctx.Done():
-				return nil, ctx.Err()
-			case <-time.After(backoff):
-			}
+	for attempt := range c.attempts(req) {
+		if err := c.waitBeforeRetry(ctx, req, attempt); err != nil {
+			return nil, err
 		}
 
-		resp, err := c.inner.Do(req.WithContext(ctx))
+		attemptReq, err := requestForAttempt(ctx, req, attempt)
+		if err != nil {
+			return nil, err
+		}
+
+		resp, err := c.inner.Do(attemptReq)
 		if err != nil {
 			lastErr = err
 			if c.circuitBreaker != nil {
@@ -121,6 +116,50 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 	}
 
 	return nil, fmt.Errorf("max retries exceeded: %w", lastErr)
+}
+
+// waitBeforeRetry sleeps the exponential backoff before every attempt but
+// the first, and returns early if ctx ends.
+func (c *Client) waitBeforeRetry(ctx context.Context, req *http.Request, attempt int) error {
+	if attempt == 0 {
+		return nil
+	}
+	backoff := c.backoff * time.Duration(1<<(attempt-1))
+	c.logger.DebugContext(ctx, "retrying request",
+		"attempt", attempt+1,
+		"backoff", backoff,
+		"url", req.URL.String(),
+	)
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(backoff):
+		return nil
+	}
+}
+
+// attempts is how many times req may be sent. A body without GetBody (a
+// stream, say) is spent by the first attempt and cannot be resent.
+func (c *Client) attempts(req *http.Request) int {
+	if req.Body != nil && req.Body != http.NoBody && req.GetBody == nil {
+		return 1
+	}
+	return c.maxRetries
+}
+
+// requestForAttempt copies req for one attempt, with a fresh body after the
+// first, and leaves the caller's request untouched.
+func requestForAttempt(ctx context.Context, req *http.Request, attempt int) (*http.Request, error) {
+	out := req.WithContext(ctx)
+	if attempt == 0 || req.GetBody == nil {
+		return out, nil
+	}
+	body, err := req.GetBody()
+	if err != nil {
+		return nil, fmt.Errorf("rewind request body: %w", err)
+	}
+	out.Body = body
+	return out, nil
 }
 
 // circuitBreaker implements a simple circuit breaker pattern.

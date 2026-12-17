@@ -1,6 +1,6 @@
 ---
 title: "encryption capability"
-description: "Add AES-256-GCM at-rest encryption helpers to your Go service with encrypt/decrypt functions, key management, and field-level encryption for sensitive data."
+description: "Add AES-256-GCM at-rest encryption helpers to your Go service with Encrypt and Decrypt functions and base64 string helpers."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -10,12 +10,12 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 ## What You Get
 
 - Encrypt/decrypt functions
-- Key management helpers
-- Field-level encryption for sensitive data
+- `Encryptor` built from a 32-byte AES-256 key
+- `EncryptString` and `DecryptString` for base64-encoded values
 
 ## When to Use
 
-Use `encryption` when storing sensitive fields that must be protected at the application layer — PII, payment tokens, API credentials stored in your database. Field-level encryption gives you control that database-level encryption doesn't provide.
+Use `encryption` when storing sensitive fields that must be protected at the application layer — PII, payment tokens, API credentials stored in your database. You decide which fields to encrypt and where the key comes from. The capability does not manage keys.
 
 ## Add to Your Service
 

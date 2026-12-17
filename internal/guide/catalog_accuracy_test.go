@@ -63,6 +63,7 @@ func TestEveryCapabilityHasWhenToUseGuidance(t *testing.T) {
 func TestPipelineGuidanceRequiresAPipelineFile(t *testing.T) {
 	pipelineClaim := regexp.MustCompile(`(?i)\b(ci/cd|pipeline)\b`)
 
+	checked := 0
 	for _, provider := range []string{"golang", "typescript"} {
 		for name := range providerCapabilities(t, provider) {
 			guidance, ok := whenToUse[name]
@@ -70,6 +71,7 @@ func TestPipelineGuidanceRequiresAPipelineFile(t *testing.T) {
 				continue
 			}
 
+			checked++
 			files := capabilityFiles(t, provider, name)
 			require.NotEmpty(t, files, "%s/%s ships no files at all", provider, name)
 
@@ -85,6 +87,7 @@ func TestPipelineGuidanceRequiresAPipelineFile(t *testing.T) {
 				name, guidance, files)
 		}
 	}
+	require.NotZero(t, checked, "no whenToUse entry claims a pipeline; did the wording or the pattern change?")
 }
 
 // The description an agent reads must match the capability's own declaration.
@@ -256,6 +259,51 @@ var featureClaims = []struct {
 		claim:    regexp.MustCompile(`(?i)(?:tracing|telemetry|\botel\b)[^.\n|]{0,40}\bmetrics?\b|\bmetrics?\b[^.\n|]{0,40}(?:tracing|telemetry|\botel\b)`),
 		evidence: regexp.MustCompile(`prometheus\.New|promhttp\.Handler|sdkmetric\.NewMeterProvider|otlpmetric|PeriodicExportingMetricReader|prom-client`),
 	},
+	// Removed from the capability pages and matrices in the audit's second
+	// pass; each was a promise the templates never kept.
+	{
+		feature:  "repository scaffold",
+		claim:    regexp.MustCompile(`(?i)repository[\s_-]*scaffold`),
+		evidence: regexp.MustCompile(`type \w*Repository struct|class \w*Repository\b`),
+	},
+	{
+		feature: "base CRUD implementation",
+		claim:   regexp.MustCompile(`(?i)base[\s_-]*CRUD|base implementation covering|common CRUD operations`),
+		// A concrete write, not an abstract signature.
+		evidence: regexp.MustCompile(`ExecContext\(ctx, "(?:INSERT|UPDATE|DELETE)|\.(?:create|update|delete)\(\{`),
+	},
+	{
+		feature: "drain on shutdown",
+		claim:   regexp.MustCompile(`(?i)graceful[\s_-]*(?:drain|shutdown with drain)|drains? (?:in-flight|pending) messages`),
+		// A drain waits for in-flight work after shutdown starts: a wait that
+		// follows the context's end. A WaitGroup used to fan out is not one.
+		evidence: regexp.MustCompile(`(?i)\bdrain\w*\(|(?s)<-ctx\.Done\(\)[^}]{0,200}\bwg\.Wait\(\)`),
+	},
+	{
+		feature:  "authorization server",
+		claim:    regexp.MustCompile(`(?i)authori[sz]ation[\s_-]*server`),
+		evidence: regexp.MustCompile(`HandleFunc\("/(?:oauth2?/)?(?:token|authorize)"|\.post\('/(?:oauth2?/)?token'`),
+	},
+	{
+		feature:  "circuit breaker on by default",
+		claim:    regexp.MustCompile(`(?i)circuit[\s_-]*breaker[^.\n|]{0,20}built[\s_-]*in|built[\s_-]*in[^.\n|]{0,20}circuit[\s_-]*breaker`),
+		evidence: regexp.MustCompile(`circuitBreaker:\s+newCircuitBreaker`),
+	},
+	{
+		feature:  "token bucket",
+		claim:    regexp.MustCompile(`(?i)token[\s_-]*bucket`),
+		evidence: regexp.MustCompile(`rate\.NewLimiter|refill`),
+	},
+	{
+		feature:  "interval scheduling",
+		claim:    regexp.MustCompile(`(?i)interval[\s_-]*based|fixed[\s_-]*interval`),
+		evidence: regexp.MustCompile(`time\.NewTicker|setInterval\(`),
+	},
+	{
+		feature:  "migration runner",
+		claim:    regexp.MustCompile(`(?i)client singleton, migrations|migration runner`),
+		evidence: regexp.MustCompile(`migrate\.New|prisma migrate deploy|drizzle-kit migrate|migrate\(db`),
+	},
 }
 
 // The capability pages are written for the Go provider, like the reference
@@ -337,6 +385,14 @@ func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
 // around a naive pattern, or the test above passes without protecting anything.
 func TestFeatureClaimPatternsCatchKnownWording(t *testing.T) {
 	for feature, texts := range map[string][]string{
+		"repository scaffold":           {"Connection pool, health checks, repository scaffold"},
+		"base CRUD implementation":      {"Repository interface, base CRUD", "a base implementation covering common CRUD operations"},
+		"drain on shutdown":             {"Consumer group, handler pattern, graceful drain", "graceful shutdown with drain"},
+		"authorization server":          {"serve as an authorization server for machine-to-machine flows"},
+		"circuit breaker on by default": {"HTTP client with retry, timeout, and a circuit breaker built in", "a built-in circuit breaker"},
+		"token bucket":                  {"Token bucket limiter, per-client-IP limits"},
+		"interval scheduling":           {"Interval-based scheduler", "Fixed-interval scheduler"},
+		"migration runner":              {"PostgreSQL via Prisma ORM or Drizzle — schema, client singleton, migrations", "Migration runner, version tracking"},
 		"value objects": {
 			"Domain-Driven Design building blocks (AggregateRoot, ValueObject, DomainEvent)",
 			"base types for aggregates, value objects, and domain events",
@@ -554,7 +610,7 @@ func referenceCapabilityClaims(t *testing.T, provider, name string) (string, boo
 	}
 	data, err := os.ReadFile(filepath.Join(docs, "concepts", "capabilities.mdx"))
 	require.NoError(t, err)
-	parts = append(parts, conceptsEntry(string(data), name, provider == "golang", tabLabel)...)
+	parts = append(parts, conceptsEntry(string(data), name, tabLabel)...)
 
 	// The wizard and the guide read this description from matrix.go.
 	matrix, err := os.ReadFile(filepath.Join("..", "..", "providers", provider, "matrix.go"))
@@ -568,9 +624,11 @@ func referenceCapabilityClaims(t *testing.T, provider, name string) (string, boo
 }
 
 // conceptsEntry returns a capability's entry on the concepts page, up to the
-// next heading: the lines outside tabs when withShared is set, and the lines
-// of the tab labelled tabLabel.
-func conceptsEntry(page, name string, withShared bool, tabLabel string) []string {
+// next heading: the lines outside tabs, which every provider that ships the
+// capability must live up to, and the lines of the tab labelled tabLabel. An
+// entry whose providers differ belongs in tabs; untabbed text that holds for
+// Go but not TypeScript is what let a token bucket reach the TypeScript docs.
+func conceptsEntry(page, name, tabLabel string) []string {
 	lines := strings.Split(page, "\n")
 	var parts []string
 	for i, line := range lines {
@@ -593,7 +651,7 @@ func conceptsEntry(page, name string, withShared bool, tabLabel string) []string
 			case strings.HasPrefix(trimmed, "</TabItem"):
 				inOwnTab = false
 			case trimmed == "":
-			case inTabs && inOwnTab, !inTabs && withShared:
+			case inTabs && inOwnTab, !inTabs:
 				parts = append(parts, next)
 			}
 		}

@@ -1,5 +1,5 @@
 name: mysql
-description: "MySQL database connection and repository pattern"
+description: "MySQL connection pool with go-sql-driver/mysql and a startup ping"
 requires: []
 suggests:
   - capability: uuid

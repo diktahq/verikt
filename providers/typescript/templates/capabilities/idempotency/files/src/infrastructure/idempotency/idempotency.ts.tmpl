@@ -1,43 +1,64 @@
 // IdempotencyStore — prevents duplicate side effects on retry.
 // Use idempotency keys on any operation that must not be duplicated:
 // payments, order creation, email sends, webhook processing.
+//
+// It does not stop concurrent duplicates: two requests with the same key that
+// arrive before either has finished both run the operation. Reserve the key
+// first (for example Redis SET NX) if your callers can race.
+
+// A hit wraps the stored result, so an operation that returned null or
+// nothing is still recorded as done.
+export interface StoredResult {
+  result: unknown
+}
 
 export interface IdempotencyStore {
-  // check returns the cached result if the key was already processed, null otherwise.
-  check(key: string): Promise<unknown | null>
+  // check returns the stored result if the key was already processed, null otherwise.
+  check(key: string): Promise<StoredResult | null>
   // store saves the result for a key. ttlSeconds controls expiry (default: 24h).
   store(key: string, result: unknown, ttlSeconds?: number): Promise<void>
 }
 
 // withIdempotency wraps an operation with an idempotency check.
-// If the key was already processed, returns the cached result without re-executing.
+// If the key was already processed, returns the stored result without re-executing.
 export async function withIdempotency<T>(
   store: IdempotencyStore,
   key: string,
   operation: () => Promise<T>,
   ttlSeconds = 86_400,  // 24 hours
 ): Promise<T> {
-  const cached = await store.check(key)
-  if (cached !== null) return cached as T
+  const hit = await store.check(key)
+  if (hit !== null) return hit.result as T
 
   const result = await operation()
   await store.store(key, result, ttlSeconds)
   return result
 }
 
+// The subset of the ioredis client this store uses.
+export interface RedisLike {
+  get(key: string): Promise<string | null>
+  setex(key: string, seconds: number, value: string): Promise<unknown>
+}
+
 // RedisIdempotencyStore implements IdempotencyStore using ioredis.
 // Requires the redis capability.
 export class RedisIdempotencyStore implements IdempotencyStore {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  constructor(private readonly redis: any) {}
+  private readonly redis: RedisLike
 
-  async check(key: string): Promise<unknown | null> {
+  constructor(redis: RedisLike) {
+    this.redis = redis
+  }
+
+  async check(key: string): Promise<StoredResult | null> {
     const value = await this.redis.get(`idempotency:${key}`)
-    if (!value) return null
-    return JSON.parse(value) as unknown
+    if (value === null) return null
+    return JSON.parse(value) as StoredResult
   }
 
   async store(key: string, result: unknown, ttlSeconds = 86_400): Promise<void> {
-    await this.redis.setex(`idempotency:${key}`, ttlSeconds, JSON.stringify(result))
+    // undefined has no JSON form; a void operation is stored as null.
+    const stored: StoredResult = { result: result ?? null }
+    await this.redis.setex(`idempotency:${key}`, ttlSeconds, JSON.stringify(stored))
   }
 }

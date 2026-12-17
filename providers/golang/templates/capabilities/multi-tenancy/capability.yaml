@@ -1,5 +1,5 @@
 name: multi-tenancy
-description: "Row-level tenant isolation with tenant context middleware"
+description: "Tenant resolver, context propagation, and HTTP middleware"
 requires: [http-api]
 suggests: [auth-jwt, observability]
 conflicts: []

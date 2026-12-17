@@ -1,6 +1,6 @@
 ---
 title: "saga capability"
-description: "Add a saga orchestrator to your Go service for distributed transactions with step execution, compensation logic, and state persistence."
+description: "Add a saga orchestrator to your Go service with step execution and compensation logic. Saga state is kept in memory."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -12,7 +12,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 - Saga definition
 - Step executor
 - Compensation logic
-- State persistence
+- In-memory state: completed steps are lost if the process crashes
 
 ## When to Use
 

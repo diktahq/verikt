@@ -1,5 +1,5 @@
 name: feature-flags
-description: "Feature flag evaluation with local config fallback"
+description: "Feature flag evaluation from an in-memory flag map"
 requires: []
 suggests: [platform, observability]
 conflicts: []

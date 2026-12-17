@@ -37,34 +37,34 @@ Each step is a local transaction. Compensation actions are designed to be idempo
 
 ## In Go
 
-verikt's `saga` capability scaffolds the saga definition, step executor, and compensation logic:
+verikt's `saga` capability scaffolds a `Step` interface and an `Orchestrator` that runs steps in order and, when one fails, compensates the completed ones in reverse. Each step is a type with `Execute` and `Compensate` methods:
 
 ```go
-type PlaceOrderSaga struct {
-    inventory  InventoryService
-    payment    PaymentService
-    orders     OrderService
+type reserveInventory struct {
+    inventory InventoryService
+    orderID   string
 }
 
-func (s *PlaceOrderSaga) Steps() []saga.Step {
-    return []saga.Step{
-        {
-            Action:      s.reserveInventory,
-            Compensate:  s.releaseInventory,
-        },
-        {
-            Action:      s.chargePayment,
-            Compensate:  s.refundPayment,
-        },
-        {
-            Action:      s.confirmOrder,
-            Compensate:  nil, // terminal step
-        },
-    }
+func (s reserveInventory) Execute(ctx context.Context) error {
+    return s.inventory.Reserve(ctx, s.orderID)
 }
+
+func (s reserveInventory) Compensate(ctx context.Context) error {
+    return s.inventory.Release(ctx, s.orderID)
+}
+
+// chargePayment and confirmOrder follow the same shape.
+
+err := saga.NewOrchestrator(
+    reserveInventory{inventory, orderID},
+    chargePayment{payment, orderID},
+    confirmOrder{orders, orderID},
+).Execute(ctx)
 ```
 
-State is persisted between steps so the saga can resume after a process crash.
+Compensation stops at the first `Compensate` that fails, so the steps before it are not undone and the error says which step it was.
+
+Completed steps are held in memory. A process crash loses the saga's progress.
 
 ## How verikt Supports It
 

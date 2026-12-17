@@ -1,5 +1,5 @@
 name: redis
-description: "Redis connection and repository pattern"
+description: "Redis client with go-redis and a startup ping"
 requires: []
 suggests:
   - observability

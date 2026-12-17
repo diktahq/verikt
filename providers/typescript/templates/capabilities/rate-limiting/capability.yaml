@@ -1,10 +1,12 @@
 name: rate-limiting
-description: "Per-route rate limiting — express-rate-limit / @fastify/rate-limit based on framework"
+description: "Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount"
 variables:
   - name: HttpFramework
     type: string
     default: "express"
     description: "HTTP framework (determines which rate-limit package is used)"
-    choices: ["express", "fastify", "hono"]
+    # The template has Express and Fastify middleware only; hono is refused
+    # rather than given Express code it cannot mount.
+    choices: ["express", "fastify"]
 suggests:
   - http-api

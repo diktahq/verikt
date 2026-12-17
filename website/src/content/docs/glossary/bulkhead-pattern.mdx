@@ -56,7 +56,7 @@ The `default` case provides immediate rejection when all slots are occupied.
 
 ## How verikt Supports It
 
-The `bulkhead` capability scaffolds the semaphore concurrency limiter with timeout support. It suggests `observability` (to track bulkhead saturation metrics) and `circuit-breaker` (to stop calls entirely when the downstream is known to be failing). See the [Capabilities Matrix](/reference/capabilities-matrix/).
+The `bulkhead` capability scaffolds the semaphore concurrency limiter that rejects calls immediately when no slot is free. It suggests `observability` (to track bulkhead saturation metrics) and `circuit-breaker` (to stop calls entirely when the downstream is known to be failing). See the [Capabilities Matrix](/reference/capabilities-matrix/).
 
 <Aside type="tip">
 Set bulkhead limits per dependency, not globally. A single global limit protects nothing — a slow payment service will still consume all global slots. Separate bulkheads for payment, inventory, and notifications give you independent protection.

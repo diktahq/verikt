@@ -1,4 +1,4 @@
 name: bootstrap
-description: "Thin index.ts with explicit dependency wiring — composition root pattern"
+description: "Thin index.ts main() — platform config and logger, the HTTP server with http-api, shutdown hooks with graceful; no separate wiring layer"
 suggests:
   - platform

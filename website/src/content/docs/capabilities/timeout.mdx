@@ -1,25 +1,31 @@
 ---
 title: "timeout capability"
-description: "Add context-based timeout middleware to your Go service with configurable per-route timeouts and context cancellation propagation."
+description: "Add a request deadline to Go HTTP handlers, or a Promise.race timeout wrapper to TypeScript async calls. Neither cancels running work for you."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`timeout` adds context-based timeout middleware to your Go service, preventing hung handlers from exhausting your goroutine pool.
+`timeout` puts a deadline on work that could hang. In Go it is HTTP middleware that sets a deadline on each request's context. In TypeScript it is a wrapper that rejects a promise once the deadline passes.
 
 ## What You Get
 
-- Timeout middleware
-- Configurable per-route timeouts
-- Context cancellation propagation
+Go:
+
+- Timeout middleware with one `Default` timeout applied to every route it wraps
+- The deadline reaches every call that takes the request's context
+
+TypeScript (`src/infrastructure/resilience/timeout.ts`):
+
+- `withTimeout(promise, ms)` and `withTimeoutFn(fn, ms)`, which reject with `TimeoutError` after the deadline
+- The promise itself keeps running: `Promise.race` stops waiting for it, it does not cancel it
 
 ## When to Use
 
-Without explicit timeouts, a hung external call blocks a goroutine indefinitely. Under load, this exhausts your connection pool and cascades failure to all callers. Add `timeout` to any service that calls external systems or runs non-trivial processing in HTTP handlers.
+Without a deadline, a hung external call blocks a goroutine indefinitely. Under load, this exhausts your connection pool and cascades failure to all callers. The Go `http-api` router already applies chi's `Timeout`. Neither it nor this middleware interrupts a handler. chi's writes a 504 only after the handler returns, so a handler blocked past the deadline answers late, with whatever it writes or a 504. `timeout` replaces chi's with a middleware that only sets the deadline on the request context. In both cases, handlers and the calls they make must watch `ctx.Done()` and return, or the deadline changes nothing.
 
 ## Requirements & Suggestions
 
-**Requires:** [`http-api`](/capabilities/http-api/)
+**Requires:** [`http-api`](/capabilities/http-api/) in Go. The TypeScript wrapper has no requirements.
 
 **Suggests:** [`observability`](/capabilities/observability/)
 

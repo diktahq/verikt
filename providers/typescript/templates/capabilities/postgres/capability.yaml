@@ -1,5 +1,5 @@
 name: postgres
-description: "PostgreSQL via Prisma ORM or Drizzle — schema, client singleton, migrations"
+description: "PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton"
 variables:
   - name: OrmLibrary
     type: string

@@ -6,6 +6,9 @@ import (
 	"log/slog"
 	"os/signal"
 	"syscall"
+{{- if .HasMySQL}}
+	"time"
+{{- end}}
 
 	"{{.ModulePath}}/config"
 	"{{.ModulePath}}/platform/lifecycle"

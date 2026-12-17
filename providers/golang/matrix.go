@@ -30,10 +30,10 @@ var capabilityMeta = map[string]matrixEntry{
 	"cqrs":       {Category: "Design Patterns", Pattern: "CQRS", Description: "Command bus and query bus with typed handlers"},
 	"event-bus":  {Category: "Design Patterns", Pattern: "Event Bus", Description: "In-process domain event publish/subscribe"},
 	"outbox":     {Category: "Design Patterns", Pattern: "Transactional Outbox", Description: "Reliable event publishing through an outbox table and relay"},
-	"saga":       {Category: "Design Patterns", Pattern: "Saga Orchestrator", Description: "Step-based orchestration with compensation for distributed transactions"},
+	"saga":       {Category: "Design Patterns", Pattern: "Saga Orchestrator", Description: "Step-based orchestration with reverse-order compensation, in-memory state"},
 	"repository": {Category: "Design Patterns", Pattern: "Generic Repository", Description: "Repository interface using Go generics"},
 	"worker":     {Category: "Design Patterns", Pattern: "Background Worker", Description: "Background job processor with graceful shutdown"},
-	"scheduler":  {Category: "Design Patterns", Pattern: "Scheduler", Description: "Cron-style periodic task scheduler"},
+	"scheduler":  {Category: "Design Patterns", Pattern: "Scheduler", Description: "Interval-based periodic task scheduler"},
 	"i18n":       {Category: "Design Patterns", Pattern: "Internationalization", Description: "Message catalogs and locale middleware"},
 
 	// Transport
@@ -44,19 +44,19 @@ var capabilityMeta = map[string]matrixEntry{
 	"sse":            {Category: "Transport", Pattern: "Server-Sent Events", Description: "Server-to-client event streaming over HTTP"},
 	"bff":            {Category: "Transport", Pattern: "Backend-for-Frontend", Description: "Gateway that aggregates and shapes backend service responses"},
 	"api-versioning": {Category: "Transport", Pattern: "API Versioning", Description: "URL prefix or header-based version selection"},
-	"timeout":        {Category: "Transport", Pattern: "Timeout Middleware", Description: "Context deadlines for HTTP handlers and service calls"},
+	"timeout":        {Category: "Transport", Pattern: "Timeout Middleware", Description: "Context deadlines for HTTP handlers"},
 
 	// Messaging
 	"kafka-consumer": {Category: "Messaging", Pattern: "Kafka Consumer", Description: "Consumer group with handler pattern, graceful shutdown"},
 	"nats":           {Category: "Messaging", Pattern: "NATS", Description: "Publisher and subscriber with request-reply"},
 
 	// Data
-	"postgres":      {Category: "Data", Pattern: "PostgreSQL Repository", Description: "pgx driver, connection pooling, repository pattern"},
-	"mysql":         {Category: "Data", Pattern: "MySQL Repository", Description: "Connection pooling, health checks, repository pattern"},
+	"postgres":      {Category: "Data", Pattern: "PostgreSQL", Description: "pgx v5 connection pool with a startup ping"},
+	"mysql":         {Category: "Data", Pattern: "MySQL", Description: "database/sql pool with go-sql-driver/mysql and a startup ping"},
 	"sqlite":        {Category: "Data", Pattern: "SQLite Repository", Description: "Pure-Go SQLite (modernc.org/sqlite), no CGO"},
 	"mongodb":       {Category: "Data", Pattern: "MongoDB Repository", Description: "Official Go driver, base repository per collection"},
 	"dynamodb":      {Category: "Data", Pattern: "DynamoDB Repository", Description: "AWS SDK v2 client and repository"},
-	"redis":         {Category: "Data", Pattern: "Redis Repository", Description: "Connection management, repository pattern"},
+	"redis":         {Category: "Data", Pattern: "Redis", Description: "go-redis client with a startup ping"},
 	"elasticsearch": {Category: "Data", Pattern: "Elasticsearch", Description: "go-elasticsearch v8 client with helpers to index, search and delete documents"},
 	"s3":            {Category: "Data", Pattern: "S3 Object Storage", Description: "AWS SDK v2 S3 client"},
 	"migrations":    {Category: "Data", Pattern: "Migrations", Description: "Versioned SQL migrations with golang-migrate"},
@@ -79,13 +79,13 @@ var capabilityMeta = map[string]matrixEntry{
 
 	// Security
 	"auth-jwt":      {Category: "Security", Pattern: "JWT Authentication", Description: "Middleware-based JWT validation with claims extraction"},
-	"oauth2":        {Category: "Security", Pattern: "OAuth2", Description: "Client credentials and authorization code flow support"},
+	"oauth2":        {Category: "Security", Pattern: "OAuth2", Description: "Authorization code flow and token introspection middleware"},
 	"rate-limiting": {Category: "Security", Pattern: "Rate Limiting", Description: "Token bucket rate limiter middleware for HTTP endpoints"},
 	"cors":          {Category: "Security", Pattern: "CORS", Description: "CORS middleware with configurable origins, methods, headers"},
 	"validation":    {Category: "Security", Pattern: "Request Validation", Description: "go-playground/validator with structured field errors"},
 	"encryption":    {Category: "Security", Pattern: "Encryption", Description: "AES-256-GCM at-rest encryption helpers"},
 	"multi-tenancy": {Category: "Security", Pattern: "Multi-Tenancy", Description: "Tenant resolver, context propagation, and HTTP middleware"},
-	"feature-flags": {Category: "Security", Pattern: "Feature Flags", Description: "Flag evaluation with local config fallback"},
+	"feature-flags": {Category: "Security", Pattern: "Feature Flags", Description: "Flag evaluation from an in-memory flag map"},
 
 	// Frontend
 	"templ":         {Category: "Frontend", Pattern: "templ", Description: "Type-safe server-rendered HTML components"},
@@ -94,11 +94,11 @@ var capabilityMeta = map[string]matrixEntry{
 
 	// Integration
 	"email-gateway": {Category: "Integration", Pattern: "Email Gateway", Description: "Adapter pattern for email sending with provider abstraction"},
-	"http-client":   {Category: "Integration", Pattern: "HTTP Client", Description: "Resilient HTTP client with retry, timeout, and observability"},
+	"http-client":   {Category: "Integration", Pattern: "HTTP Client", Description: "HTTP client with retry and timeout; circuit breaker opt-in via WithCircuitBreaker"},
 	"mailpit":       {Category: "Integration", Pattern: "Mailpit", Description: "Local SMTP capture with web UI for email testing"},
 
 	// Testing
-	"testing": {Category: "Testing", Pattern: "Test Helpers", Description: "Test utilities, fixtures, and example table-driven tests"},
+	"testing": {Category: "Testing", Pattern: "Test Helpers", Description: "Test helpers (Ptr, MustJSON, FixedTime) and an example service test"},
 
 	// DevOps / CI
 	"ci-github":    {Category: "DevOps", Pattern: "GitHub CI", Description: "Issue templates, PR template for standardized workflows"},
@@ -191,19 +191,28 @@ func generateProjectMatrix(outputDir, architecture string, capabilities []string
 		b.WriteString("Applied in order (outermost first):\n\n")
 		b.WriteString("| # | Middleware | Source |\n")
 		b.WriteString("|---|-----------|--------|\n")
-		// Same order as the http-api router template. RealIP is deliberately
-		// absent: it trusted client-supplied forwarding headers.
+		// Same order as the http-api router template: the global middleware,
+		// then the timeout on the route group. RateLimiter and JWTAuth are
+		// mounted per route by the application, not by the router. RealIP is
+		// deliberately absent: it trusted client-supplied forwarding headers.
+		requestID, timeout := "chi/middleware", "chi/middleware"
+		if capSet["request-id"] {
+			requestID = "request-id"
+		}
+		if capSet["timeout"] {
+			timeout = "timeout"
+		}
 		middlewares := []struct{ name, source string }{
 			{"Recoverer", "chi/middleware"},
-			{"RequestID", "chi/middleware"},
+			{"RequestID", requestID},
 			{"otelhttp", "OpenTelemetry"},
+			{"RequestLogger", "http-api"},
+			{"SecurityHeaders", "http-api"},
 		}
-		if capSet["rate-limiting"] {
-			middlewares = append(middlewares, struct{ name, source string }{"RateLimiter", "rate-limiting capability"})
+		if capSet["cors"] {
+			middlewares = append(middlewares, struct{ name, source string }{"CORS", "cors"})
 		}
-		if capSet["auth-jwt"] {
-			middlewares = append(middlewares, struct{ name, source string }{"JWTAuth", "auth-jwt capability"})
-		}
+		middlewares = append(middlewares, struct{ name, source string }{"Timeout", timeout + " (route group)"})
 		for i, mw := range middlewares {
 			fmt.Fprintf(&b, "| %d | %s | %s |\n", i+1, mw.name, mw.source)
 		}

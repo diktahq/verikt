@@ -1,11 +1,11 @@
 ---
 title: "kafka-consumer capability"
-description: "Add a Kafka consumer to your Go or TypeScript service with consumer group setup, message handler interface, graceful shutdown drain, and dead-letter queue support."
+description: "Add a Kafka consumer to a Go or TypeScript service. Go uses franz-go with a per-topic handler registry. TypeScript uses KafkaJS with a consumer-group helper. Neither ships retries or dead-lettering."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`kafka-consumer` adds a Kafka consumer to your service with a handler interface, consumer group management, and graceful shutdown drain.
+`kafka-consumer` gives a service a consumer group, one handler per topic, and a shutdown path. It does not give you retries or dead-letter routing, so plan for failed messages yourself.
 
 ## Why Kafka for Async Processing
 
@@ -19,85 +19,83 @@ Where Kafka is the wrong tool: if your use case is simple task queuing with no o
 
 ## What You Get
 
-- Consumer group setup with broker and topic configuration
-- Message handler interface — implement one function to process messages
-- Graceful shutdown with in-flight message drain
-- Error re-throw pattern for dead-letter queue routing
-- Config for brokers, topics, consumer group ID, and commit strategy
+Go (`adapter/kafkahandler`):
+
+- `NewConsumer(ConsumerConfig, logger)`, a consumer on [franz-go](https://github.com/twmb/franz-go) bound to a consumer group and a set of topics
+- `RegisterHandler(topic, handler)`, which maps a topic to a `Handler` with one method, `Handle(ctx, *kgo.Record) error`
+- `Run(ctx)`, the poll loop. It returns when the context is cancelled. `Close()` shuts the client down
+- Offsets are committed by hand. A record's offset is marked only after its handler returns nil
+
+TypeScript (`src/infrastructure/messaging/kafka.ts`):
+
+- `createConsumer(groupId, topics)`, which connects through the [kafkajs](https://kafka.js.org) client, subscribes to the topics in the map, and starts the run loop before it returns
+- One `MessageHandler` per topic. The handler receives the KafkaJS payload
+- The returned object has a `shutdown()` method that disconnects the consumer
+
+Neither provider ships dead-letter routing or a retry limit. The scaffold never sets a failed message aside; whether it is retried is up to the client (see below). Brokers come from `KAFKA_BROKERS` in TypeScript and from the platform config in Go.
 
 ## Go Implementation
 
-The Go capability uses [segmentio/kafka-go](https://github.com/segmentio/kafka-go) — a pure Go Kafka client with no CGo dependency and a clean API for both low-level reader control and higher-level consumer group abstractions.
-
-The scaffold creates a `kafka.Reader` bound to a consumer group and wraps it in a `Consumer` struct that calls your handler for each message. Commits happen after the handler returns without error — at-least-once delivery by default.
+The Go capability uses franz-go (`pkg/kgo`). The generated `main` starts the consumer through the platform lifecycle, so you do not start it yourself. It does not register any handlers, though. The partial leaves a TODO where the `RegisterHandler` calls go.
 
 ```go
-// Implement the handler interface for your message type.
-type OrderHandler struct{ orderService *OrderService }
-
-func (h *OrderHandler) Handle(ctx context.Context, msg kafka.Message) error {
-    var event OrderPlacedEvent
-    if err := json.Unmarshal(msg.Value, &event); err != nil {
-        return fmt.Errorf("unmarshal order placed event: %w", err)
-    }
-    return h.orderService.ProcessOrder(ctx, event)
-}
-
-// The consumer loop runs until context is cancelled.
-consumer := kafka.NewConsumer(cfg.Kafka, &OrderHandler{orderService})
-consumer.Run(ctx)
+// Register a handler for each topic before the lifecycle starts the consumer.
+consumer.RegisterHandler("orders.placed", kafkahandler.HandlerFunc(
+    func(ctx context.Context, record *kgo.Record) error {
+        var event OrderPlacedEvent
+        if err := json.Unmarshal(record.Value, &event); err != nil {
+            return fmt.Errorf("unmarshal order placed event: %w", err)
+        }
+        return orders.Process(ctx, event)
+    },
+))
 ```
 
-Returning an error from the handler does not commit the offset. The message will be re-delivered on the next fetch. For messages that consistently fail (poison pills), you need a dead-letter strategy — the scaffold includes a `MaxRetries` option that routes to a DLQ topic after N failures rather than blocking the partition forever.
+A record with no registered handler is logged with a warning and skipped. A handler error is logged with the topic, partition, and offset, and the loop moves on. The consumer does not retry it and does not write it anywhere else.
 
-<Aside type="caution">
-Ungraceful shutdown causes partition rebalancing storms. Always pair `kafka-consumer` with [`graceful`](/capabilities/graceful/) shutdown — the drain period lets in-flight messages finish processing before the consumer leaves the group.
-</Aside>
+After each fetch the loop calls `CommitUncommittedOffsets`, which commits every record the fetch returned, failed ones included. The handler skips `MarkCommitRecords` for a failure, but franz-go ignores that call unless the client sets `AutoCommitMarks`, which this one does not. So a failed record is committed as soon as its fetch finishes, and it is not redelivered. If you need failed records kept for another attempt, write them to your own store inside the handler before it returns.
 
 ## TypeScript Implementation
 
-The TypeScript capability uses [KafkaJS](https://kafka.js.org) — the most widely used Kafka client for Node.js, with full TypeScript types, consumer group support, and a clear async API.
-
-The scaffold exports a `createConsumer` factory function that returns a configured consumer bound to your handler function. The consumer subscribes from the latest offset by default — change to `fromBeginning: true` if you need replay.
+The TypeScript capability exports a single `createConsumer` function. It takes a group ID and a map from topic name to handler, and it does not return until the consumer is subscribed and running.
 
 ```typescript
-import { createConsumer } from './messaging/kafka';
+import { createConsumer } from './infrastructure/messaging/kafka.js';
 
-const consumer = await createConsumer({
-  topics: ['orders.placed'],
-  groupId: 'order-processor',
-  handler: async ({ topic, partition, message }) => {
+const consumer = await createConsumer('order-processor', {
+  'orders.placed': async ({ message }) => {
     const event = JSON.parse(message.value?.toString() ?? '');
-
-    // Throwing here re-throws to KafkaJS, which handles retry/DLQ routing.
     await orderService.processOrder(event);
   },
 });
 
-await consumer.connect();
-await consumer.run();
-
-// On SIGTERM — drains in-flight messages before disconnecting.
-process.on('SIGTERM', async () => {
-  await consumer.disconnect();
-});
+// During shutdown:
+await consumer.shutdown();
 ```
 
-The error re-throw pattern is intentional: KafkaJS will handle the retry logic and DLQ routing if configured. Swallowing errors in the handler means offsets get committed for messages that weren't actually processed.
+The consumer subscribes from the latest offset (`fromBeginning: false`), so a new group skips existing messages. If a handler throws, the error is logged to the console and re-thrown to KafkaJS. What happens next is KafkaJS's retry behavior, which the template does not configure, and there is no dead-letter topic. An error that keeps recurring, such as a message that will never parse, can make KafkaJS give up and stop the consumer, for every topic it reads. Catch errors that retrying cannot fix inside the handler.
 
-## Exactly-Once vs At-Least-Once
+Nothing in the generated code calls `shutdown()`. Call it from your entrypoint's shutdown path.
 
-The scaffold implements at-least-once delivery: messages are committed after successful handler execution. If your handler processes a message and then crashes before the commit, the message will be re-delivered and processed again.
+## Delivery Guarantees
 
-If your handler has side effects that must not be duplicated (writing to a database, charging a payment), pair this with [idempotency](/capabilities/idempotency/). Store a fingerprint of each message ID and skip processing if it's already been handled. This is the correct way to get effectively-once semantics without the complexity of Kafka transactions.
+A crash between a handler's side effects and the commit redelivers the message on restart, so handlers should be idempotent. In Go that is the only redelivery: a message whose handler fails is committed with the rest of its fetch and never retried. In TypeScript a handler that throws is retried by KafkaJS, as described above.
+
+If a handler has side effects that must not repeat, such as writing a row or charging a card, record each message ID and skip the ones already handled. The record and the side effect must succeed or fail together, for example in one database transaction. Saving the ID after the side effect lets a crash in between repeat it; saving it first lets a crash skip work that never happened. The [idempotency](/capabilities/idempotency/) capability wraps HTTP-style operations and does not do this for you.
+
+<Aside type="caution">
+A consumer that dies without leaving its group makes the group wait out the session timeout before rebalancing. Let the platform lifecycle stop the consumer on SIGTERM rather than killing the process.
+</Aside>
 
 <Aside type="tip">
-If your Kafka consumer writes to a database, consider the [outbox](/capabilities/outbox/) pattern for the reverse direction — publishing events from database writes guarantees delivery even if the process crashes between the write and the publish.
+If your consumer writes to a database and then publishes events, the [outbox](/capabilities/outbox/) pattern is the other direction: it makes publishing from a database write reliable even if the process crashes between the two steps.
 </Aside>
 
 ## Requirements & Suggestions
 
 **Suggests:** [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/), [`linting`](/capabilities/linting/), [`docker`](/capabilities/docker/)
+
+In TypeScript the wizard suggests a different set: [`graceful`](/capabilities/graceful/), [`platform`](/capabilities/platform/), [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/), [`linting`](/capabilities/linting/), [`ci-github`](/capabilities/ci-github/)
 
 ## Add to Your Service
 

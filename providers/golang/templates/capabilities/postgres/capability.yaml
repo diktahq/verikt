@@ -1,5 +1,5 @@
 name: postgres
-description: "PostgreSQL database connection with pgx driver and repository pattern"
+description: "PostgreSQL connection pool with pgx v5 and a startup ping"
 requires: []
 suggests:
   - capability: uuid
