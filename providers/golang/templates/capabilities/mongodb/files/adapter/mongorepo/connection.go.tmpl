@@ -19,7 +19,7 @@ type ConnectionConfig struct {
 
 // NewMongoClient creates a connected MongoDB client and verifies connectivity.
 // Call the returned disconnect function when the client is no longer needed.
-func NewMongoClient(ctx context.Context, cfg ConnectionConfig) (*mongo.Database, func(context.Context), error) {
+func NewMongoClient(ctx context.Context, cfg ConnectionConfig) (*mongo.Database, func(context.Context) error, error) {
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 
@@ -32,9 +32,5 @@ func NewMongoClient(ctx context.Context, cfg ConnectionConfig) (*mongo.Database,
 		return nil, nil, fmt.Errorf("ping mongodb: %w", err)
 	}
 
-	disconnect := func(ctx context.Context) {
-		_ = client.Disconnect(ctx)
-	}
-
-	return client.Database(cfg.Database), disconnect, nil
+	return client.Database(cfg.Database), client.Disconnect, nil
 }

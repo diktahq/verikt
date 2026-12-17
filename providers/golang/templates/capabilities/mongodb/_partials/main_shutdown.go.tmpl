@@ -1,1 +1,1 @@
-app.OnShutdown("mongodb", func(ctx context.Context) error { disconnectMongo(ctx); return nil })
+app.OnShutdown("mongodb", disconnectMongo)
