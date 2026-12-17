@@ -69,15 +69,6 @@ directives:
              `testdata/detector-restraint` (INV-005).
     intent: Configuring around a verikt false positive leaves the reporting project only a waiver or rewriting correct code, as when one project reworded English error messages to stop a detector firing.
     falsifying_observation: A false positive found by the corpus audit is resolved with a waiver or a reporting-project config change, and no new case appears in `testdata/detector-restraint`.
-  - id: ADR-012.R8
-    text: "A heuristic detector MUST ship at warning severity and earn error severity only by demonstrating precision on the real-repository corpus. (ref: ADR-012)"
-    source_excerpts:
-      - line_start: 67
-        line_end: 70
-        quote: "A false positive is found by the corpus rather than by a user. The residual ones\nare bounded by severity discipline: a heuristic detector ships at warning and\nearns error severity by demonstrating precision here, so the ones that slip\nthrough are noise rather than a failed build."
-    needs_review: true
-    intent: "Shipping a heuristic detector at warning keeps the false positives that slip past the corpus as noise rather than a failed build."
-    falsifying_observation: "A new heuristic detector ships at error severity with no corpus-audit run showing its precision on real repositories."
 paths:
   - internal/engineclient/testdata/detector-restraint/**/*
   - scripts/corpus-audit.sh

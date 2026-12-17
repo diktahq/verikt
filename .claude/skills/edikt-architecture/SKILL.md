@@ -9,75 +9,14 @@ description: "Changing a language provider or plugin mechanism, or the Go/Rust s
 
 Changing a language provider or plugin mechanism, or the Go/Rust split: the Rust engine, its protobuf protocol, the grep fallback, or where detection runs.
 
-## Guidance
+The rules for this topic live in `.claude/rules/governance/architecture.md`.
 
-- Non-Go analysis in verikt MUST NOT run through exec bridges to language-native tools; it MUST run in the Rust analysis engine embedded in the verikt binary, which parses each language with tree-sitter (ADR-006), with the split between Go and Rust set by ADR-011. (ref: ADR-001)
-- The verikt provider interface MUST be clean enough to extract to gRPC later without breaking changes. (ref: ADR-001)
-- When community demand exists for 10+ languages, verikt language providers MAY be extracted to Option B (gRPC plugins) without changing the provider interface contract; the post-MVP migration path is embedded → gRPC plugins. (ref: ADR-001)
-- verikt MUST be distributed as a single binary; single binary distribution is a hard requirement (NF-01). (ref: ADR-001)
-- verikt MUST work offline, with no network dependencies for core features. (ref: ADR-001)
-- verikt language providers MUST be Go packages compiled into the verikt binary (Option A, embedded providers), and verikt MUST have no plugin mechanism; a new language MUST arrive as a new provider package under `providers/` plus grammar support in the Rust engine, still inside one binary. (ref: ADR-001)
-- Layer 3 language analyzers MUST be compiled into the verikt binary; a new language is a change to the core, in Go, Rust or both, and MUST ship in a core release. (ref: ADR-004)
-- Non-Go languages MUST NOT be analysed through exec bridges to language-native tools; each MUST get a tree-sitter grammar in the Rust engine, or, where the compiler already enforces the boundary, a smaller checker that reads the build manifest (ADR-011). (ref: ADR-004)
-- Syntactic analysis (import graphs, anti-patterns, metrics) MUST run in the Rust engine embedded in the verikt binary for every language (ADR-006); semantic analysis that needs type information MUST stay in Go against `go/packages` (ADR-011). (ref: ADR-004)
-- The verikt analyzer interface MUST be designed for future extraction to plugins (ADR-001). (ref: ADR-004)
-- The verikt template format (manifest.yaml + wizard.yaml + files/) is a public contract and MUST be stable. (ref: ADR-004)
-- verikt MUST be distributed as a single binary, with no dynamic loading for MVP. (ref: ADR-004)
-- verikt documentation MUST include three separate contribution guides, one per extension mechanism. (ref: ADR-004)
-- verikt preset resolution through the `extends:` chain MUST handle conflicts and ordering. (ref: ADR-004)
-- verikt rule presets MUST be YAML config distributed through git repos or embedded, and SHOULD be shareable across teams like ESLint configs. (ref: ADR-004)
-- verikt templates MUST be authored as YAML plus text files and be distributable embedded, from git repos, or from local directories; template creation SHOULD NOT require programming knowledge beyond text editing. (ref: ADR-004)
-- verikt's extensibility MUST follow the three-layer model: Layer 1 templates (a directory of files), Layer 2 rules and presets (shareable YAML configs), and Layer 3 language analyzers (the protected core, compiled into the binary). (ref: ADR-004)
-- Every verikt core package (cli, config, analyzer, scaffold, engineclient, output) MUST live under `internal/`; core packages are implementation details that MUST NOT be importable by external consumers. (ref: ADR-005)
-- The verikt CLI entry point MUST live in `cmd/verikt/`, where `cmd/verikt/main.go` stays minimal and only calls the CLI root; all command logic MUST live in `internal/cli/`. (ref: ADR-005)
-- The verikt project structure MUST accommodate growth from one provider (Go) to many; a new language MUST be added as a new directory under `providers/` (e.g., `providers/php/`). (ref: ADR-005)
-- The verikt project structure MUST follow Go conventions (cmd/, internal/, pkg/). (ref: ADR-005)
-- verikt MUST NOT have a `pkg/` directory or public Go API; `pkg/` is added only if external consumption is needed, and a later public API would go in `pkg/verikt/`. (ref: ADR-005)
-- verikt language providers MUST live at the repository root in `providers/` (not `internal/providers/`), one package per language, each with its embedded templates (embed.FS directives at the provider package level, e.g. `providers/golang/templates/`); provider code MUST be isolatable for future plugin extraction (ADR-001). (ref: ADR-005)
-- Go MUST own the CLI (Cobra), TUI wizard (Bubbletea), config (Viper), template rendering, scaffold composition, verikt.yaml generation and output formatting. (ref: ADR-006)
-- Proxy grep rules are excluded from the clean cut of code analysis (dependency graphs, anti-patterns, function metrics): `internal/rules/grep.go` MUST keep a Go implementation so a platform with no engine build (Windows today) can still evaluate rules. (ref: ADR-006)
-- The Go and Rust engine message types MUST be generated from the shared `.proto` file on both sides, so a field rename or type change breaks compilation in both Go and Rust. (ref: ADR-006)
-- The Go and Rust engine proxy grep implementations MUST agree: `TestGrepFindingParityBetweenGoAndEngine` MUST run the same rules through both and compare findings, not merely statuses. (ref: ADR-006)
-- The Rust engine MUST own code parsing (tree-sitter), import graph analysis, anti-pattern checking, function metrics, the rule engine, structural queries and grep rules; architecture and convention detection MUST stay in Go, in `internal/analyzer/detector/` against `go/packages` — the boundary is syntax versus semantics, not Go versus Rust, as ADR-011 records. (ref: ADR-006)
-- The Rust engine MUST send length-prefixed `EngineMessage` packets as findings are discovered, and Go MUST read and display them incrementally (progress bars, real-time findings on large codebases). (ref: ADR-006)
-- The Rust engine binary MUST be embedded inside the Go `verikt` binary via `//go:embed` (in `internal/engineclient/embed_engine*.go`) and extracted to cache on first run, shipping as a single `verikt` binary so users don't know it's polyglot; GoReleaser MUST build the Rust engine per target platform first, then Go embeds the right one. (ref: ADR-006)
-- User-facing formats (verikt.yaml, rule definitions, manifests) MUST remain human-readable YAML; the Go/Rust engine protobuf MUST be purely internal and invisible to users. (ref: ADR-006)
-- verikt MUST use a polyglot architecture: a Go orchestrator and a Rust analysis engine communicating via protobuf over stdin/stdout with length-prefixed framing. (ref: ADR-006)
-- An engine that is present but fails MUST NOT trigger the Go grep fallback: `RunRules` returns `ErrGrepEngineFailed`; the fallback exists for absence, not for failure. (ref: ADR-006) *(manual)*
-- `RunResult.GrepEngine` MUST record which grep implementation ran, and the terminal output MUST say so when it was the Go one. (ref: ADR-006) *(manual)*
-- `verikt check` MUST fail with `ErrEngineRequired` when the engine is absent rather than analysing Go code with a second implementation; the clean cut covers dependency graphs, anti-patterns and function metrics. (ref: ADR-006) *(manual)*
-- Documentation and CLI help text SHOULD reference declare/distribute/enforce, not plan/apply/check. (ref: ADR-010)
-- Each verikt command MUST keep its role in the Declare-Distribute-Enforce model: `verikt init` Declare (brownfield — detect and map); `verikt new` Declare + Compose (greenfield — scaffold with verikt.yaml); `verikt add` Declare (extend capabilities); `verikt guide` Distribute (generate agent context); `verikt setup` Distribute (register with AI agents globally); `verikt check` Enforce (validate architecture compliance); `verikt diff` Enforce (compare check results between commits); `verikt analyze` Detect (understand existing codebase); `verikt decide` Govern (resolve architecture decisions). (ref: ADR-010)
-- `verikt check` MUST validate that code matches the declared architecture, using AST-based detectors that catch dependency violations, anti-patterns, and structural drift, and MUST run locally or in CI; `verikt analyze` MUST detect architecture in existing codebases for brownfield adoption. (ref: ADR-010)
-- `verikt guide` MUST generate architecture context for every AI agent (Claude Code, Cursor, Copilot, Windsurf), and `verikt setup` MUST register verikt globally with installed agents; `verikt guide` and `verikt setup` are first-class commands. (ref: ADR-010)
-- `verikt.yaml` MUST be the single source of truth and central artifact (the declarative desired state) for architecture, capabilities, components, and rules: created by `verikt init` (brownfield) or `verikt new` (greenfield), updated by `verikt add`, read from or written to by all verikt commands, with greenfield and brownfield converging on the same `verikt.yaml`. (ref: ADR-010)
-- verikt MUST use the Declare-Distribute-Enforce workflow model in place of the Terraform mental model, and the verikt workflow MUST be a loop: declare → distribute → compose → enforce → detect → refine. (ref: ADR-010)
-- MUST NOT build `verikt plan` or `verikt apply` commands; migration planning, if needed, is a different feature with a different name. (ref: ADR-010) *(manual)*
-- A language whose boundaries are compiler-enforced MUST get a deliberately smaller checker, which is not a gap to be closed; for Rust, `verikt check` MUST read `Cargo.toml` with TOML parsing and no tree-sitter grammar. Anti-pattern detection (`unwrap()` in library code, `panic!` on process edges, blocking I/O inside `async fn`) remains valuable per language because those are not boundary questions. (ref: ADR-011)
-- Architecture and convention detection MUST remain in Go, implemented in `internal/analyzer/detector/` against `go/packages`; porting them to Rust is not planned, and `verikt analyze` is a Go-side capability. (ref: ADR-011)
-- Capability sets MUST be per-language and are not expected to converge; a new language MUST ship the capabilities that make one real service, and grows on demand. (ref: ADR-011)
-- Enforcement MUST follow the language's strengths: for each language, verikt MUST use the strongest mechanism that language offers, and static analysis only for what remains. (ref: ADR-011)
-- For Go, TypeScript and Python, the architecture MUST be enforced by `verikt check`, because no compile-time boundary exists; `internal/` and module visibility help but do not express component rules. (ref: ADR-011)
-- For Rust, the architecture MUST be enforced by crate topology: `verikt new` MUST scaffold a workspace whose `Cargo.toml` dependency lists encode the declared component graph, and `verikt check` MUST verify the manifests still match the declaration and MUST NOT re-derive the boundary from source. (ref: ADR-011)
-- NEVER add a source-analysing dependency checker for a language whose dependency graph is already declared in a manifest the build enforces. (ref: ADR-011)
-- The analysis boundary MUST be syntax versus semantics, not Go versus Rust: syntactic analysis MUST live in Rust via tree-sitter, for every language; semantic analysis (questions needing type information, such as whether a type satisfies `port.Repository`) MUST live in a per-language tool, and only where it buys a check that cannot otherwise be written. (ref: ADR-011)
-- verikt MUST publish a support matrix telling users what enforcement they get per language, because enforcement strength varies by language; the support matrix is required, not optional. (ref: ADR-011)
+**Read that file now, before you continue.** It loads automatically once you
+touch a file it covers — but if you are still deciding an approach, nothing has
+been touched yet and it has not loaded.
 
-## Prohibitions
+It carries every compiled directive and prohibition for **architecture**. They
+are not repeated here: one directive has exactly one home, so there is no
+second copy that could drift out of step with it.
 
-- MUST NOT load verikt language providers as gRPC plugins (hashicorp/go-plugin), each provider a separate binary communicating via gRPC over loopback, which brings protobuf, gRPC, handshake and versioning complexity, multiple binaries to distribute, and RPC overhead 10-100x slower than direct calls. (ref: ADR-001)
-- MUST NOT load verikt language providers as WASM plugins (knqyf263/go-plugin) run in-process by the Wazero runtime, which need complex FFI for data exchange and carry performance overhead versus native code. (ref: ADR-001)
-- MUST NOT load verikt language providers as native Go plugins (.so dynamic shared libraries loaded at runtime), which work on Linux/macOS only with no Windows support, require an exact Go version and dependency match, and are fragile and widely considered deprecated. (ref: ADR-001)
-- MUST NOT adopt the everything-is-a-plugin model that makes verikt templates, rules and analyzers gRPC plugins via hashicorp/go-plugin, leaving multiple binaries to manage. (ref: ADR-004)
-- MUST NOT use the everything-embedded, no-extensibility model in which all verikt templates, rules and analyzers are compiled in and configured via flags only, leaving no community contribution path and no team-specific customization. (ref: ADR-004)
-- MUST NOT distribute verikt templates and rules as npm-style packages or Go modules with a central registry, which requires registry infrastructure and a Go module system not designed for non-code assets. (ref: ADR-004)
-- MUST NOT use Pure Go + CGo tree-sitter for the analysis engine — 3.9x parse slowdown, breaks cross-compilation, no sum types for AST. (ref: ADR-006)
-- MUST NOT do a Pure Rust rewrite of verikt — it loses the Cobra + Bubbletea Go CLI stack at massive rewrite cost. (ref: ADR-006)
-- MUST NOT write the verikt analysis engine in Pure Zig — pre-1.0, no ecosystem (CLI, YAML, TUI), and its C interop advantage is irrelevant in the separate-binary model. (ref: ADR-006)
-- MUST NOT replace the Rust analysis engine with Go shelling out to ast-grep — an external dependency with less control over the rule engine. (ref: ADR-006)
-- MUST NOT ship the Rust analysis engine as a C shared library (.so/.dylib) loaded from Go — it brings back CGo cross-compile pain. (ref: ADR-006)
-- MUST NOT use JSON for the internal Go/Rust engine protocol — no schema enforcement, Go/Rust structs can drift silently, slower parsing. (ref: ADR-006)
-- MUST NOT use MessagePack for the internal Go/Rust engine protocol — no schema enforcement (same drift risk as JSON), not human-debuggable. (ref: ADR-006)
-- MUST NOT write the verikt analysis engine in OCaml — Semgrep is leaving it for Rust, and its contributor pool is tiny. (ref: ADR-006)
-
-Non-negotiable constraints are not repeated here — they are always loaded.
+Non-negotiable constraints are not repeated here either — they are always loaded.

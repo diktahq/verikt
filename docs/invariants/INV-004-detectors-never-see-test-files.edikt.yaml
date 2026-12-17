@@ -115,6 +115,7 @@ directives:
 paths:
   - engine/crates/engine-bin/src/**/*.rs
   - internal/analyzer/**/*.go
+  - internal/cli/check.go
 scope:
   - implementation
   - review
@@ -129,6 +130,6 @@ verification:
   - '[ ] collect_go_files in engine/crates/engine-bin/src/import_graph.rs excludes _test.go files (ref: INV-004)'
   - '[ ] verikt check --help and the CLI reference state that test files are excluded from dependency rules and anti-pattern detectors (ref: INV-004)'
 paths_approval:
-  approved_at: "2026-12-17T11:05:56Z"
-  globs_sha256: 53a4581fd00ace8868b516c3614a3249ef87017c5c879b267f269704e422d051
+  approved_at: "2026-12-17T16:04:43Z"
+  globs_sha256: 62c792c0d53919e5b32c8e4fb93d47150fd9b45a77fd5ba113af769fae2dd954
 proposed_topic_description: Changing verikt's anti-pattern detectors, the packages.Load config used for detector analysis, test-file statistics, or the Rust engine's Go file walk and dependency-rule scope.

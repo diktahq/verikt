@@ -7,160 +7,173 @@ body_digest: 0a1082df29c176118730f20e3f2a265e18b21f726bbcc631a1968b07dc8bb767
 extractor_model: unrecorded
 extractor_contract: v14
 signals:
-  - three-layer extensibility
-  - extensibility model
-  - scaffolding templates
-  - template format
-  - rule presets
-  - preset extends chain
-  - language analyzers
-  - rust engine
-  - tree-sitter grammar
-  - exec bridge
-  - go packages
   - contribution guides
+  - exec bridge
+  - extensibility model
+  - go packages
   - grpc plugins
+  - language analyzers
+  - preset extends chain
+  - rule presets
+  - rust engine
+  - scaffolding templates
   - single binary distribution
+  - template format
+  - three-layer extensibility
+  - tree-sitter grammar
 directives:
   - id: ADR-004.R1
-    text: "verikt's extensibility MUST follow the three-layer model: Layer 1 templates (a directory of files), Layer 2 rules and presets (shareable YAML configs), and Layer 3 language analyzers (the protected core, compiled into the binary). (ref: ADR-004)"
+    text: 'verikt''s extensibility MUST follow the three-layer model: Layer 1 templates (a directory of files), Layer 2 rules and presets (shareable YAML configs), and Layer 3 language analyzers (the protected core, compiled into the binary). (ref: ADR-004)'
     source_excerpts:
       - line_start: 96
         line_end: 96
-        quote: "**Option A: Three-layer model.** Each layer matches a natural skill level and contribution type. Templates are the lowest barrier (anyone can create a directory of files), presets are the community backbone (shareable YAML configs), and analyzers are the protected core (compiled Go code requiring expertise)."
+        quote: '**Option A: Three-layer model.** Each layer matches a natural skill level and contribution type. Templates are the lowest barrier (anyone can create a directory of files), presets are the community backbone (shareable YAML configs), and analyzers are the protected core (compiled Go code requiring expertise).'
       - line_start: 116
         line_end: 116
-        quote: "The three layers stand."
-    intent: "Matching each verikt extension layer to a natural skill level lets template and preset authors contribute without Go expertise while language analyzers stay protected core code."
-    falsifying_observation: "verikt gains an extension mechanism that is neither a template directory, a YAML preset, nor an analyzer compiled into the binary, such as a dynamically loaded plugin."
+        quote: The three layers stand.
+    intent: Matching each verikt extension layer to a natural skill level lets template and preset authors contribute without Go expertise while language analyzers stay protected core code.
+    falsifying_observation: verikt gains an extension mechanism that is neither a template directory, a YAML preset, nor an analyzer compiled into the binary, such as a dynamically loaded plugin.
   - id: ADR-004.R2
-    text: "The verikt template format (manifest.yaml + wizard.yaml + files/) is a public contract and MUST be stable. (ref: ADR-004)"
+    text: 'The verikt template format (manifest.yaml + wizard.yaml + files/) is a public contract and MUST be stable. (ref: ADR-004)'
     source_excerpts:
       - line_start: 108
         line_end: 108
-        quote: "- Template format (manifest.yaml + wizard.yaml + files/) is a public contract — must be stable"
-    intent: "The verikt template format is a public contract that external template authors build against."
-    falsifying_observation: "A verikt release changes manifest.yaml or wizard.yaml fields or the files/ layout so that a previously valid template no longer loads."
+        quote: '- Template format (manifest.yaml + wizard.yaml + files/) is a public contract — must be stable'
+    intent: The verikt template format is a public contract that external template authors build against.
+    falsifying_observation: A verikt release changes manifest.yaml or wizard.yaml fields or the files/ layout so that a previously valid template no longer loads.
   - id: ADR-004.R3
-    text: "verikt preset resolution through the `extends:` chain MUST handle conflicts and ordering. (ref: ADR-004)"
+    text: 'verikt preset resolution through the `extends:` chain MUST handle conflicts and ordering. (ref: ADR-004)'
     source_excerpts:
       - line_start: 109
         line_end: 109
-        quote: "- Preset resolution (`extends:` chain) must handle conflicts and ordering"
-    falsifying_observation: "Two verikt presets in one `extends:` chain set the same rule differently and the resolved verikt.yaml depends on load order with no defined precedence, or resolution fails."
+        quote: '- Preset resolution (`extends:` chain) must handle conflicts and ordering'
+    falsifying_observation: Two verikt presets in one `extends:` chain set the same rule differently and the resolved verikt.yaml depends on load order with no defined precedence, or resolution fails.
   - id: ADR-004.R4
-    text: "The verikt analyzer interface MUST be designed for future extraction to plugins (ADR-001). (ref: ADR-004)"
+    text: 'The verikt analyzer interface MUST be designed for future extraction to plugins (ADR-001). (ref: ADR-004)'
     source_excerpts:
       - line_start: 110
         line_end: 110
-        quote: "- Analyzer interface must be designed for future extraction to plugins (ADR-001)"
-    falsifying_observation: "The verikt analyzer interface is coupled to CLI internals so that an analyzer could not be extracted into a plugin without rewriting the interface."
+        quote: '- Analyzer interface must be designed for future extraction to plugins (ADR-001)'
+    falsifying_observation: The verikt analyzer interface is coupled to CLI internals so that an analyzer could not be extracted into a plugin without rewriting the interface.
   - id: ADR-004.R5
-    text: "verikt documentation MUST include three separate contribution guides, one per extension mechanism. (ref: ADR-004)"
+    text: 'verikt documentation MUST include three separate contribution guides, one per extension mechanism. (ref: ADR-004)'
     source_excerpts:
       - line_start: 49
         line_end: 49
-        quote: "- Three different extension mechanisms to document"
+        quote: '- Three different extension mechanisms to document'
       - line_start: 111
         line_end: 111
-        quote: "- Documentation needs three separate contribution guides"
-    intent: "Templates, presets and language analyzers are three different verikt extension mechanisms, each needing its own documentation."
-    falsifying_observation: "verikt's documentation has no separate contribution guide for templates, for presets, or for language analyzers."
+        quote: '- Documentation needs three separate contribution guides'
+    intent: Templates, presets and language analyzers are three different verikt extension mechanisms, each needing its own documentation.
+    falsifying_observation: verikt's documentation has no separate contribution guide for templates, for presets, or for language analyzers.
   - id: ADR-004.R11
-    text: "verikt templates MUST be authored as YAML plus text files and be distributable embedded, from git repos, or from local directories; template creation SHOULD NOT require programming knowledge beyond text editing. (ref: ADR-004)"
+    text: 'verikt templates MUST be authored as YAML plus text files and be distributable embedded, from git repos, or from local directories; template creation SHOULD NOT require programming knowledge beyond text editing. (ref: ADR-004)'
     source_excerpts:
       - line_start: 15
         line_end: 15
-        quote: "- Template creation should not require programming knowledge"
+        quote: '- Template creation should not require programming knowledge'
       - line_start: 102
         line_end: 102
-        quote: "| Templates | YAML + text files | embedded / git / local | None (text editing) |"
-    intent: "Templates are verikt's lowest contribution barrier: anyone who can edit text can create a template directory without Go knowledge."
-    falsifying_observation: "Creating a verikt template requires writing or compiling Go code rather than editing YAML and text files."
+        quote: '| Templates | YAML + text files | embedded / git / local | None (text editing) |'
+    intent: 'Templates are verikt''s lowest contribution barrier: anyone who can edit text can create a template directory without Go knowledge.'
+    falsifying_observation: Creating a verikt template requires writing or compiling Go code rather than editing YAML and text files.
   - id: ADR-004.R12
-    text: "verikt rule presets MUST be YAML config distributed through git repos or embedded, and SHOULD be shareable across teams like ESLint configs. (ref: ADR-004)"
+    text: 'verikt rule presets MUST be YAML config distributed through git repos or embedded, and SHOULD be shareable across teams like ESLint configs. (ref: ADR-004)'
     source_excerpts:
       - line_start: 16
         line_end: 16
-        quote: "- Rule presets should be shareable across teams (like ESLint configs)"
+        quote: '- Rule presets should be shareable across teams (like ESLint configs)'
       - line_start: 103
         line_end: 103
-        quote: "| Presets | YAML config | git repos / embedded | Domain knowledge |"
-    intent: "Shareable YAML presets are verikt's community backbone, letting teams publish org-specific rule sets the way ESLint configs are shared."
-    falsifying_observation: "A verikt rule preset cannot be loaded from a git repo, or must be authored in something other than YAML config."
+        quote: '| Presets | YAML config | git repos / embedded | Domain knowledge |'
+    intent: Shareable YAML presets are verikt's community backbone, letting teams publish org-specific rule sets the way ESLint configs are shared.
+    falsifying_observation: A verikt rule preset cannot be loaded from a git repo, or must be authored in something other than YAML config.
   - id: ADR-004.R13
-    text: "Layer 3 language analyzers MUST be compiled into the verikt binary; a new language is a change to the core, in Go, Rust or both, and MUST ship in a core release. (ref: ADR-004)"
+    text: 'Layer 3 language analyzers MUST be compiled into the verikt binary; a new language is a change to the core, in Go, Rust or both, and MUST ship in a core release. (ref: ADR-004)'
     source_excerpts:
       - line_start: 104
         line_end: 104
-        quote: "| Analyzers | Go code | compiled into binary | Go + AST expertise |"
+        quote: '| Analyzers | Go code | compiled into binary | Go + AST expertise |'
       - line_start: 126
         line_end: 127
-        quote: "Layer 3 is still the highest barrier: a new language is a change to the core, in Go, Rust or\nboth, and ships in a core release."
-    intent: "Compiling verikt's language analyzers into the binary protects them from instability, because they ship tested in a core release."
-    falsifying_observation: "Support for a new language in verikt arrives as a plugin, download or configuration change outside a verikt core release."
+        quote: |-
+          Layer 3 is still the highest barrier: a new language is a change to the core, in Go, Rust or
+          both, and ships in a core release.
+    intent: Compiling verikt's language analyzers into the binary protects them from instability, because they ship tested in a core release.
+    falsifying_observation: Support for a new language in verikt arrives as a plugin, download or configuration change outside a verikt core release.
   - id: ADR-004.R14
-    text: "Syntactic analysis (import graphs, anti-patterns, metrics) MUST run in the Rust engine embedded in the verikt binary for every language (ADR-006); semantic analysis that needs type information MUST stay in Go against `go/packages` (ADR-011). (ref: ADR-004)"
+    text: 'Syntactic analysis (import graphs, anti-patterns, metrics) MUST run in the Rust engine embedded in the verikt binary for every language (ADR-006); semantic analysis that needs type information MUST stay in Go against `go/packages` (ADR-011). (ref: ADR-004)'
     source_excerpts:
       - line_start: 119
         line_end: 121
-        quote: "- Language analysis is not Go code alone. Syntactic analysis (import graphs, anti-patterns,\n  metrics) runs in the Rust engine embedded in the binary, for every language (ADR-006);\n  semantic analysis that needs type information stays in Go against `go/packages` (ADR-011)."
-    falsifying_observation: "A new verikt import-graph, anti-pattern or metric check is implemented in Go outside the Rust engine, or a type-aware semantic check is implemented in Rust instead of Go against go/packages."
+        quote: |-
+          - Language analysis is not Go code alone. Syntactic analysis (import graphs, anti-patterns,
+            metrics) runs in the Rust engine embedded in the binary, for every language (ADR-006);
+            semantic analysis that needs type information stays in Go against `go/packages` (ADR-011).
+    falsifying_observation: A new verikt import-graph, anti-pattern or metric check is implemented in Go outside the Rust engine, or a type-aware semantic check is implemented in Rust instead of Go against go/packages.
   - id: ADR-004.R15
-    text: "Non-Go languages MUST NOT be analysed through exec bridges to language-native tools; each MUST get a tree-sitter grammar in the Rust engine, or, where the compiler already enforces the boundary, a smaller checker that reads the build manifest (ADR-011). (ref: ADR-004)"
+    text: 'Non-Go languages MUST NOT be analysed through exec bridges to language-native tools; each MUST get a tree-sitter grammar in the Rust engine, or, where the compiler already enforces the boundary, a smaller checker that reads the build manifest (ADR-011). (ref: ADR-004)'
     source_excerpts:
       - line_start: 122
         line_end: 124
-        quote: "- Non-Go languages are not analysed through exec bridges to language-native tools. They get a\n  tree-sitter grammar in the Rust engine, or, where the compiler already enforces the\n  boundary, a smaller checker that reads the build manifest (ADR-011)."
-    falsifying_observation: "verikt analyzes a non-Go language by shelling out to that language's native tool instead of using a tree-sitter grammar in the Rust engine or a build-manifest checker."
+        quote: |-
+          - Non-Go languages are not analysed through exec bridges to language-native tools. They get a
+            tree-sitter grammar in the Rust engine, or, where the compiler already enforces the
+            boundary, a smaller checker that reads the build manifest (ADR-011).
+    falsifying_observation: verikt analyzes a non-Go language by shelling out to that language's native tool instead of using a tree-sitter grammar in the Rust engine or a build-manifest checker.
   - id: ADR-004.R16
-    text: "verikt MUST be distributed as a single binary, with no dynamic loading for MVP. (ref: ADR-004)"
+    text: 'verikt MUST be distributed as a single binary, with no dynamic loading for MVP. (ref: ADR-004)'
     source_excerpts:
       - line_start: 14
         line_end: 14
-        quote: "- Single binary distribution (no dynamic loading for MVP)"
-    falsifying_observation: "verikt loads analyzer, template or rule code dynamically at runtime, or requires a second binary to run."
+        quote: '- Single binary distribution (no dynamic loading for MVP)'
+    falsifying_observation: verikt loads analyzer, template or rule code dynamically at runtime, or requires a second binary to run.
+paths:
+  - internal/provider/**/*.go
+  - internal/scaffold/**/*.go
+  - providers/**/*.go
 scope:
   - design
   - implementation
   - review
 prohibitions:
   - id: ADR-004.R6
-    text: "MUST NOT adopt the everything-is-a-plugin model that makes verikt templates, rules and analyzers gRPC plugins via hashicorp/go-plugin, leaving multiple binaries to manage. (ref: ADR-004)"
+    text: 'MUST NOT adopt the everything-is-a-plugin model that makes verikt templates, rules and analyzers gRPC plugins via hashicorp/go-plugin, leaving multiple binaries to manage. (ref: ADR-004)'
     source_excerpts:
       - line_start: 62
         line_end: 62
-        quote: "- Massive complexity for simple use cases (templates as gRPC plugins?)"
+        quote: '- Massive complexity for simple use cases (templates as gRPC plugins?)'
       - line_start: 63
         line_end: 63
-        quote: "- Multiple binaries to manage"
+        quote: '- Multiple binaries to manage'
     derived_from: rejected_option_b
-    intent: "Making verikt templates gRPC plugins imposes massive complexity on simple use cases and multiple binaries to manage."
-    falsifying_observation: "A verikt template, rule set or analyzer is loaded as a separate gRPC plugin binary through hashicorp/go-plugin."
+    intent: Making verikt templates gRPC plugins imposes massive complexity on simple use cases and multiple binaries to manage.
+    falsifying_observation: A verikt template, rule set or analyzer is loaded as a separate gRPC plugin binary through hashicorp/go-plugin.
   - id: ADR-004.R8
-    text: "MUST NOT use the everything-embedded, no-extensibility model in which all verikt templates, rules and analyzers are compiled in and configured via flags only, leaving no community contribution path and no team-specific customization. (ref: ADR-004)"
+    text: 'MUST NOT use the everything-embedded, no-extensibility model in which all verikt templates, rules and analyzers are compiled in and configured via flags only, leaving no community contribution path and no team-specific customization. (ref: ADR-004)'
     source_excerpts:
       - line_start: 76
         line_end: 76
-        quote: "- No community contribution path"
+        quote: '- No community contribution path'
       - line_start: 77
         line_end: 77
-        quote: "- No team-specific customization"
+        quote: '- No team-specific customization'
     derived_from: rejected_option_c
-    intent: "Compiling every verikt template and rule in with flag-only configuration leaves no community contribution path and no team-specific customization."
-    falsifying_observation: "A team cannot add its own verikt template or rule preset without a change to the verikt core and a new release."
+    intent: Compiling every verikt template and rule in with flag-only configuration leaves no community contribution path and no team-specific customization.
+    falsifying_observation: A team cannot add its own verikt template or rule preset without a change to the verikt core and a new release.
   - id: ADR-004.R9
-    text: "MUST NOT distribute verikt templates and rules as npm-style packages or Go modules with a central registry, which requires registry infrastructure and a Go module system not designed for non-code assets. (ref: ADR-004)"
+    text: 'MUST NOT distribute verikt templates and rules as npm-style packages or Go modules with a central registry, which requires registry infrastructure and a Go module system not designed for non-code assets. (ref: ADR-004)'
     source_excerpts:
       - line_start: 90
         line_end: 90
-        quote: "- Requires registry infrastructure"
+        quote: '- Requires registry infrastructure'
       - line_start: 92
         line_end: 92
-        quote: "- Go module system not designed for non-code assets"
+        quote: '- Go module system not designed for non-code assets'
     derived_from: rejected_option_d
-    intent: "npm-style packages for verikt templates and rules require registry infrastructure, and the Go module system is not designed for non-code assets."
-    falsifying_observation: "Installing a verikt template or preset requires resolving it from a central package registry or as a Go module."
+    intent: npm-style packages for verikt templates and rules require registry infrastructure, and the Go module system is not designed for non-code assets.
+    falsifying_observation: Installing a verikt template or preset requires resolving it from a central package registry or as a Go module.
+paths_approval:
+  approved_at: "2026-12-17T16:04:43Z"
+  globs_sha256: a488f31fa396c02c6d8891045920df194d4fb4a96da819ba429e205415ff9bb1
 proposed_topic_description: 'Adding or changing a verikt extension point: the template format (manifest.yaml, wizard.yaml, files/), preset composition via extends:, or the compiled-in language analyzers.'
-verification: []
-reminders: []

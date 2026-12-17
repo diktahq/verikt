@@ -90,14 +90,16 @@ directives:
         line_end: 72
         quote: '- Documentation and CLI help text should reference declare/distribute/enforce, not plan/apply/check.'
     falsifying_observation: A verikt docs page or `--help` output describes the workflow as plan/apply/check.
+paths:
+  - cmd/verikt/**/*.go
+  - internal/cli/**/*.go
 scope:
   - design
   - implementation
   - review
-proposed_paths:
-  - glob: verikt.yaml
-    evidence: The Declare pillar (line 32) names `verikt.yaml` as the single source of truth for architecture, capabilities, components, and rules, read or written by all commands (line 65).
-    matched_example: verikt.yaml
+paths_approval:
+  approved_at: "2026-12-17T16:04:43Z"
+  globs_sha256: d0c44ece6854d1efc2f06d8eb2c88a3655c14cf08a7c3eea2e8e927263b71f37
 proposed_topic_description: 'Changing verikt''s workflow model or command roles: adding, removing or renaming CLI commands, verikt.yaml''s role as source of truth, or how docs and help text describe declare/distribute/enforce.'
 manual_directives:
   - id: ADR-010.M1

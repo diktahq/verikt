@@ -13,118 +13,148 @@ globs:
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
+    - id: ADR-010:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
   "engine/**/*.rs":
     - id: ADR-006:d01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d09
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
   "engine/crates/engine-bin/src/**/*.rs":
     - id: INV-002:d01
       grade: must
@@ -191,118 +221,118 @@ globs:
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d09
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
   "internal/**/*.go":
     - id: ADR-005:d01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
   "internal/analyzer/**/*.go":
     - id: INV-004:d01
       grade: must
@@ -334,132 +364,132 @@ globs:
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d09
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-011:d09
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
   "internal/checker/**/*.go":
     - id: INV-002:d01
       grade: must
@@ -476,6 +506,63 @@ globs:
       class: invariant
       topic: analysis
       surface: topic-file
+  "internal/cli/**/*.go":
+    - id: ADR-010:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-010:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+  "internal/cli/check.go":
+    - id: INV-004:d01
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d02
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d03
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d04
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
+    - id: INV-004:d05
+      grade: must
+      class: invariant
+      topic: detectors
+      surface: topic-file
   "internal/cli/skills/**/*":
     - id: agent-skills:d01
       grade: advisory
@@ -487,87 +574,87 @@ globs:
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d09
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: INV-005:d01
       grade: must
       class: invariant
@@ -610,11 +697,6 @@ globs:
       topic: detectors
       surface: topic-file
     - id: ADR-012:d05
-      grade: advisory
-      class: adr
-      topic: detectors
-      surface: topic-file
-    - id: ADR-012:d07
       grade: advisory
       class: adr
       topic: detectors
@@ -685,92 +767,203 @@ globs:
       class: invariant
       topic: guide
       surface: topic-file
+  "internal/provider/**/*.go":
+    - id: ADR-001:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d10
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d11
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
   "internal/rules/**/*.go":
     - id: ADR-006:d01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:d09
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p01
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p07
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: INV-002:d01
       grade: must
       class: invariant
@@ -785,6 +978,117 @@ globs:
       grade: must
       class: invariant
       topic: analysis
+      surface: topic-file
+  "internal/scaffold/**/*.go":
+    - id: ADR-002:d01
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:d02
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:d03
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:d04
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p01
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p02
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p03
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p04
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-004:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d10
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d11
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p03
+      grade: advisory
+      class: adr
+      topic: architecture
       surface: topic-file
   "internal/scaffold/renderer.go":
     - id: INV-002:d01
@@ -828,89 +1132,240 @@ globs:
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d02
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d03
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d04
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d05
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
     - id: ADR-005:d06
       grade: advisory
       class: adr
       topic: architecture
-      surface: skill
+      surface: topic-file
+  "providers/**/*.go":
+    - id: ADR-001:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-001:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d10
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:d11
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
+    - id: ADR-004:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: topic-file
   "providers/**/features.yaml":
     - id: ADR-007:d01
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:d02
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:d03
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:d04
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:d05
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:d07
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:d09
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:p01
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:p02
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:p03
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
     - id: ADR-007:p04
       grade: advisory
       class: adr
       topic: templates
-      surface: skill
+      surface: topic-file
   "providers/*/templates/**":
+    - id: ADR-002:d01
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:d02
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:d03
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:d04
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p01
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p02
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p03
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
+    - id: ADR-002:p04
+      grade: advisory
+      class: adr
+      topic: templates
+      surface: topic-file
     - id: INV-003:d01
       grade: must
       class: invariant
@@ -953,11 +1408,6 @@ globs:
       topic: detectors
       surface: topic-file
     - id: ADR-012:d05
-      grade: advisory
-      class: adr
-      topic: detectors
-      surface: topic-file
-    - id: ADR-012:d07
       grade: advisory
       class: adr
       topic: detectors

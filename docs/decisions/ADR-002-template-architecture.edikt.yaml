@@ -69,6 +69,9 @@ directives:
         quote: wizard.yaml drives the Bubbletea/Huh TUI dynamically
     intent: Driving the Bubbletea/Huh TUI from each template's wizard.yaml decouples TUI logic from template content.
     falsifying_observation: A template's wizard questions are hard-coded in Go TUI code instead of being read from that template's wizard.yaml.
+paths:
+  - internal/scaffold/**/*.go
+  - providers/*/templates/**
 scope:
   - design
   - implementation
@@ -114,4 +117,7 @@ prohibitions:
     falsifying_observation: A scaffolded project's files are produced by Go code building an AST rather than by rendering a template file.
 verification:
   - '[ ] Each verikt template renders with default values and the rendered output compiles (ref: ADR-002)'
+paths_approval:
+  approved_at: "2026-12-17T16:04:43Z"
+  globs_sha256: 64883df59d3a4235bfd45898f5122c60efdb0e74ca18ec9cc030d565a17c34a4
 proposed_topic_description: Adding or changing scaffolding templates, their manifest.yaml or wizard.yaml, the template engine or loader, template embedding, or template rendering tests.
