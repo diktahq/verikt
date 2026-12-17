@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -62,9 +64,11 @@ func (s *SuggestedCapability) UnmarshalYAML(node *yaml.Node) error {
 }
 
 // ComputeSuggestions returns the capabilities that the selected ones suggest
-// in their capability.yaml, in selection order, each once, skipping any that
-// are already selected. capability.yaml is the only source: the wizards of
-// verikt new and verikt init and every guide read suggestions from here.
+// in their capability.yaml, in selection order, each once. It leaves out any
+// that are already selected, and any that conflict with a selected one in
+// either direction: a suggestion the user cannot add is not a suggestion.
+// capability.yaml is the only source: the wizards of verikt new and verikt
+// init and every guide read suggestions from here.
 //
 // A selected capability with no manifest in templateFS is skipped: verikt.yaml
 // may name one this provider does not ship, and there is nothing to suggest
@@ -77,9 +81,8 @@ func ComputeSuggestions(templateFS fs.FS, selected []string) ([]Suggestion, erro
 	for _, s := range selected {
 		selectedSet[s] = true
 	}
-
-	seen := map[string]bool{}
-	var suggestions []Suggestion
+	excluded := maps.Clone(selectedSet)
+	var suggested []SuggestedCapability
 	for _, name := range selected {
 		cm, err := readSuggestionManifest(templateFS, name)
 		if err != nil {
@@ -88,31 +91,41 @@ func ComputeSuggestions(templateFS fs.FS, selected []string) ([]Suggestion, erro
 		if cm == nil {
 			continue
 		}
-		for _, sc := range cm.Suggests {
-			if selectedSet[sc.Capability] || seen[sc.Capability] {
-				continue
-			}
-			seen[sc.Capability] = true
-			reason, err := suggestionReason(templateFS, sc)
-			if err != nil {
-				return nil, err
-			}
-			suggestions = append(suggestions, Suggestion{Capability: sc.Capability, Reason: reason})
+		for _, c := range cm.Conflicts {
+			excluded[c] = true
 		}
+		suggested = append(suggested, cm.Suggests...)
 	}
-	return suggestions, nil
+	return suggestionsFrom(templateFS, suggested, selectedSet, excluded)
 }
 
-// suggestionReason is the pairing reason, or the target's description.
-func suggestionReason(templateFS fs.FS, sc SuggestedCapability) (string, error) {
-	if sc.Reason != "" {
-		return sc.Reason, nil
+// suggestionsFrom keeps each suggested capability once, unless it is excluded
+// or its own manifest conflicts with a selected capability, and gives each the
+// pairing reason or, failing that, the target's description.
+func suggestionsFrom(templateFS fs.FS, suggested []SuggestedCapability, selected, excluded map[string]bool) ([]Suggestion, error) {
+	seen := map[string]bool{}
+	var suggestions []Suggestion
+	for _, sc := range suggested {
+		if excluded[sc.Capability] || seen[sc.Capability] {
+			continue
+		}
+		seen[sc.Capability] = true
+		target, err := readSuggestionManifest(templateFS, sc.Capability)
+		if err != nil {
+			return nil, err
+		}
+		reason := sc.Reason
+		if target != nil {
+			if slices.ContainsFunc(target.Conflicts, func(c string) bool { return selected[c] }) {
+				continue
+			}
+			if reason == "" {
+				reason = target.Description
+			}
+		}
+		suggestions = append(suggestions, Suggestion{Capability: sc.Capability, Reason: reason})
 	}
-	target, err := readSuggestionManifest(templateFS, sc.Capability)
-	if err != nil || target == nil {
-		return "", err
-	}
-	return target.Description, nil
+	return suggestions, nil
 }
 
 // readSuggestionManifest returns nil, nil when name has no capability.yaml.

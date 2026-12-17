@@ -2,6 +2,7 @@ package scaffold
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -64,9 +65,50 @@ func TestComputeSuggestionsSkipsCapabilitiesAlreadySelected(t *testing.T) {
 			t.Fatalf("postgres is selected but was suggested: %+v", got)
 		}
 	}
-	// postgres is selected, so its own suggestion of docker now applies.
-	if len(got) != 2 || got[1].Capability != "docker" {
-		t.Fatalf("suggestions = %+v, want health then docker", got)
+}
+
+func TestComputeSuggestionsFollowsTheSuggestionsOfEverySelectedCapability(t *testing.T) {
+	got, err := ComputeSuggestions(suggestionFS(), []string{"http-api", "postgres"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// postgres suggests docker; http-api does not.
+	if !slices.ContainsFunc(got, func(s Suggestion) bool { return s.Capability == "docker" }) {
+		t.Fatalf("suggestions = %+v, want docker from postgres", got)
+	}
+}
+
+// graceful conflicts with platform, so platform is not suggested beside it,
+// though worker suggests platform.
+func TestComputeSuggestionsLeavesOutWhatASelectedCapabilityConflictsWith(t *testing.T) {
+	fsys := fstest.MapFS{
+		"templates/capabilities/worker/capability.yaml":   {Data: []byte("name: worker\nsuggests: [platform]\n")},
+		"templates/capabilities/graceful/capability.yaml": {Data: []byte("name: graceful\nconflicts: [platform]\n")},
+		"templates/capabilities/platform/capability.yaml": {Data: []byte("name: platform\n")},
+	}
+	got, err := ComputeSuggestions(fsys, []string{"worker", "graceful"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("suggestions = %+v, want none: platform conflicts with graceful", got)
+	}
+}
+
+// postgres declares that it conflicts with sqlite, so it is not suggested to
+// a project that has sqlite, though repository suggests it.
+func TestComputeSuggestionsLeavesOutWhatConflictsWithASelectedCapability(t *testing.T) {
+	fsys := fstest.MapFS{
+		"templates/capabilities/repository/capability.yaml": {Data: []byte("name: repository\nsuggests: [postgres]\n")},
+		"templates/capabilities/sqlite/capability.yaml":     {Data: []byte("name: sqlite\n")},
+		"templates/capabilities/postgres/capability.yaml":   {Data: []byte("name: postgres\nconflicts: [sqlite]\n")},
+	}
+	got, err := ComputeSuggestions(fsys, []string{"sqlite", "repository"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("suggestions = %+v, want none: postgres conflicts with sqlite", got)
 	}
 }
 
