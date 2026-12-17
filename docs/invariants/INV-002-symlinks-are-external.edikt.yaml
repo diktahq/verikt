@@ -46,7 +46,7 @@ directives:
       - line_start: 51
         line_end: 51
         quote: Test the type alone.
-    verify: '! grep -rnE ''IsDir\(\) *&& *[A-Za-z_]+\.Type\(\) *& *fs\.ModeSymlink'' --include=''*.go'' internal cmd providers'
+    verify: '! grep -rnE ''IsDir\(\) *&& *[A-Za-z_]+\.Type\(\) *& *fs\.ModeSymlink'' --include=''*.go'' internal cmd providers | grep -vE ''^[^:]+:[0-9]+:[[:space:]]*//'''
     verify_kind: structural
     intent: '`filepath.WalkDir` reports symlinks from Lstat, so `d.IsDir()` is false even for a link to a directory; a symlink guard combined with or placed behind a `d.IsDir()` check can never fire.'
     falsifying_observation: A Go WalkDir callback guards symlinks with `d.IsDir() && d.Type()&fs.ModeSymlink != 0`, and a symlink to a file outside the project is pulled into proxy-rule scope and grepped.
