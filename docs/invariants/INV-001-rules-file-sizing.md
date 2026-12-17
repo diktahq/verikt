@@ -7,7 +7,7 @@
 
 Generated rules files (from `verikt guide`) MUST stay within these bounds:
 
-- **15-25 instructions** maximum per file
+- **At most 30 instructions** per file (aim for 15-25; 30 is the hard ceiling `TestGuideOutput_InstructionCount` enforces)
 - **500-1,500 tokens** per file
 - Critical rules (NEVER/ALWAYS) placed at **start and end** of file
 - Each instruction paired with **motivation** (why, not just what)

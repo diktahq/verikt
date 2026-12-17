@@ -15,8 +15,8 @@ This file is loaded on every edit. It carries only what applies to every edit.
 
 These hold everywhere, at all times. Violation is never acceptable.
 
-- Generated rules files from `verikt guide` MUST stay within 15-25 instructions maximum per file. (ref: INV-001)
-  intent: Full instruction compliance by LLMs falls as instruction count rises, so a bloated rules file (50+ instructions) gets lower total compliance than a focused one and agent behavior becomes inconsistent.
+- Generated rules files from `verikt guide` MUST stay within 500-1,500 tokens per file, applied per file to each output shape: `.claude/rules/verikt-index.md` + `verikt-<category>.md` for Claude Code MUST be 500–1,500 tokens each, and the single composite file for cursor, copilot and windsurf MUST be bounded at 3,100 tokens. (ref: INV-001)
+  intent: Bloated verikt guide rules files lower an agent's total instruction compliance and produce inconsistent AI agent behavior, degrading the value of verikt guide.
 - `detectOrphanPackagesFS`, `ExpandScope` and any future filesystem walkers MUST check `d.Type()&fs.ModeSymlink != 0` and skip the entry before any `d.IsDir()` filter, testing the type alone. (ref: INV-002)
   intent: `filepath.WalkDir` reports symlinks from Lstat, so `d.IsDir()` is false even for a link to a directory; a symlink guard combined with or placed behind a `d.IsDir()` check can never fire.
 - Templates MUST NOT use unpinned dependencies: Docker images MUST pin to a major version, not `:latest`, and Go modules and npm packages MUST use fixed versions (caret ranges acceptable for npm given lockfiles). (ref: INV-003)

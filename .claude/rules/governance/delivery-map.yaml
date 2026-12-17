@@ -464,12 +464,7 @@ globs:
       class: invariant
       topic: guide
       surface: topic-file
-    - id: INV-001:d03
-      grade: must
-      class: invariant
-      topic: guide
-      surface: topic-file
-    - id: INV-001:d05
+    - id: INV-001:d04
       grade: must
       class: invariant
       topic: guide
