@@ -3,6 +3,7 @@
 **Status:** accepted
 **Date:** 2026-02-14
 **Deciders:** Daniel Gomes
+**Amended:** 2026-12-17 — see *Amendment: Layer 3 after the Rust engine* below
 
 ## Context
 
@@ -109,3 +110,18 @@ Templates and rules as npm/Go modules with a central registry.
 - Analyzer interface must be designed for future extraction to plugins (ADR-001)
 - Documentation needs three separate contribution guides
 - Post-MVP: consider `verikt template add <git-url>` and `verikt preset add <git-url>` commands
+
+## Amendment: Layer 3 after the Rust engine
+
+*2026-12-17.* The three layers stand. Layer 3 no longer matches its description above, which
+is kept as written:
+
+- Language analysis is not Go code alone. Syntactic analysis (import graphs, anti-patterns,
+  metrics) runs in the Rust engine embedded in the binary, for every language (ADR-006);
+  semantic analysis that needs type information stays in Go against `go/packages` (ADR-011).
+- Non-Go languages are not analysed through exec bridges to language-native tools. They get a
+  tree-sitter grammar in the Rust engine, or, where the compiler already enforces the
+  boundary, a smaller checker that reads the build manifest (ADR-011).
+
+Layer 3 is still the highest barrier: a new language is a change to the core, in Go, Rust or
+both, and ships in a core release.

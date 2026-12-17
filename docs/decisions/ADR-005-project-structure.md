@@ -3,6 +3,7 @@
 **Status:** accepted
 **Date:** 2026-02-14
 **Deciders:** Daniel Gomes
+**Amended:** 2026-12-17 — the file-by-file tree in the Decision was replaced by the four placements it encoded; the tree had drifted from the code
 
 ## Context
 
@@ -18,66 +19,17 @@ verikt needs a Go project structure that supports: CLI entry point, multiple int
 
 ## Decision
 
+Four placements, each with its reason under Rationale:
+
 ```
 verikt/
-  cmd/
-    verikt/                 # CLI entry point
-      main.go
-
-  internal/
-    cli/                     # Cobra command definitions
-      root.go
-      new.go
-      init.go
-      analyze.go
-      check.go
-      guide.go
-      version.go
-    config/                  # Viper-based configuration
-      config.go
-      verikt_yaml.go        # verikt.yaml parser
-    provider/                # Provider interface + registry
-      provider.go            # LanguageProvider interface
-      registry.go            # Provider discovery + registration
-    scaffold/                # Template engine
-      renderer.go            # text/template rendering
-      hooks.go               # Post-scaffold hooks (go mod init, git init)
-      wizard.go              # TUI wizard driven by wizard.yaml
-    analyzer/                # Core analysis engine
-      analyzer.go            # Analysis orchestration
-      detector/              # Language, architecture, framework detection
-        language.go
-        architecture.go
-        framework.go
-        convention.go
-      graph/                 # Dependency graph construction
-        graph.go
-        violations.go
-    engineclient/            # Go↔Rust engine protocol (v2.0, see ADR-006)
-      client.go              # Spawns Rust engine, protobuf over stdin/stdout
-      pb/                    # Generated protobuf types
-    output/                  # Formatters
-      terminal.go
-      json.go
-      markdown.go
-
-  providers/
-    golang/                  # Go language provider
-      provider.go            # Implements LanguageProvider
-      analyzer.go            # Go-specific AST analysis
-      scaffolder.go          # Go-specific scaffold logic
-      templates/             # 66+ embedded templates
-        go-hexagonal/
-          manifest.yaml
-          wizard.yaml
-          files/
-            ...
-
-  go.mod
-  go.sum
-  Makefile
-  .goreleaser.yaml
+  cmd/verikt/   # CLI entry point: main.go only calls the CLI root
+  internal/     # every core package, command logic in internal/cli/
+  providers/    # one package per language at the root, each with its embedded templates
 ```
+
+There is no `pkg/`. The file-level layout lives in the repository; this record holds only
+the placements above.
 
 ## Rationale
 

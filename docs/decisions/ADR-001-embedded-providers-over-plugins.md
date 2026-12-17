@@ -3,6 +3,7 @@
 **Status:** accepted
 **Date:** 2026-02-14
 **Deciders:** Daniel Gomes
+**Amended:** 2026-12-17 — see *Amendment: how multi-language support arrived* below
 
 ## Context
 
@@ -92,3 +93,16 @@ Dynamic shared libraries loaded at runtime.
 - Non-Go language analysis requires exec bridges to language-native tools
 - Provider interface must be clean enough to extract to gRPC later without breaking changes
 - Post-MVP migration path: embedded → gRPC plugins when community demand exists
+
+## Amendment: how multi-language support arrived
+
+*2026-12-17.* The decision stands: language providers are Go packages compiled into the
+binary, and there is no plugin mechanism. Two consequences above no longer describe the
+system, and they are kept as written for the record of what was expected:
+
+- Non-Go analysis does not run through exec bridges to language-native tools. It runs in the
+  Rust analysis engine embedded in the binary, which parses each language with tree-sitter
+  (ADR-006), with the split between Go and Rust set by ADR-011.
+- The expected path to more languages was "embedded → gRPC plugins". The path taken was a
+  new provider package under `providers/` plus grammar support in the Rust engine, still
+  inside one binary (`providers/typescript`, `engine/crates/engine-bin/src/typescript_imports.rs`).

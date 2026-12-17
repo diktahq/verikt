@@ -71,4 +71,4 @@ Supporting commands:
 - "Terraform for Code Architecture" positioning is retired. The product is "Agentic Engineering Infrastructure" (per GTM workshop).
 - Documentation and CLI help text should reference declare/distribute/enforce, not plan/apply/check.
 - No `verikt plan` or `verikt apply` commands will be built. If migration planning is needed, it's a different feature with a different name.
-- The model naturally extends: `verikt learn` (PRD-001) fits as a new "Distribute" capability — learning patterns and distributing them via the guide.
+- The model naturally extends: `verikt learn` fits as a new "Distribute" capability — learning patterns and distributing them via the guide.

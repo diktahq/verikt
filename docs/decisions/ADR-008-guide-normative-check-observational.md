@@ -30,7 +30,7 @@ Unmapped directories — Go files that don't match any component — are the che
 
 ## Amendment: where capability code lives
 
-The category rule files (`.claude/rules/verikt-http.md` and the rest) are scoped with `paths:` frontmatter, so they need to know which directories hold a capability's code. `verikt.yaml` does not say: it lists components and their globs, not which component a capability writes into.
+The category rule files `verikt guide` writes into a project (verikt-http.md and the rest) are scoped with `paths:` frontmatter, so they need to know which directories hold a capability's code. `verikt.yaml` does not say: it lists components and their globs, not which component a capability writes into.
 
 Until this amendment, `verikt guide` answered with hand-kept maps of hexagonal directories (`adapter/httphandler/`, `adapter/postgresrepo/`). Those directories do not exist in layered, clean or TypeScript projects, so the http and data rules never loaded there.
 
@@ -53,4 +53,4 @@ This keeps the decision intact. The guide still never reads the project's tree, 
 
 - EXP-06d: agent with explicit static mapping produced zero violations vs four without
 - DT-006 design topic in Obsidian
-- INV-001: rules file sizing constraints (500-1500 tokens)
+- INV-001: rules file sizing constraints (at most 30 instructions and 1,500 tokens per file)

@@ -3,17 +3,7 @@
 **Status:** accepted
 **Date:** 2026-03-09
 **Deciders:** Daniel Gomes
-
-## Implementation Status (2026-03-12)
-
-PoC complete on `dev-0.2.0` branch. Phase 1 (ping + grep engine) is done:
-- `engine/` — Rust workspace with `engine-bin` crate
-- `engine/proto/engine.proto` — protobuf schema (CheckRequest, GrepSpec, Finding, CheckComplete)
-- `internal/engineclient/` — Go client (spawns engine, length-prefixed protobuf over stdin/stdout)
-- Experiment E25 result: 2.2x grep speedup vs Go on real codebase (191ms → 86ms, 6 rules)
-- Scope walker bug found and fixed: Go was scanning `.claude/worktrees/` (24 copies), inflating violations 25x. Fix: skip all hidden directories in scope.go.
-
-`//go:embed` (Phase 2) and `verikt check` wiring (Phase 3) are next.
+**Amended:** 2026-08-15 (scope of the clean cut), 2026-12-17 — see *Amendment: what Rust owns* below
 
 ## Context
 
@@ -138,6 +128,7 @@ The `.proto` file generates matching types on both sides. A field rename or type
 
 - **v1.x** — Pure Go. Ship with `go/ast`. No Rust yet.
 - **v2.0** — Introduce Rust engine. Protobuf protocol + tree-sitter + YAML rules. Clean replacement of `go/ast` analysis (no fallback — clean cut).
+- **v3.0** — TypeScript provider via new tree-sitter grammar + queries in the Rust engine. Go CLI unchanged.
 
 ## Scope of the clean cut (amended 2026-08-15)
 
@@ -163,7 +154,18 @@ Two conditions make that safe, and both are enforced:
 An engine that is present but *fails* is not a reason to run the other one:
 `RunRules` returns `ErrGrepEngineFailed`. The fallback exists for absence, not
 for failure.
-- **v3.0** — TypeScript provider via new tree-sitter grammar + queries in the Rust engine. Go CLI unchanged.
+
+## Amendment: what Rust owns
+
+*2026-12-17.* "Rust owns" above lists architecture detection. It does not: architecture and
+convention detection stay in Go, in `internal/analyzer/detector/` against `go/packages`,
+because they need type information tree-sitter does not give. ADR-011 records this and sets
+the boundary as syntax versus semantics, not Go versus Rust. The Rust engine owns parsing,
+import graphs, anti-patterns, metrics and grep rules.
+
+The engine embedding and `verikt check` wiring described above as the plan have shipped:
+`internal/engineclient/embed_engine*.go` embeds the engine, and `verikt check` fails with
+`ErrEngineRequired` where no engine resolves.
 
 ## Alternatives Considered
 

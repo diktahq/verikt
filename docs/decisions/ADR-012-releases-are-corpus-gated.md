@@ -1,8 +1,9 @@
-# ADR-012: Releases Are Gated on a Corpus of Real Repositories
+# ADR-012: Releases Are Validated Against a Corpus of Real Repositories
 
 **Status:** Accepted
 **Date:** 2026-08-15
 **Supersedes:** none
+**Amended:** 2026-12-17 — the title said releases are "gated", which nothing enforces; corrected the corpus count (seven, as the evidence records) and the rule count
 
 ## Context
 
@@ -46,7 +47,7 @@ repositories that are public and permissively licensed; the most informative one
 used so far are private. Until that exists, the obligation is a step in the
 release procedure and nothing stronger.
 
-Three rules follow:
+Four rules follow:
 
 0. **Run it before tagging.** `scripts/corpus-audit.sh <repo>...` over whatever
    real Go repositories are to hand, and read the suspected-false-positive
@@ -72,5 +73,5 @@ The corpus costs a minute to run over 1,900 files, and it grows: every reported
 false positive is a repository or a reduced case worth adding.
 
 It does not make false positives impossible. Heuristics over an AST have edges,
-and a corpus of nine repositories is not the world. What it changes is who finds
+and a corpus of seven repositories is not the world. What it changes is who finds
 them — and that a fixture passing is no longer mistaken for evidence.
