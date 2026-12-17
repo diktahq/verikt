@@ -66,3 +66,22 @@ func TestWebsiteSuggestsMatchGoManifests(t *testing.T) {
 		t.Fatalf("only %d of %d capability pages have a %q section; page format changed?", checked, len(pages), requirementsHeading)
 	}
 }
+
+// A page with no Requirements & Suggestions section is skipped above, so a
+// capability whose manifest suggests something must have one, or the website
+// never mentions the pairings verikt offers with it.
+func TestWebsitePagesShowWhatTheirCapabilitySuggests(t *testing.T) {
+	manifests := loadCapabilityManifests(t, (&golangprovider.GoProvider{}).GetTemplateFS())
+	for name, cm := range manifests {
+		if len(cm.Suggests) == 0 {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join("..", "..", "website", "src", "content", "docs", "capabilities", name+".mdx"))
+		if err != nil {
+			continue // a capability with no page is a docs gap of its own
+		}
+		if !bytes.Contains(data, []byte(requirementsHeading)) {
+			t.Errorf("%s.mdx has no %q section; capability.yaml suggests %v", name, requirementsHeading, suggestedNames(cm))
+		}
+	}
+}

@@ -79,6 +79,10 @@ The correct composition: retry wraps the individual call, circuit breaker wraps 
 Pair `circuit-breaker` with `retry` for the full resilience stack: retry handles transient blips, circuit breaker handles sustained degradation.
 </Aside>
 
+## Requirements & Suggestions
+
+**Suggests:** [`observability`](/capabilities/observability/), [`retry`](/capabilities/retry/)
+
 ## Add to Your Service
 
 ```bash

@@ -61,6 +61,10 @@ jobs:
           cp engine/target/x86_64-unknown-linux-musl/release/verikt-engine internal/engineclient/bin/verikt-engine-linux-amd64
           chmod +x internal/engineclient/bin/verikt-engine-linux-amd64
       - name: Test
+        env:
+          # Builds and tests the projects verikt new generates, so a template
+          # that renders but does not compile fails here, not for a user.
+          VERIKT_BUILD_SCAFFOLDS: '1'
         run: go test $(go list ./... | grep -v '/experiments/\|/engineclient/experiment$')
       - name: Vet
         run: go vet $(go list ./... | grep -v '/experiments/\|/engineclient/experiment$')

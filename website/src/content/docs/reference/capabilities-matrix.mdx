@@ -92,7 +92,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `health` | `/health` + `/ready` endpoints, component registration | Go, TS |
+| `health` | `/healthz` liveness and `/readyz` readiness. Go: a check per dependency with `health.Register`. TS: `setReady` flips readiness | Go, TS |
 | `observability` | Go: Prometheus metrics with a `promhttp` handler. TS: Node SDK auto-instrumented tracing, no metrics | Go, TS |
 | `audit-log` | Structured audit events, configurable retention | Go, TS |
 | `http-client` | Resilient HTTP client with retry + observability | Go, TS |

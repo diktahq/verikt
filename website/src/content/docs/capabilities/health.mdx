@@ -22,6 +22,16 @@ health.Register("postgres", httphandler.HealthCheckFunc(pool.Ping))
 
 The `/readyz` response names each check and says `ok` or `fail`. The error itself goes to the log: a driver error carries hosts, addresses and database names, and `/readyz` answers anyone who can reach the port.
 
+## How Checks Run
+
+Every check runs at once, each with its own 2-second deadline. A check that hangs fails on its own and leaves the others their full time. A probe that came with a shorter deadline still cuts them all short.
+
+The handler logs a check when it starts failing, at error level, and when it recovers, at info level. While it keeps failing, each probe logs at debug level. A database that is down for an hour is one error line, not one per probe.
+
+## What Belongs in Readiness
+
+A failed readiness check takes the instance out of rotation. When every instance checks the same database, one database outage takes them all out together, and the load balancer has nowhere to send traffic, not even to answer with an error. Register a check for a dependency the instance cannot serve without, and leave out one it can degrade around. Point your orchestrator at `/readyz` for routing and at `/healthz` for restarts: a database outage should never restart your process.
+
 ## When to Use
 
 Any production service behind a load balancer or in Kubernetes needs health endpoints. Without them, traffic is routed to unhealthy instances. The component registration pattern lets you signal readiness based on database connectivity, cache warmup, or any custom check.
