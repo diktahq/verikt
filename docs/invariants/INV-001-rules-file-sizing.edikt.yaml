@@ -54,6 +54,7 @@ verification:
   - '[ ] go test ./internal/guide/ -run TestGuideOutput_TokenBudget passes, and TestGuideOutput_TokenBudget fails if any `verikt guide` generated file has more than 1,500 tokens (ref: INV-001)'
   - '[ ] `verikt guide` generated output token count reviewed in internal/guide/guide.go (ref: INV-001)'
   - '[ ] Tests in internal/guide count instructions in `verikt guide` generated content (ref: INV-001)'
+  - '[ ] go test ./internal/guide/ -run TestGuideOutput_CriticalRulesAtStartAndEnd passes, and it fails if a `verikt guide` generated file does not open with its agent instructions and close with `## Before You Finish` (ref: INV-001)'
 proposed_paths:
   - glob: internal/guide/**/*.go
     evidence: INV-001 names internal/guide/budget_test.go as home of TestGuideOutput_InstructionCount and TestGuideOutput_TokenBudget, and its Enforcement section requires reviewing output token count in internal/guide/guide.go.
@@ -66,7 +67,7 @@ manual_directives:
   - id: INV-001.M1
     text: 'Generated rules files from `verikt guide` MUST pair each instruction with motivation (why, not just what). (ref: INV-001)'
   - id: INV-001.M2
-    text: 'Generated rules files from `verikt guide` MUST stay at or below 30 instructions per file, aiming for 15-25; 30 is the hard ceiling TestGuideOutput_InstructionCount enforces. (ref: INV-001)'
+    text: 'Every file `verikt guide` generates MUST stay at or below 30 instructions, aiming for 15-25 (the Claude Code rules files, `.cursor/rules/verikt.mdc`, `.github/copilot-instructions.md`, `.windsurfrules` and the verikt section of `AGENTS.md`); 30 is the hard ceiling TestGuideOutput_InstructionCount enforces. (ref: INV-001)'
   - id: INV-001.M3
     text: 'Every file `verikt guide` generates MUST stay at or below 1,500 tokens (the Claude Code rules files, `.cursor/rules/verikt.mdc`, `.github/copilot-instructions.md`, `.windsurfrules` and the verikt section of `AGENTS.md`); detail that does not fit moves into `.verikt/references/`. (ref: INV-001)'
   - id: INV-001.M4

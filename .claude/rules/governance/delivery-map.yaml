@@ -334,6 +334,21 @@ globs:
       topic: architecture
       surface: topic-file
   "internal/analyzer/**/*.go":
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d02
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d03
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
     - id: INV-004:d01
       grade: must
       class: invariant
@@ -766,6 +781,22 @@ globs:
       grade: must
       class: invariant
       topic: guide
+      surface: topic-file
+  "internal/guide/layout.go":
+    - id: INV-002:d01
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d02
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d03
+      grade: must
+      class: invariant
+      topic: analysis
       surface: topic-file
   "internal/provider/**/*.go":
     - id: ADR-001:d01

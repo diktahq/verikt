@@ -1,5 +1,5 @@
 next_rule_seq: 4
-next_manual_seq: 2
+next_manual_seq: 3
 schema_version: 3
 topic: analysis
 path: docs/invariants/INV-002-symlinks-are-external.md
@@ -60,7 +60,9 @@ directives:
     falsifying_observation: '`verikt check` on a project whose `vendor/` or `node_modules/` is a symlink reports an orphan-package violation for a path under that symlink.'
 paths:
   - engine/crates/engine-bin/src/**/*.rs
+  - internal/analyzer/**/*.go
   - internal/checker/**/*.go
+  - internal/guide/layout.go
   - internal/rules/**/*.go
   - internal/scaffold/renderer.go
 scope:
@@ -72,6 +74,9 @@ verification:
   - '[ ] Rust test `collect_ts_files_skips_symlinked_dirs` in engine/crates/engine-bin/src/typescript_imports.rs passes (ref: INV-002)'
   - '[ ] No Go WalkDir callback in internal/rules/scope.go or elsewhere guards symlinks behind `d.IsDir()` — grep for `IsDir() && d.Type()&fs.ModeSymlink` returns nothing (ref: INV-002)'
 paths_approval:
-  approved_at: "2026-12-17T12:03:34Z"
-  globs_sha256: 45f9f45815e548cbf1660ef7c7f1da6ac78453b6223322813c24b2c830ea4407
+  approved_at: "2026-12-17T17:19:03Z"
+  globs_sha256: 3beba43aad31a16e6f9f606c7ac52df0b78c63457824850ad76595e13369ca34
 proposed_topic_description: 'Changing how verikt walks and analyzes a project: filesystem walkers, scope expansion, orphan-package and architecture detectors, in the Go CLI or the Rust engine.'
+manual_directives:
+  - id: INV-002.M2
+    text: 'In the Rust engine, every walker MUST check `entry.file_type()?.is_symlink()` and skip the entry, because `path.is_dir()` follows symlinks and reads files outside the project. (ref: INV-002)'
