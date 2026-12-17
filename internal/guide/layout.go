@@ -1,6 +1,7 @@
 package guide
 
 import (
+	"bytes"
 	"io/fs"
 	"path"
 	"regexp"
@@ -93,6 +94,7 @@ var pathVarRE = regexp.MustCompile(`__([A-Za-z]+)__`)
 // after the architecture's path mapping, sorted.
 func (l *scaffoldLayout) capabilityFiles(capName string) []string {
 	root := path.Join("templates", "capabilities", capName, "files")
+	defaults := l.variableDefaults(capName)
 	var files []string
 	// A capability with no files/ directory writes nothing; that is not an error.
 	_ = fs.WalkDir(l.fsys, root, func(p string, d fs.DirEntry, err error) error {
@@ -103,12 +105,54 @@ func (l *scaffoldLayout) capabilityFiles(capName string) []string {
 		if d.Type()&fs.ModeSymlink != 0 || d.IsDir() {
 			return nil
 		}
+		if !l.writtenByDefault(p, defaults) {
+			return nil
+		}
 		rel := strings.TrimSuffix(strings.TrimPrefix(p, root+"/"), ".tmpl")
 		files = append(files, l.mapper.Map(rel))
 		return nil
 	})
 	slices.Sort(files)
 	return files
+}
+
+// wholeFileGuardRE matches a template whose body is one {{if eq .Var "value"}}
+// block, such as drizzle.config.ts, written only with OrmLibrary=drizzle.
+var wholeFileGuardRE = regexp.MustCompile(`^\{\{-?\s*if eq \.([A-Za-z]+) "([^"]*)"\s*-?\}\}`)
+
+// variableDefaults returns the defaults a capability declares for its
+// variables. verikt.yaml does not record the values chosen with --set, so a
+// project is described as verikt new writes it without them.
+func (l *scaffoldLayout) variableDefaults(capName string) map[string]string {
+	data, err := fs.ReadFile(l.fsys, path.Join("templates", "capabilities", capName, "capability.yaml"))
+	if err != nil {
+		return nil
+	}
+	cm, err := scaffold.ParseCapabilityManifest(data)
+	if err != nil {
+		return nil
+	}
+	defaults := make(map[string]string, len(cm.Variables))
+	for _, v := range cm.Variables {
+		defaults[v.Name] = v.Default
+	}
+	return defaults
+}
+
+// writtenByDefault reports whether a template renders to a file with the
+// capability's default variables. Only a guard on the whole file is read: the
+// renderer writes nothing for a template that renders empty.
+func (l *scaffoldLayout) writtenByDefault(templatePath string, defaults map[string]string) bool {
+	data, err := fs.ReadFile(l.fsys, templatePath)
+	if err != nil {
+		return true
+	}
+	m := wholeFileGuardRE.FindSubmatch(data)
+	if m == nil || !bytes.HasSuffix(bytes.TrimSpace(data), []byte("end}}")) {
+		return true
+	}
+	value, declared := defaults[string(m[1])]
+	return !declared || value == string(m[2])
 }
 
 // capabilityDirs returns where a capability's placed files land: each

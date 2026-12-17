@@ -371,3 +371,15 @@ func frontmatterPaths(content string) []string {
 	}
 	return globs
 }
+
+// drizzle.config.ts is written only with OrmLibrary=drizzle. verikt.yaml does
+// not record the ORM, so the guide describes the project verikt new writes
+// without --set: Prisma, the default, with no drizzle.config.ts.
+func TestGuideNamesTheFilesTheDefaultVariablesWrite(t *testing.T) {
+	layout := layoutFor(stockOpts(t, "typescript", "hexagonal", "postgres"))
+	dirs := layout.capabilityDirs("postgres")
+	assert.NotContains(t, dirs, "drizzle.config.ts")
+	assert.Contains(t, dirs, "prisma/")
+	assert.Contains(t, dirs, "src/infrastructure/database/")
+	assert.NotContains(t, layout.categoryGlobs([]string{"postgres"}), "drizzle.config.ts")
+}
