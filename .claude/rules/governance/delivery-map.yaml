@@ -321,6 +321,12 @@ globs:
       class: invariant
       topic: analysis
       surface: topic-file
+  "internal/cli/skills/**/*":
+    - id: agent-skills:d01
+      grade: advisory
+      class: unknown
+      topic: ai
+      surface: topic-file
   "internal/engineclient/**/*.go":
     - id: ADR-006:d01
       grade: advisory
@@ -455,6 +461,11 @@ globs:
       topic: guide
       surface: topic-file
     - id: ADR-008:d04
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d05
       grade: advisory
       class: adr
       topic: guide

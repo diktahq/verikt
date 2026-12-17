@@ -1,0 +1,32 @@
+schema_version: 2
+topic: ai
+path: docs/guidelines/agent-skills.md
+signals:
+  - agent skills
+  - slash commands
+  - verikt guide output
+  - verikt init skill
+  - verikt setup
+directives:
+  - text: 'A skill or slash command shipped by verikt (embedded from `internal/cli/skills/` and installed by `verikt setup`) MUST NOT be added for an action the agent can reach from the `verikt guide` output and the CLI commands it names; a verikt-shipped skill or slash command MAY exist only when both hold: (a) the prompt an engineer would need is non-obvious, and (b) the `verikt guide` output alone does not route the agent to the right action. (ref: agent-skills)'
+    source_excerpts:
+      - line_start: 5
+        line_end: 5
+        quote: 'A skill or slash command that verikt ships is the exception to that: it exists only for a task whose prompt an engineer would not think to write and that the guide cannot route the agent to on its own.'
+      - line_start: 11
+        line_end: 11
+        quote: '- A skill or slash command shipped by verikt (embedded from `internal/cli/skills/` and installed by `verikt setup`) MUST NOT be added for an action the agent can reach from the `verikt guide` output and the CLI commands it names.'
+      - line_start: 25
+        line_end: 25
+        quote: 'When both hold: (a) the prompt an engineer would need is non-obvious, and (b) the `verikt guide` output alone does not route the agent to the right action, as with a project that has no `verikt.yaml` yet.'
+    intent: Skills and slash commands that verikt ships grow into a second interface duplicating what the verikt guide output and the verikt CLI already give the agent.
+    falsifying_observation: A skill or slash command under internal/cli/skills/ wraps a CLI command the verikt guide output already names, such as a /verikt:add-capability command that runs verikt add and then verikt guide.
+paths:
+  - internal/cli/skills/**/*
+scope:
+  - implementation
+  - review
+paths_approval:
+  approved_at: "2026-12-17T12:39:40Z"
+  globs_sha256: 4b3ae5b57097c1322833bc61b68f7c8f4903960c74fc5e26112d035e1dc2b7d1
+proposed_topic_description: "Adding or changing a skill or slash command verikt ships (internal/cli/skills/), or deciding whether an agent action needs one beyond the guide and CLI."

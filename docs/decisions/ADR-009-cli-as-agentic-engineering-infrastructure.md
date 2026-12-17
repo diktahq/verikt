@@ -1,7 +1,8 @@
 # ADR-009: CLI as Agentic Engineering Infrastructure
 
 **Date:** 2026-03-15
-**Status:** Accepted
+**Status:** superseded by agent-skills
+**Superseded by:** the agent-skills guideline, docs/guidelines/agent-skills.md (2026-12-17)
 
 ---
 

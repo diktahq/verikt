@@ -10,5 +10,6 @@ compile_schema_version: 3
 [edikt:register:start]: #
 ## Retired Register
 - ADR-003 superseded by ADR-010; read ADR-010. (ref: ADR-003)
+- ADR-009 superseded by agent-skills; read agent-skills. (ref: ADR-009)
 [edikt:register:end]: #
-[edikt:register:sha256]: # 9a1243dd1816dd148bf1e5d4ffd7be7212fddfaead323b11dcbc87e91fac446c
+[edikt:register:sha256]: # 7e725a9e62d500c0612743b24d7dabb3e40eb0b7b8288288ea17f11ef14b1664

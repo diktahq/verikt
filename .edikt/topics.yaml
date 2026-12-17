@@ -2,9 +2,9 @@
 # Written by `edikt sidecar approve --kind topic-description`.
 # Consumed VERBATIM by every rendered surface. The compile pipeline never writes this file.
 ai:
-  description: "Adding or changing a verikt CLI command, skill or slash command, guide output, or product page copy, where the value to an AI agent session must be justified."
-  description_hash: "4386433f1cd4a36eb898f5f886b416b2368e05886289a3a9b27425518becd4d9"
-  approved_at: "2026-12-17T11:05:56Z"
+  description: "Adding or changing a skill or slash command verikt ships (internal/cli/skills/), or deciding whether an agent action needs one beyond the guide and CLI."
+  description_hash: "55df73ee98e8951bea95944dd82f3938c482d78022e4670a5dc4132bdffe6d33"
+  approved_at: "2026-12-17T12:39:58Z"
 analysis:
   description: "Changing how verikt walks and analyzes a project: filesystem walkers, scope expansion, orphan-package and architecture detectors, in Go or the Rust engine."
   description_hash: "b6f4eb95b1c87b2a6dd09ce3d87caebeb63c6a0aa3172a55ae34753b57bfdd6f"

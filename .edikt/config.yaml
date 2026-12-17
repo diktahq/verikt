@@ -11,6 +11,7 @@ review:
 paths:
   decisions: docs/decisions
   invariants: docs/invariants
+  guidelines: docs/guidelines
   project-context: .claude/soul.md
   plans: docs/product/plans
   specs: docs/product/specs
