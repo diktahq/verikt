@@ -15,6 +15,7 @@ services:
       - "127.0.0.1:9090:9090"
       {{- end}}
     {{- end}}
+    {{- if .HasBootstrap}}
     # Inside this container localhost is the container itself, so each backing
     # service is reached by its compose service name. These match the defaults
     # in the services below; .env.example holds the same settings for an app
@@ -40,6 +41,7 @@ services:
       {{- if .HasMongoDB}}
       - MONGODB_URI=mongodb://mongodb:27017
       {{- end}}
+    {{- end}}
     {{- if or .HasMySQL .HasPostgreSQL .HasRedis .HasKafka .HasMailpit .HasMongoDB}}
     depends_on:
       {{- if .HasMySQL}}

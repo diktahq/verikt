@@ -185,11 +185,27 @@ func TestMakeRunRunsTheServiceBinary(t *testing.T) {
 	}
 }
 
-// HTTP_PORT moves the listener, so the HEALTHCHECK must follow it: probing a
-// fixed 8080 marks a container on any other port unhealthy. The probe is run
-// through sh with wget swapped for echo, which shows the URL it would fetch.
+// The HEALTHCHECK probes the port the service listens on. With bootstrap the
+// service reads HTTP_PORT, so the probe follows it; without bootstrap main
+// listens on :8080 whatever the environment says, so the probe stays there.
+// The probe is run through sh with wget swapped for echo, which shows the URL
+// it would fetch.
 func TestDockerHealthcheckProbesThePortTheServiceListensOn(t *testing.T) {
-	svc := scaffoldArch(t, "hexagonal", "platform,http-api,health,docker")
+	for caps, want := range map[string]string{
+		"platform,bootstrap,http-api,health,docker": "http://localhost:9091/healthz",
+		"platform,http-api,health,docker":           "http://localhost:8080/healthz",
+	} {
+		t.Run(caps, func(t *testing.T) {
+			svc := scaffoldArch(t, "hexagonal", caps)
+			if got := healthcheckURL(t, svc, "HTTP_PORT=9091"); got != want {
+				t.Errorf("with HTTP_PORT=9091 the HEALTHCHECK fetches %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func healthcheckURL(t *testing.T, svc string, env ...string) string {
+	t.Helper()
 	dockerfile := readFile(t, filepath.Join(svc, "Dockerfile"))
 	m := regexp.MustCompile(`(?s)HEALTHCHECK .*?\bCMD (wget .*?)(?:\n\n|\n[A-Z]|$)`).FindStringSubmatch(dockerfile)
 	if m == nil {
@@ -197,13 +213,26 @@ func TestDockerHealthcheckProbesThePortTheServiceListensOn(t *testing.T) {
 	}
 	probe := "echo" + strings.TrimPrefix(strings.TrimSpace(m[1]), "wget")
 	cmd := exec.CommandContext(t.Context(), "sh", "-c", probe)
-	cmd.Env = append(os.Environ(), "HTTP_PORT=9091")
+	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("run probe %q: %v", probe, err)
 	}
-	if !strings.Contains(string(out), "http://localhost:9091/healthz") {
-		t.Errorf("with HTTP_PORT=9091 the HEALTHCHECK fetches %q", strings.TrimSpace(string(out)))
+	fields := strings.Fields(string(out))
+	return fields[len(fields)-1]
+}
+
+// Without bootstrap nothing reads the environment: main hard-codes its port
+// and opens no connections. Settings offered there would be ignored.
+func TestServiceWithoutBootstrapIsOfferedNoSettings(t *testing.T) {
+	svc := scaffoldArch(t, "hexagonal", "platform,http-api,health,docker,postgres,redis")
+	if env := composeAppEnv(t, svc); len(env) != 0 {
+		t.Errorf("compose sets %v for an app that reads no environment", env)
+	}
+	for _, line := range strings.Split(readFile(t, filepath.Join(svc, ".env.example")), "\n") {
+		if key, _, ok := strings.Cut(strings.TrimSpace(line), "="); ok && !strings.HasPrefix(key, "#") {
+			t.Errorf(".env.example sets %s for an app that reads no environment", key)
+		}
 	}
 }
 
