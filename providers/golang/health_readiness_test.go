@@ -14,13 +14,16 @@ import (
 const readinessProbeTest = `package httphandler
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -46,6 +49,62 @@ func TestReadinessReportsAFailingDependencyWithoutItsError(t *testing.T) {
 	}
 	if !strings.Contains(body, "postgres") {
 		t.Errorf("readiness body does not name the failing check: %s", body)
+	}
+}
+
+func TestReadinessGivesEachCheckItsOwnDeadline(t *testing.T) {
+	health := NewHealthHandler(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	health.Register("hung", HealthCheckFunc(func(ctx context.Context) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}))
+	// A client fails at once on a context that has already expired, as pgx
+	// and go-redis do: run after the hung check under a shared deadline, each
+	// of these would be reported down.
+	for i := range 8 {
+		health.Register(fmt.Sprintf("up%d", i), HealthCheckFunc(func(ctx context.Context) error {
+			return ctx.Err()
+		}))
+	}
+
+	rec := httptest.NewRecorder()
+	health.Readiness(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "\"hung\":\"fail\"") {
+		t.Errorf("the hung check is not reported down: %s", body)
+	}
+	if strings.Count(body, "\":\"ok\"") != 8 {
+		t.Errorf("a hung check took the others down with it: %s", body)
+	}
+}
+
+func TestReadinessLogsAFailureWhenItStartsAndWhenItEnds(t *testing.T) {
+	var logs bytes.Buffer
+	health := NewHealthHandler(slog.New(slog.NewTextHandler(&logs, nil)))
+	var down atomic.Bool
+	down.Store(true)
+	health.Register("postgres", HealthCheckFunc(func(context.Context) error {
+		if down.Load() {
+			return errors.New("connection refused")
+		}
+		return nil
+	}))
+	probe := func() {
+		health.Readiness(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	}
+
+	for range 3 {
+		probe()
+	}
+	if n := strings.Count(logs.String(), "readiness check failed"); n != 1 {
+		t.Errorf("three failing probes logged %d failures, want 1:\n%s", n, logs.String())
+	}
+	down.Store(false)
+	probe()
+	probe()
+	if n := strings.Count(logs.String(), "readiness check recovered"); n != 1 {
+		t.Errorf("logged %d recoveries, want 1:\n%s", n, logs.String())
 	}
 }
 
