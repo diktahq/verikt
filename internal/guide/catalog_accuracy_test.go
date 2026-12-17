@@ -256,6 +256,49 @@ var featureClaims = []struct {
 		claim:    regexp.MustCompile(`(?i)(?:tracing|telemetry|\botel\b)[^.\n|]{0,40}\bmetrics?\b|\bmetrics?\b[^.\n|]{0,40}(?:tracing|telemetry|\botel\b)`),
 		evidence: regexp.MustCompile(`prometheus\.New|promhttp\.Handler|sdkmetric\.NewMeterProvider|otlpmetric|PeriodicExportingMetricReader|prom-client`),
 	},
+	// Removed from the capability pages and matrices in the audit's second
+	// pass; each was a promise the templates never kept.
+	{
+		feature:  "repository scaffold",
+		claim:    regexp.MustCompile(`(?i)repository[\s_-]*scaffold`),
+		evidence: regexp.MustCompile(`type \w*Repository struct|class \w*Repository\b`),
+	},
+	{
+		feature: "base CRUD implementation",
+		claim:   regexp.MustCompile(`(?i)base[\s_-]*CRUD|base implementation covering|common CRUD operations`),
+		// A concrete write, not an abstract signature.
+		evidence: regexp.MustCompile(`ExecContext\(ctx, "(?:INSERT|UPDATE|DELETE)|\.(?:create|update|delete)\(\{`),
+	},
+	{
+		feature:  "drain on shutdown",
+		claim:    regexp.MustCompile(`(?i)graceful[\s_-]*(?:drain|shutdown with drain)|drains? (?:in-flight|pending) messages`),
+		evidence: regexp.MustCompile(`(?i)\bdrain\w*\(|\bwg\.Wait\(\)`),
+	},
+	{
+		feature:  "authorization server",
+		claim:    regexp.MustCompile(`(?i)authori[sz]ation[\s_-]*server`),
+		evidence: regexp.MustCompile(`HandleFunc\("/(?:oauth2?/)?(?:token|authorize)"|\.post\('/(?:oauth2?/)?token'`),
+	},
+	{
+		feature:  "circuit breaker on by default",
+		claim:    regexp.MustCompile(`(?i)circuit[\s_-]*breaker[^.\n|]{0,20}built[\s_-]*in|built[\s_-]*in[^.\n|]{0,20}circuit[\s_-]*breaker`),
+		evidence: regexp.MustCompile(`circuitBreaker:\s+newCircuitBreaker`),
+	},
+	{
+		feature:  "token bucket",
+		claim:    regexp.MustCompile(`(?i)token[\s_-]*bucket`),
+		evidence: regexp.MustCompile(`rate\.NewLimiter|refill`),
+	},
+	{
+		feature:  "interval scheduling",
+		claim:    regexp.MustCompile(`(?i)interval[\s_-]*based|fixed[\s_-]*interval`),
+		evidence: regexp.MustCompile(`time\.NewTicker|setInterval\(`),
+	},
+	{
+		feature:  "migration runner",
+		claim:    regexp.MustCompile(`(?i)client singleton, migrations|migration runner`),
+		evidence: regexp.MustCompile(`migrate\.New|prisma migrate deploy|drizzle-kit migrate|migrate\(db`),
+	},
 }
 
 // The capability pages are written for the Go provider, like the reference
@@ -337,6 +380,14 @@ func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
 // around a naive pattern, or the test above passes without protecting anything.
 func TestFeatureClaimPatternsCatchKnownWording(t *testing.T) {
 	for feature, texts := range map[string][]string{
+		"repository scaffold":           {"Connection pool, health checks, repository scaffold"},
+		"base CRUD implementation":      {"Repository interface, base CRUD", "a base implementation covering common CRUD operations"},
+		"drain on shutdown":             {"Consumer group, handler pattern, graceful drain", "graceful shutdown with drain"},
+		"authorization server":          {"serve as an authorization server for machine-to-machine flows"},
+		"circuit breaker on by default": {"HTTP client with retry, timeout, and a circuit breaker built in", "a built-in circuit breaker"},
+		"token bucket":                  {"Token bucket limiter, per-client-IP limits"},
+		"interval scheduling":           {"Interval-based scheduler", "Fixed-interval scheduler"},
+		"migration runner":              {"PostgreSQL via Prisma ORM or Drizzle — schema, client singleton, migrations", "Migration runner, version tracking"},
 		"value objects": {
 			"Domain-Driven Design building blocks (AggregateRoot, ValueObject, DomainEvent)",
 			"base types for aggregates, value objects, and domain events",
