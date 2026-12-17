@@ -2,6 +2,8 @@ package guide
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
 	"io/fs"
 	"path"
 	"regexp"
@@ -34,18 +36,28 @@ type scaffoldLayout struct {
 // layoutFor returns the layout for opts, or nil when there are no templates
 // to read or the provider does not ship the architecture.
 func layoutFor(opts GenerateOptions) *scaffoldLayout {
+	// A manifest that does not parse is reported once, by reportLayoutProblems;
+	// each caller here goes on without the directories.
+	layout, _ := loadLayout(opts)
+	return layout
+}
+
+// loadLayout returns nil and no error when there is no layout to describe:
+// no templates, no architecture, or one the provider does not ship.
+func loadLayout(opts GenerateOptions) (*scaffoldLayout, error) {
 	if opts.TemplateFS == nil || opts.Architecture == "" {
-		return nil
+		return nil, nil
 	}
 	data, err := fs.ReadFile(opts.TemplateFS, path.Join("templates", "architectures", opts.Architecture, "manifest.yaml"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil // the provider does not ship this architecture
+	}
 	if err != nil {
-		return nil // the provider does not ship this architecture
+		return nil, fmt.Errorf("read the %s manifest: %w", opts.Architecture, err)
 	}
 	manifest, err := scaffold.ParseManifest(data)
 	if err != nil {
-		// Embedded manifests are parsed by the provider tests; one that fails
-		// here leaves the guide without directories rather than without a guide.
-		return nil
+		return nil, fmt.Errorf("parse the %s manifest: %w", opts.Architecture, err)
 	}
 	declared := opts.Components
 	if len(declared) == 0 {
@@ -58,6 +70,30 @@ func layoutFor(opts GenerateOptions) *scaffoldLayout {
 		archPaths:  mapper.ArchPaths(),
 		declared:   declared,
 		scaffolded: manifest.Components,
+	}, nil
+}
+
+// reportLayoutProblems tells opts.Notices, once per guide, what left the guide
+// without directories it would otherwise name. The guide is still written.
+func reportLayoutProblems(opts GenerateOptions) {
+	if opts.Notices == nil {
+		return
+	}
+	layout, err := loadLayout(opts)
+	var problems []error
+	if err != nil {
+		problems = append(problems, err)
+	}
+	if layout != nil {
+		for _, capName := range opts.Capabilities {
+			if _, err := layout.listCapabilityFiles(capName); err != nil {
+				problems = append(problems, err)
+			}
+		}
+	}
+	for _, p := range problems {
+		// A notice that cannot be written has nowhere else to go.
+		_, _ = fmt.Fprintf(opts.Notices, "verikt guide: directories left out: %v\n", p)
 	}
 }
 
@@ -91,15 +127,23 @@ func (l *scaffoldLayout) isPlaced(file string) bool {
 var pathVarRE = regexp.MustCompile(`__([A-Za-z]+)__`)
 
 // capabilityFiles returns the project paths a capability's templates write,
-// after the architecture's path mapping, sorted.
+// after the architecture's path mapping, sorted. Files that cannot be listed
+// are left out here and reported once by reportLayoutProblems.
 func (l *scaffoldLayout) capabilityFiles(capName string) []string {
+	files, _ := l.listCapabilityFiles(capName)
+	return files
+}
+
+func (l *scaffoldLayout) listCapabilityFiles(capName string) ([]string, error) {
 	root := path.Join("templates", "capabilities", capName, "files")
 	defaults := l.variableDefaults(capName)
 	var files []string
-	// A capability with no files/ directory writes nothing; that is not an error.
-	_ = fs.WalkDir(l.fsys, root, func(p string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(l.fsys, root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return nil //nolint:nilerr // a missing files/ tree means no files
+			if p == root && errors.Is(err, fs.ErrNotExist) {
+				return fs.SkipAll // a capability with no files/ writes nothing
+			}
+			return err
 		}
 		// INV-002: check for a symlink before the directory filter.
 		if d.Type()&fs.ModeSymlink != 0 || d.IsDir() {
@@ -113,7 +157,10 @@ func (l *scaffoldLayout) capabilityFiles(capName string) []string {
 		return nil
 	})
 	slices.Sort(files)
-	return files
+	if err != nil {
+		return files, fmt.Errorf("list the %s capability's files: %w", capName, err)
+	}
+	return files, nil
 }
 
 // wholeFileGuardRE matches a template whose body is one {{if eq .Var "value"}}

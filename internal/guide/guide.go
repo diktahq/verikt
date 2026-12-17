@@ -43,6 +43,7 @@ func Generate(opts GenerateOptions) error {
 	// Computed once, so a manifest that cannot be read is reported once
 	// rather than once per file written.
 	suggestions := guideSuggestions(opts)
+	reportLayoutProblems(opts)
 
 	if err := writeReferences(opts.ProjectDir, buildReferences(opts, suggestions)); err != nil {
 		return fmt.Errorf("write guide references: %w", err)
