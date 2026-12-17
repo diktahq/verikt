@@ -8,7 +8,9 @@ const kafka = new Kafka({
 export type MessageHandler = (payload: EachMessagePayload) => Promise<void>
 
 // createConsumer sets up a Kafka consumer group and registers topic handlers.
-// Call shutdown() during graceful shutdown to commit offsets and leave the group cleanly.
+// Nothing calls shutdown() for you. Register it so the consumer leaves the group
+// cleanly; with the graceful capability, in index.ts:
+//   shutdown.register('kafka', consumer.shutdown)
 export async function createConsumer(
   groupId: string,
   topics: Record<string, MessageHandler>,

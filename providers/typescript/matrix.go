@@ -18,7 +18,7 @@ var capabilityMeta = map[string]matrixEntry{
 
 	// Platform
 	"platform":  {Category: "Platform", Pattern: "Platform Layer", Description: "Env config validated with envalid, structured logging with pino"},
-	"bootstrap": {Category: "Platform", Pattern: "Bootstrap / Composition Root", Description: "Thin index.ts that wires platform, HTTP server and shutdown in main()"},
+	"bootstrap": {Category: "Platform", Pattern: "Bootstrap / Composition Root", Description: "Thin index.ts main(): platform config and logger, the HTTP server with http-api, shutdown hooks with graceful"},
 	"graceful":  {Category: "Platform", Pattern: "Graceful Shutdown", Description: "SIGTERM/SIGINT handler with registered shutdown hooks and 30s timeout"},
 
 	// Transport
@@ -62,7 +62,7 @@ var capabilityMeta = map[string]matrixEntry{
 	"email-gateway": {Category: "Patterns", Pattern: "Email Gateway", Description: "Abstract EmailGateway interface with nodemailer SMTP implementation"},
 
 	// Messaging
-	"kafka-consumer": {Category: "Messaging", Pattern: "Kafka Consumer", Description: "kafkajs consumer group with typed message handlers and graceful shutdown"},
+	"kafka-consumer": {Category: "Messaging", Pattern: "Kafka Consumer", Description: "kafkajs consumer group with typed message handlers and a shutdown() for you to register"},
 
 	// Infrastructure / DevOps
 	"docker":       {Category: "DevOps", Pattern: "Docker", Description: "Multi-stage Dockerfile (build + production) with docker-compose for dev"},

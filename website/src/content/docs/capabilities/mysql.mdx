@@ -18,7 +18,7 @@ Go (`adapter/mysqlrepo`):
 - `NewConnection(ConnectionConfig{DSN, MaxOpenConns, MaxIdleConns, ConnMaxLifetime}, logger)`, which returns a `*sql.DB` opened with the `mysql` driver from [go-sql-driver/mysql](https://github.com/go-sql-driver/mysql)
 - Defaults of 25 open connections, 5 idle, and a 5-minute connection lifetime. `MYSQL_MAX_OPEN_CONNS`, `MYSQL_MAX_IDLE_CONNS`, and `MYSQL_CONN_MAX_LIFETIME` (in seconds) override them. Zero keeps the default, and a negative value stops the service at startup
 - A `PingContext` with a 5-second timeout at startup
-- A shutdown hook that closes the pool. The generated `main` wires it
+- A shutdown hook that closes the pool. With `bootstrap` selected, the generated startup code opens the pool and registers the hook. Without it, `main` is a stub and the wiring is yours
 - The DSN comes from `MYSQL_DSN`. It carries the password, so it is environment-only
 
 TypeScript (`src/infrastructure/database/`):
@@ -41,7 +41,7 @@ err := db.QueryRowContext(ctx, "SELECT name FROM orders WHERE id = ?", orderID).
 
 MySQL uses `?` placeholders, not `$1`. Pass placeholders for every value. Never build the query with string concatenation.
 
-The startup wiring reads its settings from the platform config struct, so a service that adds `mysql` also needs `platform`.
+The startup wiring lives in `bootstrap` and reads its settings from the platform config struct, so a service that wants the pool opened for it needs `mysql`, `platform` and `bootstrap`.
 
 ## TypeScript Implementation
 

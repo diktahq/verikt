@@ -81,11 +81,16 @@ Per-client-IP rate limiting.
 </Tabs>
 
 ### `timeout`
-Context-based timeout middleware for HTTP handlers.
+A deadline on work that could hang.
 
-**What you get:** A middleware that sets a deadline on each request's context, replacing the chi `Timeout` the router applies by default. It does not write a 504: handlers must watch `ctx.Done()`.
-
-**Requires:** `http-api`
+<Tabs>
+<TabItem label="Go">
+**What you get:** A middleware that sets a deadline on each request's context, replacing the chi `Timeout` the router applies by default. Neither interrupts a handler: handlers must watch `ctx.Done()` and return. **Requires:** `http-api`
+</TabItem>
+<TabItem label="TypeScript">
+**What you get:** `withTimeout` and `withTimeoutFn`, which reject with `TimeoutError` after the deadline. The work itself keeps running: `Promise.race` stops waiting, it does not cancel.
+</TabItem>
+</Tabs>
 
 ### `api-versioning`
 API versioning support.
@@ -249,7 +254,7 @@ In-process domain event bus with publish/subscribe pattern.
 **What you get:** Event publisher and subscriber interface. `Publish` calls each handler in turn and stops at the first error, so the handlers after it do not run.
 </TabItem>
 <TabItem label="TypeScript">
-**What you get:** A typed bus on `eventemitter3`. `publish` runs every listener at once with `Promise.all`, so there is no ordering between them, and rejects if any of them does.
+**What you get:** A typed bus on `eventemitter3`. `publish` starts the listeners in order and awaits them together with `Promise.all`, so their async work interleaves and `publish` rejects if any of them does. A listener that throws before returning a promise stops `publish` there, and the listeners after it never start.
 </TabItem>
 </Tabs>
 
@@ -584,7 +589,7 @@ Test helper functions and an example service test file.
 ### `pre-commit`
 Pre-commit hook configuration.
 
-**What you get:** Go: a `.pre-commit-config.yaml` with an empty hook list for you to fill. TypeScript: a husky hook that runs `lint-staged`; husky is not installed for you and no lint-staged config ships.
+**What you get:** Go: a `.pre-commit-config.yaml` with an empty hook list for you to fill. TypeScript: `husky` and `lint-staged` in `devDependencies` and a `.husky/pre-commit` hook that runs `lint-staged`. Nothing turns the hook on (there is no `prepare` script), and no lint-staged config ships.
 
 <Aside type="tip">
 Use the interactive wizard (`verikt new my-service`) to explore capabilities with descriptions and smart suggestions. Or see the [Capabilities Matrix](/reference/capabilities-matrix/) for a condensed overview. To add capabilities to an existing project, see [Adding Capabilities](/guides/adding-capabilities/).

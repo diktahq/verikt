@@ -22,7 +22,7 @@ Go (`adapter/pgxrepo`):
 - `NewPool(ConnectionConfig{URL, MaxConns, MinConns, MaxConnLife}, logger)`, which returns a `*pgxpool.Pool` from [pgx](https://github.com/jackc/pgx) v5
 - Defaults of 25 max connections, 5 min connections, and a 30-minute maximum connection lifetime. `POSTGRES_MAX_CONNS` and `POSTGRES_MIN_CONNS` override the first two
 - A `Ping` with a 5-second timeout at startup
-- A shutdown hook that closes the pool. The generated `main` wires it
+- A shutdown hook that closes the pool. With `bootstrap` selected, the generated startup code opens the pool and registers the hook. Without it, `main` is a stub and the wiring is yours
 - The connection URL comes from `POSTGRES_URL`. It carries the password, so it is environment-only and cannot go in the YAML file
 
 TypeScript (`src/infrastructure/database/`):
@@ -45,7 +45,7 @@ err := pool.QueryRow(ctx, "SELECT name FROM orders WHERE id = $1", orderID).Scan
 
 Pass the request context to every query. That is how a cancelled request or an expired deadline stops the query instead of holding a pooled connection.
 
-The startup wiring reads its settings from the platform config struct, so a service that adds `postgres` also needs `platform`. The `platform` capability is listed under suggestions below.
+The startup wiring lives in `bootstrap` and reads its settings from the platform config struct, so a service that wants the pool opened for it needs `postgres`, `platform` and `bootstrap`.
 
 ## TypeScript Implementation
 

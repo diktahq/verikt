@@ -95,7 +95,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 | `health` | `/healthz` liveness and `/readyz` readiness. Go: a check per dependency with `health.Register`. TS: `setReady` flips readiness | Go, TS |
 | `observability` | Go: Prometheus metrics with a `promhttp` handler. TS: Node SDK auto-instrumented tracing, no metrics | Go, TS |
 | `audit-log` | Structured audit events. Go: through slog. TS: JSON lines on stdout | Go, TS |
-| `http-client` | Go: retry, timeout and circuit breaker. TS: a typed `fetch` wrapper with timeout and base URL | Go, TS |
+| `http-client` | Go: retry and timeout, and a circuit breaker you turn on with `WithCircuitBreaker`. TS: a typed `fetch` wrapper with timeout and base URL | Go, TS |
 
 ## UI & Communication
 
