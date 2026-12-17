@@ -396,7 +396,10 @@ func runInitWizard(opts *initCommandOptions, providerImpl provider.LanguageProvi
 	}
 
 	// Step 4: Smart suggestions.
-	suggestions := scaffold.ComputeSuggestions(selectedCaps)
+	suggestions, err := scaffold.ComputeSuggestions(tFS, selectedCaps)
+	if err != nil {
+		return fmt.Errorf("compute capability suggestions: %w", err)
+	}
 	if len(suggestions) > 0 {
 		suggOpts := make([]huh.Option[string], 0, len(suggestions))
 		for _, s := range suggestions {

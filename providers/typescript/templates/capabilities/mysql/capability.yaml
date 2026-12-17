@@ -8,8 +8,13 @@ variables:
     choices: ["prisma", "drizzle"]
 suggests:
   - migrations
-  - docker
+  - capability: docker
+    reason: "docker-compose runs a local MySQL"
   - repository
   - uuid
+  - capability: platform
+    reason: "Validated env config and structured logging with pino"
 conflicts:
   - sqlite
+  # Both write schema.prisma, drizzle.config.ts and the database client.
+  - postgres

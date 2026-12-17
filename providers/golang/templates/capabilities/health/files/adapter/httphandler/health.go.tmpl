@@ -3,27 +3,49 @@ package {{index .ArchPaths "HTTPHandlerPkg"}}
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 )
 
-const healthCheckTimeout = 5 * time.Second
+// healthCheckTimeout bounds each check on its own. Checks run concurrently,
+// so one dependency that hangs cannot spend the time the others need.
+const healthCheckTimeout = 2 * time.Second
 
 // HealthChecker can report its health status.
 type HealthChecker interface {
 	HealthCheck(ctx context.Context) error
 }
 
-// HealthHandler serves /healthz and /readyz endpoints.
-type HealthHandler struct {
-	mu       sync.RWMutex
-	checkers map[string]HealthChecker
+// HealthCheckFunc adapts a function to HealthChecker, so a client's own ping
+// registers directly: health.Register("postgres", HealthCheckFunc(pool.Ping)).
+type HealthCheckFunc func(ctx context.Context) error
+
+// HealthCheck calls f.
+func (f HealthCheckFunc) HealthCheck(ctx context.Context) error {
+	return f(ctx)
 }
 
-// NewHealthHandler creates a health handler.
-func NewHealthHandler() *HealthHandler {
-	return &HealthHandler{checkers: make(map[string]HealthChecker)}
+// HealthHandler serves /healthz and /readyz endpoints.
+type HealthHandler struct {
+	logger   *slog.Logger
+	mu       sync.RWMutex
+	checkers map[string]HealthChecker
+
+	// failing holds the checks whose last run failed, so an outage is logged
+	// when it starts and when it ends rather than on every probe.
+	stateMu sync.Mutex
+	failing map[string]bool
+}
+
+// NewHealthHandler creates a health handler. Failed checks are logged to
+// logger with their error, or to slog.Default() when logger is nil.
+func NewHealthHandler(logger *slog.Logger) *HealthHandler {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	return &HealthHandler{logger: logger, checkers: make(map[string]HealthChecker), failing: make(map[string]bool)}
 }
 
 // Register adds a named health checker.
@@ -42,9 +64,6 @@ func (h *HealthHandler) Liveness(w http.ResponseWriter, r *http.Request) {
 
 // Readiness checks all registered dependencies.
 func (h *HealthHandler) Readiness(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), healthCheckTimeout)
-	defer cancel()
-
 	h.mu.RLock()
 	checkers := make(map[string]HealthChecker, len(h.checkers))
 	for k, v := range h.checkers {
@@ -52,14 +71,24 @@ func (h *HealthHandler) Readiness(w http.ResponseWriter, r *http.Request) {
 	}
 	h.mu.RUnlock()
 
-	results := make(map[string]string, len(checkers))
+	// The response says only which check failed. The error goes to the log:
+	// a driver error carries hosts, addresses and database names, and /readyz
+	// answers anyone who can reach the port.
+	errs := runChecks(r.Context(), checkers)
+	if r.Context().Err() != nil {
+		// The client gave up, so the checks were cancelled rather than failed:
+		// recording them would log a failure and then a recovery for a
+		// dependency that never went down. No one is left to answer.
+		return
+	}
+	results := make(map[string]string, len(errs))
 	allOK := true
-	for name, checker := range checkers {
-		if err := checker.HealthCheck(ctx); err != nil {
-			results[name] = err.Error()
+	for name, err := range errs {
+		h.recordOutcome(r.Context(), name, err)
+		results[name] = "ok"
+		if err != nil {
+			results[name] = "fail"
 			allOK = false
-		} else {
-			results[name] = "ok"
 		}
 	}
 
@@ -76,4 +105,46 @@ func (h *HealthHandler) Readiness(w http.ResponseWriter, r *http.Request) {
 		"status": overall,
 		"checks": results,
 	})
+}
+
+// runChecks runs every check at once, each under its own healthCheckTimeout.
+func runChecks(ctx context.Context, checkers map[string]HealthChecker) map[string]error {
+	var (
+		mu   sync.Mutex
+		wg   sync.WaitGroup
+		errs = make(map[string]error, len(checkers))
+	)
+	for name, checker := range checkers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			checkCtx, cancel := context.WithTimeout(ctx, healthCheckTimeout)
+			defer cancel()
+			err := checker.HealthCheck(checkCtx)
+			mu.Lock()
+			errs[name] = err
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	return errs
+}
+
+// recordOutcome logs a check that starts failing at error level and one that
+// recovers at info level. A check that keeps failing logs at debug, so a
+// dependency that is down for an hour does not write a line per probe.
+func (h *HealthHandler) recordOutcome(ctx context.Context, name string, err error) {
+	h.stateMu.Lock()
+	wasFailing := h.failing[name]
+	h.failing[name] = err != nil
+	h.stateMu.Unlock()
+
+	switch {
+	case err != nil && !wasFailing:
+		h.logger.ErrorContext(ctx, "readiness check failed", slog.String("check", name), slog.Any("error", err))
+	case err != nil:
+		h.logger.DebugContext(ctx, "readiness check still failing", slog.String("check", name), slog.Any("error", err))
+	case wasFailing:
+		h.logger.InfoContext(ctx, "readiness check recovered", slog.String("check", name))
+	}
 }

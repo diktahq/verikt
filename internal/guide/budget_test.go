@@ -224,7 +224,7 @@ func budgetedFiles(t *testing.T, bc budgetCase) map[string]string {
 	if bc.opts.CatalogOnly {
 		return files
 	}
-	for category, content := range buildSplitContent(bc.opts).Categories {
+	for category, content := range splitContentFor(bc.opts).Categories {
 		files["claude/verikt-"+category+".md"] = content
 	}
 	return files

@@ -60,6 +60,12 @@ redis:
   # password is a credential: set REDIS_PASSWORD in the environment.
   db: 0
 {{- end}}
+{{- if .HasMongoDB}}
+
+mongodb:
+  # uri is a credential: set MONGODB_URI in the environment.
+  database: {{.ServiceName}}
+{{- end}}
 {{- if .HasMailpit}}
 
 mailpit:
@@ -81,6 +87,9 @@ mailpit:
 {{- end}}
 {{- if .HasPostgreSQL}}
 #   POSTGRES_URL              postgres://postgres:...@localhost:5432/{{.ServiceName}}?sslmode=disable
+{{- end}}
+{{- if .HasMongoDB}}
+#   MONGODB_URI               mongodb://localhost:27017 locally; mongodb://user:...@host:27017 with auth
 {{- end}}
 {{- if .HasRedis}}
 #   REDIS_PASSWORD            the Redis password, empty for a local instance without auth
@@ -128,6 +137,9 @@ mailpit:
 {{- if .HasRedis}}
 #   REDIS_ADDR                host:port
 #   REDIS_DB                  database number
+{{- end}}
+{{- if .HasMongoDB}}
+#   MONGODB_DATABASE          database name
 {{- end}}
 {{- if .HasMailpit}}
 #   MAILPIT_HOST              SMTP host

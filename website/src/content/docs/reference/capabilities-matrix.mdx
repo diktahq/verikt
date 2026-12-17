@@ -92,8 +92,8 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `health` | `/health` + `/ready` endpoints, component registration | Go, TS |
-| `observability` | OpenTelemetry traces + metrics, OTLP/gRPC export | Go, TS |
+| `health` | `/healthz` liveness and `/readyz` readiness. Go: a check per dependency with `health.Register`. TS: `setReady` flips readiness | Go, TS |
+| `observability` | Go: Prometheus metrics with a `promhttp` handler. TS: Node SDK auto-instrumented tracing, no metrics | Go, TS |
 | `audit-log` | Structured audit events, configurable retention | Go, TS |
 | `http-client` | Resilient HTTP client with retry + observability | Go, TS |
 
@@ -121,7 +121,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `platform` | Config, lifecycle, slog logging, PII redaction, live reload | Go, TS |
+| `platform` | Config, lifecycle, slog logging, PII redaction, OpenTelemetry SDK setup (Go), live reload | Go, TS |
 | `bootstrap` | Thin `main.go` + wiring in `internal/bootstrap/` | Go, TS |
 | `validation` | Input validation rules, error formatting | Go |
 | `uuid` | UUIDv7 generation, type-safe ID wrappers | Go, TS |
@@ -144,7 +144,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `docker` | `docker-compose.yml`, `.env.example` | Go, TS |
+| `docker` | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example` | Go, TS |
 | `devcontainer` | VS Code Dev Container, Docker config, extension recs | Go, TS |
 | `ci-github` | Issue templates, PR template | Go, TS |
 | `ci-gitlab` | `.gitlab-ci.yml` with build/test/lint/deploy stages | Go |
@@ -165,16 +165,16 @@ Some capabilities cannot coexist:
 
 ## Smart Suggestions
 
-When you select capabilities, verikt suggests what you might be missing:
+When you select capabilities, verikt suggests what you might be missing. The suggestions come from each capability's `suggests` list in its `capability.yaml`, so they differ slightly between Go and TypeScript:
 
 | If you select... | verikt suggests... | Why |
 |-----------------|--------------------|----|
-| Any transport capability | `platform` | Config, logging, lifecycle management |
+| `http-api`, `kafka-consumer` (and `grpc` in Go) | `platform`, `observability`, `linting` | Config and logging; production visibility; lint in CI |
 | `platform` | `bootstrap` | Testable wiring with thin main.go |
-| `http-api` | `rate-limiting`, `auth-jwt`, `cors`, `health` | API security and reliability |
-| `mysql`, `postgres` | `migrations`, `docker` | Schema management and local dev |
-| `mysql`, `redis`, `postgres` | `docker` | Local dev with dependencies |
-| Any transport | `ci-github`, `linting` | Code quality and CI/CD |
+| `http-api` | `rate-limiting`, `auth-jwt`, `cors`, `health`, `request-id`, `testing`, `docker` | API security, request correlation, and an app container |
+| `mysql`, `postgres` | `migrations`, `uuid`, `docker` | Schema management, time-sorted IDs, a local database container |
+| `redis`, `mongodb` | `docker` | A local container for the dependency |
+| `http-api`, `kafka-consumer` (TypeScript) | `ci-github` | GitHub Actions workflow that typechecks, tests, lints and builds |
 | `email-gateway` | `i18n`, `mailpit` | Translations and local testing |
 
 <Aside type="caution">

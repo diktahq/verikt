@@ -7,8 +7,22 @@ variables:
     description: "HTTP framework"
     choices: ["express", "fastify", "hono"]
 suggests:
-  - health
-  - request-id
-  - platform
+  - capability: health
+    reason: "Load balancers and orchestrators probe health endpoints before routing traffic"
+  - capability: request-id
+    reason: "A request ID ties together every log line one request produced"
+  - capability: platform
+    reason: "Validated env config and structured logging with pino"
   - graceful
-  - cors
+  - capability: cors
+    reason: "Browser clients are blocked without CORS headers"
+  - capability: rate-limiting
+    reason: "HTTP APIs need rate limiting to blunt abuse and retry storms"
+  - capability: auth-jwt
+    reason: "Most HTTP APIs need to verify who is calling"
+  - observability
+  - testing
+  - linting
+  - ci-github
+  - capability: docker
+    reason: "Builds the service from a Dockerfile and runs it with docker-compose on localhost:3000"

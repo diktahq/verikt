@@ -78,7 +78,14 @@ func (t Timeouts) readHeader() time.Duration {
 // registerAPI adds the JSON API routes. They are mounted in a group that
 // carries the request timeout; streaming routes contributed by capabilities are
 // mounted beside that group, so the timeout never cancels a stream.
+{{- if .HasHealth}}
+//
+// health serves /healthz and /readyz. The caller creates it so it can register
+// the checks /readyz runs.
+func NewRouter(logger *slog.Logger, timeouts Timeouts, registerAPI func(chi.Router), health *HealthHandler) chi.Router {
+{{- else}}
 func NewRouter(logger *slog.Logger, timeouts Timeouts, registerAPI func(chi.Router)) chi.Router {
+{{- end}}
 	timeouts = timeouts.withDefaults()
 	r := chi.NewRouter()
 
@@ -119,7 +126,12 @@ func NewRouter(logger *slog.Logger, timeouts Timeouts, registerAPI func(chi.Rout
 		{{- else}}
 		r.Use(middleware.Timeout(timeouts.Request))
 		{{- end}}
-		{{- if not .HasHealth}}
+		{{- if .HasHealth}}
+
+		// Health endpoints, served with or without the bootstrap capability.
+		r.Get("/healthz", health.Liveness)
+		r.Get("/readyz", health.Readiness)
+		{{- else}}
 
 		// Basic health check endpoints.
 		r.Get("/health/live", func(w http.ResponseWriter, _ *http.Request) {

@@ -17,6 +17,10 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 Use `event-bus` when you want domain components to communicate without direct coupling. A `OrderPlaced` event lets the billing, notification, and inventory components react independently without the order service knowing about them. Pair with `outbox` if events must survive process crashes.
 
+## Requirements & Suggestions
+
+**Suggests:** [`outbox`](/capabilities/outbox/), [`observability`](/capabilities/observability/)
+
 ## Add to Your Service
 
 ```bash

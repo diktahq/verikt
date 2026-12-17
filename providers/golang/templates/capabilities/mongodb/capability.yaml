@@ -2,7 +2,8 @@ name: mongodb
 description: "MongoDB connection and repository pattern using official Go driver"
 requires: []
 suggests:
-  - docker
+  - capability: docker
+    reason: "docker-compose runs a local MongoDB"
   - health
   - observability
   - platform

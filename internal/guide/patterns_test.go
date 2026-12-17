@@ -54,19 +54,19 @@ func TestStripTemplateDirectives_CollapsesBlankLines(t *testing.T) {
 }
 
 func TestExtractPatterns_NilFS(t *testing.T) {
-	result := ExtractPatterns(nil, []string{"http-api"})
+	result := ExtractPatterns(GenerateOptions{TemplateFS: nil, Capabilities: []string{"http-api"}})
 	assert.Empty(t, result)
 }
 
 func TestExtractPatterns_NoCaps(t *testing.T) {
 	fs := fstest.MapFS{}
-	result := ExtractPatterns(fs, nil)
+	result := ExtractPatterns(GenerateOptions{TemplateFS: fs, Capabilities: nil})
 	assert.Empty(t, result)
 }
 
 func TestExtractPatterns_UnknownCapability(t *testing.T) {
 	fs := fstest.MapFS{}
-	result := ExtractPatterns(fs, []string{"unknown-thing"})
+	result := ExtractPatterns(GenerateOptions{TemplateFS: fs, Capabilities: []string{"unknown-thing"}})
 	assert.Empty(t, result)
 }
 
@@ -92,7 +92,7 @@ func NewHandler(logger *slog.Logger) *Handler {
 		},
 	}
 
-	result := ExtractPatterns(fs, []string{"http-api"})
+	result := ExtractPatterns(GenerateOptions{TemplateFS: fs, Capabilities: []string{"http-api"}})
 	require.NotEmpty(t, result)
 	assert.Contains(t, result, "## Patterns")
 	assert.Contains(t, result, "HTTP Handler Pattern")
@@ -112,7 +112,7 @@ func TestExtractPatterns_MultipleCapabilities(t *testing.T) {
 		},
 	}
 
-	result := ExtractPatterns(fs, []string{"http-api", "mysql"})
+	result := ExtractPatterns(GenerateOptions{TemplateFS: fs, Capabilities: []string{"http-api", "mysql"}})
 	assert.Contains(t, result, "HTTP Handler Pattern")
 	assert.Contains(t, result, "MySQL Repository Pattern")
 }
@@ -135,7 +135,7 @@ func NewGateway(clients map[string]ServiceClient) *Gateway {
 		},
 	}
 
-	result := ExtractPatterns(fs, []string{"bff"})
+	result := ExtractPatterns(GenerateOptions{TemplateFS: fs, Capabilities: []string{"bff"}})
 	require.NotEmpty(t, result)
 	assert.Contains(t, result, "BFF Gateway Pattern")
 	assert.Contains(t, result, "type Gateway struct")

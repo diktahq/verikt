@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -353,8 +354,51 @@ func applyAdd(tFS fs.FS, plan *scaffold.CompositionPlan, cfg *config.VeriktConfi
 	if len(autoDeps) > 0 {
 		fmt.Printf("Auto-resolved dependencies: %s\n", strings.Join(autoDeps, ", "))
 	}
+	for _, note := range filesWrittenWithout(projectDir, cfg.Language, toAdd) {
+		fmt.Printf("Note: %s\n", note)
+	}
 
 	return nil
+}
+
+// dependentFiles lists, for a capability, the project files other templates
+// write differently once it is installed: each with the languages whose
+// version has the capability's part, and text that part contains.
+var dependentFiles = map[string][]struct {
+	file, marker, note string
+	languages          []string
+}{
+	"docker": {
+		{"Makefile", "docker-build", "Makefile was written without docker: add a docker-build target that runs docker build", []string{"go"}},
+		{".gitlab-ci.yml", "docker build", ".gitlab-ci.yml was written without docker: add the docker stage that builds and pushes the image", []string{"go"}},
+	},
+}
+
+// filesWrittenWithout names the project files written before a capability
+// being added was installed, which verikt add leaves alone as they may have
+// been edited. The project's own files decide: a Makefile may come from the
+// makefile capability or from the architecture.
+func filesWrittenWithout(projectDir, language string, added []string) []string {
+	var notes []string
+	for _, a := range added {
+		for _, dep := range dependentFiles[a] {
+			if !slices.Contains(dep.languages, language) {
+				continue
+			}
+			data, err := os.ReadFile(filepath.Join(projectDir, dep.file))
+			if errors.Is(err, fs.ErrNotExist) {
+				continue // nothing was written without the capability
+			}
+			if err != nil {
+				notes = append(notes, fmt.Sprintf("could not read %s to check it for %s: %v", dep.file, a, err))
+				continue
+			}
+			if !bytes.Contains(data, []byte(dep.marker)) {
+				notes = append(notes, dep.note)
+			}
+		}
+	}
+	return notes
 }
 
 // validateArchitecture fails with a clear error when verikt.yaml names no

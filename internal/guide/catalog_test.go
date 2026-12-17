@@ -230,33 +230,37 @@ func TestWriteWarnings_CriticalFirst(t *testing.T) {
 	}
 }
 
-func TestWriteSuggestions_ReflectsActualMissing(t *testing.T) {
+func TestWriteSuggestions_ListsWhatInstalledManifestsSuggest(t *testing.T) {
 	var b strings.Builder
-	writeSuggestions(&b, []string{"http-api"})
+	writeSuggestions(&b, guideSuggestions(GenerateOptions{TemplateFS: testCapFS(), Capabilities: []string{"http-api"}}))
 	output := b.String()
 	if !strings.Contains(output, "## Architecture Suggestions") {
-		t.Error("expected Architecture Suggestions section")
+		t.Fatalf("expected Architecture Suggestions section, got: %s", output)
 	}
-	if !strings.Contains(output, "**Add ") {
-		t.Error("expected numbered suggestion format")
-	}
-	// rate-limiting is a suggestion for http-api
-	if !strings.Contains(output, "rate-limiting") {
-		t.Error("expected rate-limiting suggestion for http-api")
+	// http-api's manifest suggests rate-limiting; the reason is its description.
+	if !strings.Contains(output, "**Add rate-limiting** — Rate limiter middleware") {
+		t.Errorf("expected rate-limiting with its description, got: %s", output)
 	}
 }
 
 func TestWriteSuggestions_EmptyWhenAllInstalled(t *testing.T) {
 	var b strings.Builder
-	// Provide capabilities that satisfy all suggestion rules triggered by http-api.
-	writeSuggestions(&b, []string{
-		"http-api", "platform", "bootstrap", "rate-limiting", "auth-jwt",
-		"testing", "docker", "ci-github", "linting", "cors", "health",
-		"observability", "request-id",
-	})
-	output := b.String()
-	if strings.Contains(output, "## Architecture Suggestions") {
+	writeSuggestions(&b, guideSuggestions(GenerateOptions{TemplateFS: testCapFS(), Capabilities: []string{"http-api", "rate-limiting", "auth-jwt", "cors"}}))
+	if output := b.String(); output != "" {
 		t.Errorf("expected no suggestions, got: %s", output)
+	}
+}
+
+func TestGuideSuggestions_ReportsAnUnreadableManifestAsANotice(t *testing.T) {
+	fsys := testCapFS()
+	fsys["templates/capabilities/http-api/capability.yaml"] = &fstest.MapFile{Data: []byte("name: http-api\nsuggests: {broken\n")}
+	var b, notices strings.Builder
+	writeSuggestions(&b, guideSuggestions(GenerateOptions{TemplateFS: fsys, Capabilities: []string{"http-api"}, Notices: &notices}))
+	if b.String() != "" {
+		t.Errorf("expected no suggestions section, got: %s", b.String())
+	}
+	if !strings.Contains(notices.String(), "http-api") {
+		t.Errorf("expected a notice naming http-api, got %q", notices.String())
 	}
 }
 

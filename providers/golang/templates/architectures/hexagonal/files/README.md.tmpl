@@ -56,6 +56,7 @@ make lint
 ```
 
 ## Configuration
+{{- if .HasBootstrap}}
 
 Copy the example config and adjust:
 
@@ -63,7 +64,13 @@ Copy the example config and adjust:
 cp config/config.yaml.example config.yaml
 ```
 
-Environment variables override config file values with the `APP_` prefix.
+Environment variables override the file, each under its own name, such as `LOG_LEVEL`. `config/config.yaml.example` lists every one this service reads.
+{{- else}}
+
+This service reads no configuration: `main` listens on `:8080` and opens no connections. Add the `bootstrap` capability to load `config.yaml` and environment variables.
+{{- end}}
+
+{{- if .HasDocker}}
 
 ## Docker
 
@@ -74,3 +81,4 @@ docker-compose up -d
 # Build the image
 make docker-build
 ```
+{{- end}}

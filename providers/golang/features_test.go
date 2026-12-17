@@ -56,7 +56,8 @@ func readGenerated(t *testing.T, dir, name string) string {
 
 func TestScaffold_GoVersionFromDetectedToolchain(t *testing.T) {
 	withFakeGo(t, "go1.26.3")
-	out, err := scaffoldWith(t, nil)
+	// docker writes the Dockerfile; its base image follows the same version.
+	out, err := scaffoldWith(t, map[string]string{"capabilities": "http-api,docker"})
 	require.NoError(t, err)
 	// major.minor only: go 1.26 is satisfied by every 1.26.x patch release, so
 	// collaborators on another patch do not trigger a toolchain switch.

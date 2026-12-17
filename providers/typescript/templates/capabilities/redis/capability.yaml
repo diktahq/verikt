@@ -1,4 +1,7 @@
 name: redis
 description: "Redis via ioredis — typed client with connection management"
 suggests:
-  - docker
+  - capability: docker
+    reason: "docker-compose runs a local Redis"
+  - capability: platform
+    reason: "Validated env config and structured logging with pino"

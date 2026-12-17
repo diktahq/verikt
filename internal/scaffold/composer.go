@@ -16,7 +16,7 @@ type CapabilityManifest struct {
 	Description      string                     `yaml:"description" json:"description"`
 	Variables        []VariableDefinition       `yaml:"variables,omitempty" json:"variables,omitempty"`
 	Requires         []string                   `yaml:"requires,omitempty" json:"requires,omitempty"`
-	Suggests         []string                   `yaml:"suggests,omitempty" json:"suggests,omitempty"`
+	Suggests         []SuggestedCapability      `yaml:"suggests,omitempty" json:"suggests,omitempty"`
 	Conflicts        []string                   `yaml:"conflicts,omitempty" json:"conflicts,omitempty"`
 	RequiresFeatures []string                   `yaml:"requires_features,omitempty" json:"requires_features,omitempty"`
 	Conditional      map[string]ConditionalRule `yaml:"conditional,omitempty" json:"conditional,omitempty"`
@@ -207,11 +207,18 @@ func ComposeProject(templateFS fs.FS, architecture string, capabilities []string
 		"ci-github":       "HasCIGitHub",
 		"pre-commit":      "HasPreCommit",
 		"devcontainer":    "HasDevContainer",
+		"docker":          "HasDocker",
 	}
 	for _, c := range capabilities {
 		if flag, ok := capFlagMap[c]; ok {
 			vars[flag] = true
 		}
+	}
+
+	// Templates that depend on the layout (the Dockerfile's build target, for
+	// one) branch on the architecture name. A caller-supplied value wins.
+	if _, ok := vars["Architecture"]; !ok {
+		vars["Architecture"] = architecture
 	}
 
 	// Inject ArchPaths so partials can reference architecture-aware paths.
@@ -394,34 +401,6 @@ func readDependencyManifest(templateFS fs.FS, name, requiredBy string) (*Capabil
 		return nil, fmt.Errorf("capability %q: %w", name, err)
 	}
 	return cm, nil
-}
-
-// Suggestions returns capabilities suggested by the selected set but not yet included.
-func Suggestions(templateFS fs.FS, capabilities []string) []string {
-	capSet := make(map[string]bool, len(capabilities))
-	for _, c := range capabilities {
-		capSet[c] = true
-	}
-	seen := map[string]bool{}
-	var suggestions []string
-	for _, cap := range capabilities {
-		capDir := path.Join("templates", "capabilities", cap)
-		data, err := fs.ReadFile(templateFS, path.Join(capDir, "capability.yaml"))
-		if err != nil {
-			continue
-		}
-		cm, err := ParseCapabilityManifest(data)
-		if err != nil {
-			continue
-		}
-		for _, s := range cm.Suggests {
-			if !capSet[s] && !seen[s] {
-				seen[s] = true
-				suggestions = append(suggestions, s)
-			}
-		}
-	}
-	return suggestions
 }
 
 // MissingFeature is one requires_features entry the target language version

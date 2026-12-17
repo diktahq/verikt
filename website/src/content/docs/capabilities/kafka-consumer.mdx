@@ -95,6 +95,10 @@ If your handler has side effects that must not be duplicated (writing to a datab
 If your Kafka consumer writes to a database, consider the [outbox](/capabilities/outbox/) pattern for the reverse direction — publishing events from database writes guarantees delivery even if the process crashes between the write and the publish.
 </Aside>
 
+## Requirements & Suggestions
+
+**Suggests:** [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/), [`linting`](/capabilities/linting/), [`docker`](/capabilities/docker/)
+
 ## Add to Your Service
 
 ```bash
@@ -109,5 +113,5 @@ verikt add kafka-consumer
   <Card title="graceful" href="/capabilities/graceful/">Graceful shutdown to prevent rebalancing storms and message loss.</Card>
   <Card title="outbox" href="/capabilities/outbox/">Transactional outbox for reliable event publishing from database writes.</Card>
   <Card title="idempotency" href="/capabilities/idempotency/">Deduplicate redelivered messages for safe at-least-once processing.</Card>
-  <Card title="observability" href="/capabilities/observability/">Trace Kafka message processing with OpenTelemetry.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus metrics for the service. The consumer is not instrumented, so message handling isn't measured until you add that.</Card>
 </CardGrid>

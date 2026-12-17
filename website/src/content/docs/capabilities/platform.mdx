@@ -1,11 +1,11 @@
 ---
 title: "platform capability"
-description: "Add the production infrastructure layer to your Go service — YAML config loading, lifecycle management, structured slog logging, PII redaction, and live reload."
+description: "Add the production infrastructure layer to your Go service — YAML config loading, lifecycle management, structured slog logging, PII redaction, OpenTelemetry SDK setup, and live reload."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`platform` adds the production infrastructure layer to your Go service: config, lifecycle, and structured logging in one capability.
+`platform` adds the production infrastructure layer to your Go service: config, lifecycle, structured logging and the OpenTelemetry SDK setup in one capability.
 
 ## What You Get
 
@@ -13,6 +13,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 - `lifecycle.App` with ordered startup/shutdown
 - Structured logging via `slog`
 - PII redaction log handler
+- `platform/observability/otel.go`: `InitProvider` sets up OpenTelemetry tracing and metrics with OTLP/gRPC export. [`bootstrap`](/capabilities/bootstrap/) calls it at startup and registers its shutdown; without `bootstrap`, call it from `main`
 - Live reload with `.air.toml`
 
 ## When to Use
@@ -21,7 +22,7 @@ Add `platform` to any production service — it's the foundation everything else
 
 ## Requirements & Suggestions
 
-**Suggests:** [`docker`](/capabilities/docker/), [`bootstrap`](/capabilities/bootstrap/)
+**Suggests:** [`bootstrap`](/capabilities/bootstrap/)
 
 <Aside type="caution">
 `platform` conflicts with `graceful` — platform includes its own shutdown manager.
@@ -39,6 +40,6 @@ verikt add platform
 
 <CardGrid>
   <Card title="bootstrap" href="/capabilities/bootstrap/">Composition Root pattern for testable dependency wiring.</Card>
-  <Card title="observability" href="/capabilities/observability/">OpenTelemetry tracing and metrics alongside platform logging.</Card>
+  <Card title="observability" href="/capabilities/observability/">Prometheus request, latency and error metrics.</Card>
   <Card title="health" href="/capabilities/health/">Health endpoints integrated with the platform lifecycle.</Card>
 </CardGrid>

@@ -1,68 +1,147 @@
 package scaffold
 
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"path"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
 // Suggestion represents a capability the user might want to add.
 type Suggestion struct {
 	Capability string
 	Reason     string
 }
 
-// SuggestionRule defines when to suggest a capability.
-type SuggestionRule struct {
-	// IfAny triggers the rule when any of these capabilities are selected.
-	IfAny []string
-	// Missing is the capability to suggest (skipped if already selected).
-	Missing string
-	// Reason explains why the suggestion is relevant.
-	Reason string
+// SuggestedCapability is one entry under suggests: in capability.yaml. It is
+// written either as a bare capability name or as a mapping that also says why
+// the two belong together:
+//
+//	suggests:
+//	  - health
+//	  - capability: rate-limiting
+//	    reason: "HTTP APIs need rate limiting to prevent abuse"
+//
+// With no reason, the suggested capability's own description is shown.
+type SuggestedCapability struct {
+	Capability string `yaml:"capability" json:"capability"`
+	Reason     string `yaml:"reason,omitempty" json:"reason,omitempty"`
 }
 
-var defaultSuggestionRules = []SuggestionRule{
-	{IfAny: []string{"http-api", "grpc", "kafka-consumer", "mysql", "redis"}, Missing: "platform", Reason: "Production services need config, logging, and lifecycle management"},
-	{IfAny: []string{"platform"}, Missing: "bootstrap", Reason: "Bootstrap pattern provides testable dependency wiring with thin main.go"},
-	{IfAny: []string{"http-api"}, Missing: "rate-limiting", Reason: "HTTP APIs benefit from rate limiting to prevent abuse"},
-	{IfAny: []string{"http-api"}, Missing: "auth-jwt", Reason: "HTTP APIs typically need authentication"},
-	{IfAny: []string{"http-api"}, Missing: "testing", Reason: "APIs need handler tests for reliability"},
-	{IfAny: []string{"mysql", "redis"}, Missing: "docker", Reason: "docker-compose simplifies local development with external dependencies"},
-	{IfAny: []string{"http-api", "grpc", "kafka-consumer"}, Missing: "ci-github", Reason: "CI/CD catches issues before they reach production"},
-	{IfAny: []string{"http-api", "grpc", "kafka-consumer"}, Missing: "linting", Reason: "Linting catches code quality issues early"},
-	{IfAny: []string{"http-api", "grpc"}, Missing: "docker", Reason: "Docker simplifies deployment and local development"},
-	{IfAny: []string{"postgres", "mysql"}, Missing: "uuid", Reason: "UUIDv7 provides database-friendly primary keys without index fragmentation"},
-	{IfAny: []string{"postgres", "mysql"}, Missing: "migrations", Reason: "Database schema changes should be versioned and reproducible"},
-	{IfAny: []string{"event-bus"}, Missing: "outbox", Reason: "Transactional outbox prevents event loss on process crash"},
-	{IfAny: []string{"http-client"}, Missing: "circuit-breaker", Reason: "Circuit breakers prevent cascade failures from flaky external services"},
-	{IfAny: []string{"http-client"}, Missing: "retry", Reason: "Retry with backoff handles transient failures gracefully"},
-	{IfAny: []string{"http-api"}, Missing: "cors", Reason: "Browser-facing APIs require CORS headers"},
-	{IfAny: []string{"http-api"}, Missing: "health", Reason: "Health endpoints enable orchestrator readiness probes"},
-	{IfAny: []string{"http-api", "grpc", "kafka-consumer"}, Missing: "observability", Reason: "Distributed tracing and metrics for production debugging"},
-	{IfAny: []string{"http-api", "grpc"}, Missing: "request-id", Reason: "Request ID propagation enables end-to-end request tracing"},
+// UnmarshalYAML accepts both forms. Unknown keys are refused so that a typo
+// such as "because:" fails loudly instead of dropping the reason.
+func (s *SuggestedCapability) UnmarshalYAML(node *yaml.Node) error {
+	switch node.Kind {
+	case yaml.ScalarNode:
+		s.Capability = strings.TrimSpace(node.Value)
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key, val := node.Content[i].Value, node.Content[i+1].Value
+			if node.Content[i+1].Kind != yaml.ScalarNode {
+				return fmt.Errorf("line %d: suggests %s must be text", node.Content[i+1].Line, key)
+			}
+			switch key {
+			case "capability":
+				s.Capability = strings.TrimSpace(val)
+			case "reason":
+				s.Reason = strings.TrimSpace(val)
+			default:
+				return fmt.Errorf("line %d: unknown suggests key %q (want capability, reason)", node.Content[i].Line, key)
+			}
+		}
+	default:
+		return fmt.Errorf("line %d: suggests entry must be a capability name or a {capability, reason} mapping", node.Line)
+	}
+	if s.Capability == "" {
+		return fmt.Errorf("line %d: suggests entry names no capability", node.Line)
+	}
+	return nil
 }
 
-// ComputeSuggestions returns capabilities the user might want based on their selections.
-func ComputeSuggestions(selected []string) []Suggestion {
+// ComputeSuggestions returns the capabilities that the selected ones suggest
+// in their capability.yaml, in selection order, each once. It leaves out any
+// that are already selected, and any that conflict with a selected one in
+// either direction: a suggestion the user cannot add is not a suggestion.
+// capability.yaml is the only source: the wizards of verikt new and verikt
+// init and every guide read suggestions from here.
+//
+// A selected capability with no manifest in templateFS is skipped: verikt.yaml
+// may name one this provider does not ship, and there is nothing to suggest
+// from. A manifest that exists but cannot be parsed is an error.
+func ComputeSuggestions(templateFS fs.FS, selected []string) ([]Suggestion, error) {
+	if templateFS == nil || len(selected) == 0 {
+		return nil, nil
+	}
 	selectedSet := make(map[string]bool, len(selected))
 	for _, s := range selected {
 		selectedSet[s] = true
 	}
-
-	seen := map[string]bool{}
-	var suggestions []Suggestion
-
-	for _, rule := range defaultSuggestionRules {
-		if selectedSet[rule.Missing] || seen[rule.Missing] {
+	excluded := maps.Clone(selectedSet)
+	var suggested []SuggestedCapability
+	for _, name := range selected {
+		cm, err := readSuggestionManifest(templateFS, name)
+		if err != nil {
+			return nil, err
+		}
+		if cm == nil {
 			continue
 		}
-		for _, trigger := range rule.IfAny {
-			if selectedSet[trigger] {
-				seen[rule.Missing] = true
-				suggestions = append(suggestions, Suggestion{
-					Capability: rule.Missing,
-					Reason:     rule.Reason,
-				})
-				break
+		for _, c := range cm.Conflicts {
+			excluded[c] = true
+		}
+		suggested = append(suggested, cm.Suggests...)
+	}
+	return suggestionsFrom(templateFS, suggested, selectedSet, excluded)
+}
+
+// suggestionsFrom keeps each suggested capability once, unless it is excluded
+// or its own manifest conflicts with a selected capability, and gives each the
+// pairing reason or, failing that, the target's description.
+func suggestionsFrom(templateFS fs.FS, suggested []SuggestedCapability, selected, excluded map[string]bool) ([]Suggestion, error) {
+	seen := map[string]bool{}
+	var suggestions []Suggestion
+	for _, sc := range suggested {
+		if excluded[sc.Capability] || seen[sc.Capability] {
+			continue
+		}
+		seen[sc.Capability] = true
+		target, err := readSuggestionManifest(templateFS, sc.Capability)
+		if err != nil {
+			return nil, err
+		}
+		reason := sc.Reason
+		if target != nil {
+			if slices.ContainsFunc(target.Conflicts, func(c string) bool { return selected[c] }) {
+				continue
+			}
+			if reason == "" {
+				reason = target.Description
 			}
 		}
+		suggestions = append(suggestions, Suggestion{Capability: sc.Capability, Reason: reason})
 	}
-	return suggestions
+	return suggestions, nil
+}
+
+// readSuggestionManifest returns nil, nil when name has no capability.yaml.
+func readSuggestionManifest(templateFS fs.FS, name string) (*CapabilityManifest, error) {
+	data, err := fs.ReadFile(templateFS, path.Join("templates", "capabilities", name, "capability.yaml"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read capability %q: %w", name, err)
+	}
+	cm, err := ParseCapabilityManifest(data)
+	if err != nil {
+		return nil, fmt.Errorf("capability %q: %w", name, err)
+	}
+	return cm, nil
 }
 
 // CapabilityWarning represents a potential issue with the selected capability combination.

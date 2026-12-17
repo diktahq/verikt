@@ -68,7 +68,7 @@ State is persisted between steps so the saga can resume after a process crash.
 
 ## How verikt Supports It
 
-The `saga` capability scaffolds the orchestrator, step executor, and compensation logic. It requires `event-bus` and suggests `outbox` for reliable event delivery and `observability` for tracing saga execution across services. See the [Capabilities Matrix](/reference/capabilities-matrix/).
+The `saga` capability scaffolds the orchestrator, step executor, and compensation logic. It requires `event-bus` and suggests `outbox` for reliable event delivery and `observability` for metrics. Saga steps are not instrumented; add spans or metrics around them if you need to see a saga's progress. See the [Capabilities Matrix](/reference/capabilities-matrix/).
 
 <Aside type="tip">
 Design compensation actions before writing the happy path. If you can't define a clear compensation for a step, reconsider whether that step belongs in a saga or should use a different consistency strategy.

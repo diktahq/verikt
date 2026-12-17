@@ -1,6 +1,26 @@
 // HTTP server.
 	httpTimeouts := httphandler.TimeoutsFromSeconds(cfg.HTTP.ReadTimeout, cfg.HTTP.WriteTimeout)
 	apiHandler := httphandler.NewHandler(logger)
-	router := httphandler.NewRouter(logger, httpTimeouts, apiHandler.RegisterRoutes)
+	{{- if .HasHealth}}
+	// /readyz checks every connection opened above.
+	health := httphandler.NewHealthHandler(logger)
+	{{- if .HasPostgreSQL}}
+	health.Register("postgres", httphandler.HealthCheckFunc(pool.Ping))
+	{{- end}}
+	{{- if .HasMySQL}}
+	health.Register("mysql", httphandler.HealthCheckFunc(db.PingContext))
+	{{- end}}
+	{{- if .HasRedis}}
+	health.Register("redis", httphandler.HealthCheckFunc(func(ctx context.Context) error {
+		return redisClient.Ping(ctx).Err()
+	}))
+	{{- end}}
+	{{- if .HasMongoDB}}
+	health.Register("mongodb", httphandler.HealthCheckFunc(func(ctx context.Context) error {
+		return mongoDB.Client().Ping(ctx, nil)
+	}))
+	{{- end}}
+	{{- end}}
+	router := httphandler.NewRouter(logger, httpTimeouts, apiHandler.RegisterRoutes{{if .HasHealth}}, health{{end}})
 	httpServer := httphandler.NewHTTPServer(fmt.Sprintf(":%d", cfg.HTTP.Port), router, httpTimeouts, logger)
 	app.Register("http-server", httpServer)

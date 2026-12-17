@@ -41,7 +41,7 @@ Go services benefit from the mesh's telemetry when combined with OpenTelemetry: 
 
 ## How verikt Supports It
 
-verikt doesn't scaffold service mesh configuration (that's infrastructure territory), but its `observability` capability generates OpenTelemetry instrumentation that integrates naturally with mesh-level telemetry. The `circuit-breaker` and `retry` capabilities provide in-process resilience that complements mesh-level policies. See [Capabilities](/concepts/capabilities/).
+verikt doesn't scaffold service mesh configuration (that's infrastructure territory), but its OpenTelemetry setup composes with mesh-level telemetry: in Go, `platform` exports spans over OTLP and `http-api` and `grpc` record server spans; in TypeScript, `observability` does both. The `circuit-breaker` and `retry` capabilities provide in-process resilience that complements mesh-level policies. See [Capabilities](/concepts/capabilities/).
 
 <Aside type="tip">
 Don't replace all in-process resilience with mesh policies. The mesh handles network-level concerns; your application code still needs to handle business-level failures that the mesh cannot see — like a downstream service returning 200 with an error payload.

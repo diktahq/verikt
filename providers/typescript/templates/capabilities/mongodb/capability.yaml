@@ -1,4 +1,5 @@
 name: mongodb
 description: "MongoDB via Mongoose — connection module and schema helpers"
 suggests:
-  - docker
+  - capability: docker
+    reason: "docker-compose runs a local MongoDB"

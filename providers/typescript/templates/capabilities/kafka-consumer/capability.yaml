@@ -2,4 +2,10 @@ name: kafka-consumer
 description: "kafkajs consumer group — typed message handlers, graceful shutdown, dead-letter support"
 suggests:
   - graceful
-  - platform
+  - capability: platform
+    reason: "Validated env config and structured logging with pino"
+  - observability
+  - capability: docker
+    reason: "docker-compose runs a local Kafka broker for the consumer"
+  - linting
+  - ci-github

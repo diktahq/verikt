@@ -234,12 +234,6 @@ func TestComposeProject_Minimal(t *testing.T) {
 	assert.Equal(t, "test-svc", plan.Vars["ServiceName"])
 }
 
-func TestSuggestions_NoCaps(t *testing.T) {
-	memFS := fstest.MapFS{}
-	suggestions := Suggestions(memFS, []string{})
-	assert.Empty(t, suggestions)
-}
-
 func TestValidateConditionalRules_NoDuplicates(t *testing.T) {
 	rules := map[string]ConditionalRule{
 		"os_root": {

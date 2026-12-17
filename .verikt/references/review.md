@@ -36,7 +36,7 @@ Severity: 🔴 MUST implement (production incident risk) · 🟡 SHOULD implemen
 - **http-api without health** → Production APIs behind load balancers or Kubernetes MUST have /healthz and /readyz endpoints.
 - **postgres without uuid** → Auto-increment IDs leak business data. Random UUIDs fragment B-tree indexes. Use UUIDv7 (time-sortable).
 - **kafka-consumer without graceful shutdown** → Ungraceful shutdown causes rebalancing storms and duplicate processing.
-- **any service without observability** → You cannot debug production without distributed tracing and structured metrics. Add at minimum: request-id + structured logging.
+- **any service without observability** → Logs alone do not show request rates, latency or where a request spent its time. Add at minimum: request-id + structured logging.
 - **external call without timeout** → Without context deadlines, a hung external call blocks your goroutine forever and exhausts your connection pool under load.
 
 ## Design Questions

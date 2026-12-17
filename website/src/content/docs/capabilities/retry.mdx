@@ -17,6 +17,10 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 Use `retry` for transient failures from external services — network blips, rate limit responses, temporary unavailability. Always pair with `idempotency` when retrying operations that mutate state — retrying a non-idempotent payment operation causes duplicate charges.
 
+## Requirements & Suggestions
+
+**Suggests:** [`circuit-breaker`](/capabilities/circuit-breaker/), [`observability`](/capabilities/observability/)
+
 ## Add to Your Service
 
 ```bash

@@ -15,6 +15,7 @@ import (
 func TestBuildContent_Hexagonal(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api", "mysql"},
 		Components: []config.Component{
 			{Name: "domain", In: []string{"domain/**"}, MayDependOn: []string{}},
@@ -396,7 +397,7 @@ func TestGenerateFromConfig_NilComponents(t *testing.T) {
 		Components:   nil,
 	}
 
-	err := GenerateFromConfig(dir, cfg, "claude")
+	err := GenerateFromConfig(dir, cfg, "claude", goTemplates())
 	require.NoError(t, err)
 
 	// Split output: index file should exist.
@@ -532,6 +533,7 @@ func TestBuildContent_EmptyCapabilities(t *testing.T) {
 func TestBuildContent_CatalogOnly(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api", "mysql"},
 		CatalogOnly:  true,
 	}
@@ -553,6 +555,7 @@ func TestBuildContent_CatalogOnly(t *testing.T) {
 func TestBuildContent_CatalogOnlyFalse_FullOutput(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		CatalogOnly:  false,
 	}
@@ -634,7 +637,7 @@ scope:
 		},
 	}
 
-	err := GenerateFromConfig(dir, cfg, "claude")
+	err := GenerateFromConfig(dir, cfg, "claude", goTemplates())
 	require.NoError(t, err)
 
 	// Claude target now produces split files.
@@ -744,7 +747,7 @@ func TestFullGuideWithDecisions(t *testing.T) {
 	}
 
 	// Claude target: split files.
-	err := GenerateFromConfig(dir, cfg, "claude")
+	err := GenerateFromConfig(dir, cfg, "claude", goTemplates())
 	require.NoError(t, err)
 
 	// Index file exists.
@@ -930,6 +933,7 @@ func TestBuildContent_CatalogOnly_IncludesDesignGuidance(t *testing.T) {
 func TestBuildContent_FullMode_IncludesDesignGuidance(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		CatalogOnly:  false,
 	}
@@ -1050,6 +1054,7 @@ func TestWriteSuggestedPrompts(t *testing.T) {
 func TestBuildContent_PromptedMode_IncludesSuggestedPrompts(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		GuideMode:    "prompted",
 	}
@@ -1061,6 +1066,7 @@ func TestBuildContent_PromptedMode_IncludesSuggestedPrompts(t *testing.T) {
 func TestBuildContent_PassiveMode_NoSuggestedPrompts(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		GuideMode:    "passive",
 	}
@@ -1071,6 +1077,7 @@ func TestBuildContent_PassiveMode_NoSuggestedPrompts(t *testing.T) {
 func TestBuildContent_AuditMode_NoSuggestedPrompts(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		GuideMode:    "audit",
 	}
@@ -1107,7 +1114,7 @@ func TestGenerateFromConfig_PropagatesGuideMode(t *testing.T) {
 		Guide:        config.GuideConfig{Mode: "prompted"},
 	}
 
-	err := GenerateFromConfig(dir, cfg, "claude")
+	err := GenerateFromConfig(dir, cfg, "claude", goTemplates())
 	require.NoError(t, err)
 
 	data, err := os.ReadFile(filepath.Join(dir, ".claude", "rules", "verikt-index.md"))
@@ -1122,7 +1129,7 @@ func TestGenerateFromConfig_AuditMode_IndexHasAuditInstructions(t *testing.T) {
 		Guide:        config.GuideConfig{Mode: "audit"},
 	}
 
-	err := GenerateFromConfig(dir, cfg, "claude")
+	err := GenerateFromConfig(dir, cfg, "claude", goTemplates())
 	require.NoError(t, err)
 
 	data, err := os.ReadFile(filepath.Join(dir, ".claude", "rules", "verikt-index.md"))
@@ -1137,6 +1144,7 @@ func TestGenerateFromConfig_AuditMode_IndexHasAuditInstructions(t *testing.T) {
 func TestBuildContent_ContainsGovernanceCheckpoint(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 	}
 
@@ -1148,6 +1156,7 @@ func TestBuildContent_ContainsGovernanceCheckpoint(t *testing.T) {
 func TestBuildContent_GovernanceCheckpointBeforeArchitecture(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 	}
 
@@ -1163,6 +1172,7 @@ func TestBuildContent_GovernanceCheckpointBeforeArchitecture(t *testing.T) {
 func TestBuildContent_GovernanceCheckpoint_PassiveMode(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		GuideMode:    "passive",
 	}
@@ -1188,6 +1198,7 @@ func TestBuildContent_GovernanceCheckpoint_AuditMode(t *testing.T) {
 func TestBuildContent_GovernanceCheckpoint_PromptedMode(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		GuideMode:    "prompted",
 	}
@@ -1204,7 +1215,7 @@ func TestBuildSplitContent_IndexContainsGovernanceCheckpoint(t *testing.T) {
 		Capabilities: []string{"http-api"},
 	}
 
-	err := GenerateFromConfig(dir, cfg, "claude")
+	err := GenerateFromConfig(dir, cfg, "claude", goTemplates())
 	require.NoError(t, err)
 
 	data, err := os.ReadFile(filepath.Join(dir, ".claude", "rules", "verikt-index.md"))
@@ -1221,7 +1232,7 @@ func TestBuildSplitContent_GovernanceCheckpointBeforeArchitecture(t *testing.T) 
 		Capabilities: []string{"http-api"},
 	}
 
-	err := GenerateFromConfig(dir, cfg, "claude")
+	err := GenerateFromConfig(dir, cfg, "claude", goTemplates())
 	require.NoError(t, err)
 
 	data, err := os.ReadFile(filepath.Join(dir, ".claude", "rules", "verikt-index.md"))

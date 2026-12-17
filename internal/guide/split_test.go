@@ -5,22 +5,27 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/diktahq/verikt/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
+// splitContentFor builds split content the way Generate does, with the
+// suggestions the options' capabilities produce.
+func splitContentFor(opts GenerateOptions) SplitContent {
+	return buildSplitContent(opts, guideSuggestions(opts))
+}
+
 func TestBuildSplitContent_CorrectFileCount(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api", "mysql", "auth-jwt"},
-		Components: []config.Component{
-			{Name: "domain", In: []string{"domain/**"}, MayDependOn: []string{}},
-		},
 	}
 
-	sc := buildSplitContent(opts)
+	sc := splitContentFor(opts)
 
 	assert.NotEmpty(t, sc.Index)
 	// http-api -> http, mysql -> data, auth-jwt -> security
@@ -33,6 +38,7 @@ func TestBuildSplitContent_CorrectFileCount(t *testing.T) {
 func TestBuildIndexContent_CompactSummary(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api", "mysql"},
 		Components: []config.Component{
 			{Name: "domain", In: []string{"domain/**"}, MayDependOn: []string{}},
@@ -63,13 +69,16 @@ func TestBuildIndexContent_CompactSummary(t *testing.T) {
 func TestBuildCategoryContent_CorrectGlobs(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 	}
 
-	content := buildCategoryContent("http", []string{"http-api"}, opts)
+	content := buildCategoryContent("http", []string{"http-api"}, opts, nil)
 
-	assert.Contains(t, content, `"internal/handler/**"`)
-	assert.Contains(t, content, `"adapter/httphandler/**"`)
+	// Where hexagonal's http-api templates write: the handlers and the spec.
+	// The layer that owns the handlers, and the spec outside every layer.
+	assert.True(t, strings.HasPrefix(content, "---\npaths:\n  - \"adapter/**\"\n  - \"api/**\"\n---\n"), "got:\n%s", content)
+	assert.NotContains(t, content, `"internal/handler/**"`, "layered's directory does not exist in a hexagonal project")
 	assert.Contains(t, content, "# verikt — HTTP & Transport")
 	assert.Contains(t, content, "http-api")
 	assert.Contains(t, content, "## Adding Code")
@@ -122,6 +131,7 @@ func TestSplitVsMonolithic_NonClaude(t *testing.T) {
 		ProjectDir:   dir,
 		Target:       "cursor",
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api", "mysql"},
 	}
 
@@ -155,6 +165,7 @@ func TestSplitCleanup_RemovesOldFile(t *testing.T) {
 		ProjectDir:   dir,
 		Target:       "claude",
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 	}
 
@@ -188,27 +199,18 @@ func TestCatalogOnly_StaysMonolithic(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(dir, ".claude", "rules", "verikt-index.md"))
 }
 
-func TestGlobsForCategory(t *testing.T) {
-	globs := globsForCategory("http")
-	assert.Contains(t, globs, "internal/handler/**")
-	assert.Contains(t, globs, "adapter/httphandler/**")
-
-	// Unknown category returns wildcard.
-	globs = globsForCategory("nonexistent")
-	assert.Equal(t, []string{"**/*"}, globs)
-}
-
 func TestBuildSplitContent_OnlyInstalledCategories(t *testing.T) {
+	// With the templates every category could be written, so only the
+	// installed capability's category may appear.
 	opts := GenerateOptions{
 		Architecture: "flat",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"testing"},
 	}
+	assert.Equal(t, []string{"quality"}, mapKeys(splitContentFor(opts).Categories))
 
-	sc := buildSplitContent(opts)
-
-	// Only quality category should be present.
-	assert.Len(t, sc.Categories, 1)
-	assert.Contains(t, sc.Categories, "quality")
+	opts.Capabilities = []string{"postgres"}
+	assert.Equal(t, []string{"data"}, mapKeys(splitContentFor(opts).Categories))
 }
 
 func TestSplitFileTokenCompliance(t *testing.T) {
@@ -217,21 +219,24 @@ func TestSplitFileTokenCompliance(t *testing.T) {
 		ProjectDir:   dir,
 		Target:       "claude",
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{
 			"http-api", "mysql", "redis", "auth-jwt", "cors",
 			"rate-limiting", "health", "observability", "docker", "testing",
-		},
-		Components: []config.Component{
-			{Name: "domain", In: []string{"domain/**"}, MayDependOn: []string{}},
-			{Name: "service", In: []string{"service/**"}, MayDependOn: []string{"domain"}},
-			{Name: "adapters", In: []string{"adapter/**"}, MayDependOn: []string{"domain"}},
 		},
 	}
 
 	require.NoError(t, Generate(opts))
 
+	// Every category file is under test: one left out would pass unchecked.
 	entries, err := os.ReadDir(filepath.Join(dir, ".claude", "rules"))
 	require.NoError(t, err)
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	assert.ElementsMatch(t, []string{"verikt-index.md", "verikt-http.md", "verikt-data.md", "verikt-security.md",
+		"verikt-resilience.md", "verikt-quality.md"}, names)
 
 	for _, e := range entries {
 		if !strings.HasPrefix(e.Name(), "verikt-") {
@@ -278,6 +283,7 @@ func TestBuildIndexContent_WithFeatures(t *testing.T) {
 func TestBuildIndexContent_WithoutFeatures(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"http-api"},
 		Components: []config.Component{
 			{Name: "domain", In: []string{"domain/**"}, MayDependOn: []string{}},
@@ -292,15 +298,15 @@ func TestBuildIndexContent_WithoutFeatures(t *testing.T) {
 func TestCategoryContent_HasPathsFrontmatter(t *testing.T) {
 	opts := GenerateOptions{
 		Architecture: "hexagonal",
+		TemplateFS:   goTemplates(),
 		Capabilities: []string{"mysql"},
 	}
 
-	content := buildCategoryContent("data", []string{"mysql"}, opts)
+	content := buildCategoryContent("data", []string{"mysql"}, opts, nil)
 
 	// Claude Code scopes a rule with a `paths:` YAML list; it ignores `globs:`,
 	// which made every category file load in every session.
-	assert.True(t, strings.HasPrefix(content, "---\npaths:\n  - \"internal/repository/**\"\n"), "got:\n%s", content)
-	assert.Contains(t, content, "  - \"adapter/*repo/**\"\n")
+	assert.True(t, strings.HasPrefix(content, "---\npaths:\n  - \"adapter/**\"\n---\n"), "got:\n%s", content)
 	assert.NotContains(t, content, "globs:")
 }
 
@@ -319,7 +325,7 @@ func claudeRuleNames(t *testing.T, dir string) []string {
 // Code would keep loading the stale rules.
 func TestWriteSplit_RemovesStaleCategoryFiles(t *testing.T) {
 	dir := t.TempDir()
-	opts := GenerateOptions{ProjectDir: dir, Target: "claude", Architecture: "hexagonal", Capabilities: []string{"http-api", "mysql"}}
+	opts := GenerateOptions{ProjectDir: dir, Target: "claude", Architecture: "hexagonal", TemplateFS: goTemplates(), Capabilities: []string{"http-api", "mysql"}}
 	require.NoError(t, Generate(opts))
 	require.FileExists(t, filepath.Join(dir, ".claude", "rules", "verikt-data.md"))
 
@@ -333,7 +339,7 @@ func TestWriteSplit_RemovesStaleCategoryFiles(t *testing.T) {
 // switching back removes verikt.md.
 func TestClaudeRules_SwitchingCatalogOnlyLeavesNoStaleFiles(t *testing.T) {
 	dir := t.TempDir()
-	full := GenerateOptions{ProjectDir: dir, Target: "claude", Architecture: "hexagonal", Capabilities: []string{"http-api"}}
+	full := GenerateOptions{ProjectDir: dir, Target: "claude", Architecture: "hexagonal", TemplateFS: goTemplates(), Capabilities: []string{"http-api"}}
 	require.NoError(t, Generate(full))
 
 	require.NoError(t, Generate(GenerateOptions{ProjectDir: dir, Target: "claude", CatalogOnly: true}))
@@ -357,7 +363,7 @@ func TestClaudeRules_KeepsUserFiles(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(rulesDir, name), []byte(content), 0o644))
 	}
 
-	require.NoError(t, Generate(GenerateOptions{ProjectDir: dir, Target: "claude", Architecture: "hexagonal", Capabilities: []string{"http-api"}}))
+	require.NoError(t, Generate(GenerateOptions{ProjectDir: dir, Target: "claude", Architecture: "hexagonal", TemplateFS: goTemplates(), Capabilities: []string{"http-api"}}))
 	require.NoError(t, Generate(GenerateOptions{ProjectDir: dir, Target: "claude", CatalogOnly: true}))
 
 	for name, content := range user {
@@ -365,4 +371,20 @@ func TestClaudeRules_KeepsUserFiles(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, content, string(data))
 	}
+}
+
+// A category file lists what the installed capabilities' manifests suggest,
+// limited to suggestions in its own category: rate-limiting is resilience.
+func TestCategorySuggestionsComeFromCapabilityManifests(t *testing.T) {
+	opts := GenerateOptions{
+		Architecture: "hexagonal",
+		Capabilities: []string{"http-api", "health"},
+		TemplateFS:   withGoArchitecture(t, testCapFS(), "hexagonal"),
+	}
+	// Each category file needs a file of its capability to scope its paths to.
+	opts.TemplateFS.(fstest.MapFS)["templates/capabilities/http-api/files/adapter/httphandler/handler.go.tmpl"] = &fstest.MapFile{Data: []byte("package httphandler\n")}
+	opts.TemplateFS.(fstest.MapFS)["templates/capabilities/health/files/adapter/httphandler/health.go.tmpl"] = &fstest.MapFile{Data: []byte("package httphandler\n")}
+	sc := splitContentFor(opts)
+	assert.Contains(t, sc.Categories["resilience"], "- **Add rate-limiting** — Rate limiter middleware")
+	assert.NotContains(t, sc.Categories["http"], "**Add rate-limiting**")
 }

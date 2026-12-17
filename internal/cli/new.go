@@ -301,7 +301,10 @@ func runCompositionWizard(opts *newCommandOptions) (map[string]interface{}, erro
 	}
 
 	// Step 4: Suggestions.
-	suggestions := scaffold.ComputeSuggestions(selectedCaps)
+	suggestions, err := scaffold.ComputeSuggestions(tFS, selectedCaps)
+	if err != nil {
+		return nil, fmt.Errorf("compute capability suggestions: %w", err)
+	}
 	if len(suggestions) > 0 {
 		suggOpts := make([]huh.Option[string], 0, len(suggestions))
 		for _, s := range suggestions {

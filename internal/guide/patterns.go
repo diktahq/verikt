@@ -47,47 +47,31 @@ var patternLabel = map[string]string{
 	"encryption":     "Encryption Pattern",
 }
 
-// ExtractPatterns reads template files from the embedded FS for the given
-// capabilities and returns formatted pattern guidance.
-func ExtractPatterns(templateFS fs.FS, capabilities []string) string {
-	if templateFS == nil || len(capabilities) == 0 {
+// ExtractPatterns reads the installed capabilities' template files from
+// opts.TemplateFS and returns them as pattern guidance. In the scaffold layout
+// each pattern names the file it becomes and its package clause names that
+// file's package; with layers of the project's own neither is known, so the
+// source line is left out and the package name stays a placeholder.
+func ExtractPatterns(opts GenerateOptions) string {
+	if opts.TemplateFS == nil || len(opts.Capabilities) == 0 {
 		return ""
 	}
+	layout := layoutFor(opts)
 
 	var b strings.Builder
 	b.WriteString("## Patterns\n\n")
 	b.WriteString("Follow these patterns extracted from the project's templates.\n\n")
 
 	found := false
-	for _, cap := range capabilities {
-		files, ok := capabilityTemplateMap[cap]
+	for _, capName := range opts.Capabilities {
+		files, ok := capabilityTemplateMap[capName]
 		if !ok {
 			continue
 		}
-		label := patternLabel[cap]
-		if label == "" {
-			label = cap + " Pattern"
-		}
-
 		for _, relPath := range files {
-			fullPath := path.Join("templates", "capabilities", cap, "files", relPath)
-			content, err := fs.ReadFile(templateFS, fullPath)
-			if err != nil {
-				continue
+			if writePatternFile(&b, opts.TemplateFS, layout, capName, relPath) {
+				found = true
 			}
-
-			stripped := StripTemplateDirectives(string(content))
-			stripped = strings.TrimSpace(stripped)
-			if stripped == "" {
-				continue
-			}
-
-			found = true
-			fmt.Fprintf(&b, "### %s\n\n", label)
-			fmt.Fprintf(&b, "Source: `%s`\n\n", strings.TrimSuffix(relPath, ".tmpl"))
-			b.WriteString("```go\n")
-			b.WriteString(stripped)
-			b.WriteString("\n```\n\n")
 		}
 	}
 
@@ -96,6 +80,62 @@ func ExtractPatterns(templateFS fs.FS, capabilities []string) string {
 	}
 
 	return b.String()
+}
+
+// writePatternFile writes one capability template as a pattern section and
+// reports whether it wrote anything. The file's path and package are named
+// only where the project says that file lives.
+func writePatternFile(b *strings.Builder, fsys fs.FS, layout *scaffoldLayout, capName, relPath string) bool {
+	fullPath := path.Join("templates", "capabilities", capName, "files", relPath)
+	content, err := fs.ReadFile(fsys, fullPath)
+	if err != nil {
+		return false // this provider does not ship the Go template
+	}
+
+	source := strings.TrimSuffix(relPath, ".tmpl")
+	placed := layout
+	if layout != nil {
+		source = layout.mapper.Map(source)
+		if !layout.isPlaced(source) {
+			placed = nil
+		}
+	}
+	stripped := strings.TrimSpace(StripTemplateDirectives(resolveArchPaths(string(content), placed)))
+	if stripped == "" {
+		return false
+	}
+
+	label := patternLabel[capName]
+	if label == "" {
+		label = capName + " Pattern"
+	}
+	fmt.Fprintf(b, "### %s\n\n", label)
+	if placed != nil {
+		fmt.Fprintf(b, "Source: `%s`\n\n", source)
+	}
+	b.WriteString("```go\n")
+	b.WriteString(stripped)
+	b.WriteString("\n```\n\n")
+	return true
+}
+
+// reArchPath matches {{index .ArchPaths "Key"}}, which templates use for an
+// architecture-dependent package name or import path.
+var reArchPath = regexp.MustCompile(`\{\{-?\s*index\s+\.ArchPaths\s+"(\w+)"\s*-?\}\}`)
+
+// resolveArchPaths fills in ArchPaths references from the layout, or with a
+// <Key> placeholder when there is none. StripTemplateDirectives would
+// otherwise delete them and leave "package " with no name.
+func resolveArchPaths(content string, layout *scaffoldLayout) string {
+	return reArchPath.ReplaceAllStringFunc(content, func(match string) string {
+		key := reArchPath.FindStringSubmatch(match)[1]
+		if layout != nil {
+			if v, ok := layout.archPaths[key]; ok && v != "" {
+				return v
+			}
+		}
+		return "<" + key + ">"
+	})
 }
 
 // reBlockDirective matches {{ if ... }}...{{ end }} and {{ range ... }}...{{ end }} blocks.

@@ -26,7 +26,7 @@ Framework is chosen during scaffold (Express, Fastify, or Hono). **What you get:
 </TabItem>
 </Tabs>
 
-**Suggests:** `rate-limiting`, `auth-jwt`, `cors`, `health`, `request-id`
+**Suggests:** `rate-limiting`, `auth-jwt`, `cors`, `health`, `observability`, `request-id`, `platform`, `testing`, `linting`, `docker`. TypeScript also suggests `graceful` and `ci-github`.
 
 ### `grpc`
 gRPC service with [buf](https://buf.build/) tooling.
@@ -38,7 +38,7 @@ GraphQL API with [gqlgen](https://gqlgen.com/) code generation.
 
 **What you get:** gqlgen config, schema definition, resolver scaffolding, playground for development.
 
-**Suggests:** `auth-jwt`, `observability`, `health`, `docker`
+**Suggests:** `auth-jwt`, `observability`, `health`
 
 ### `websocket`
 WebSocket server support.
@@ -131,7 +131,7 @@ Uses [Mongoose ODM](https://mongoosejs.com/). **What you get:** Mongoose connect
 </TabItem>
 </Tabs>
 
-**Suggests:** `docker`, `health`, `observability`
+**Suggests:** `docker`, `health`, `observability`, `platform`
 
 ### `sqlite`
 SQLite database for embedded or single-node applications.
@@ -180,7 +180,7 @@ AWS S3 object storage client.
 
 **What you get:** S3 client setup, upload/download operations, presigned URLs, multipart upload support.
 
-**Requires:** `config` · **Suggests:** `docker`, `observability`
+**Suggests:** `platform`, `observability`
 
 ### `migrations`
 Versioned database schema changes with up/down migrations.
@@ -193,8 +193,6 @@ Uses [golang-migrate](https://github.com/golang-migrate/migrate). **What you get
 Uses [Prisma Migrate](https://www.prisma.io/docs/concepts/components/prisma-migrate). **What you get:** Migration files generated from schema changes, `prisma migrate dev` for development, `prisma migrate deploy` for production.
 </TabItem>
 </Tabs>
-
-**Suggests:** `docker`
 
 ### `repository`
 Data access abstraction with a base implementation covering common CRUD operations.
@@ -323,7 +321,7 @@ Row-level tenant isolation with tenant context middleware.
 
 **What you get:** Tenant middleware, context-based tenant propagation, query scoping helpers.
 
-**Requires:** `http-api`, `config` · **Suggests:** `auth-jwt`, `observability`
+**Requires:** `http-api` · **Suggests:** `auth-jwt`, `observability`
 
 ### `request-id`
 Request ID propagation.
@@ -342,9 +340,16 @@ Health check and readiness endpoints.
 **Requires:** `http-api`
 
 ### `observability`
-OpenTelemetry traces and metrics.
+Production visibility beyond logs. The two languages ship different halves.
 
-**What you get:** OTLP/gRPC export, trace propagation, metric collection.
+<Tabs>
+<TabItem label="Go">
+Uses [Prometheus](https://prometheus.io/). **What you get:** `requests_total`, `request_duration_seconds` and `errors_total` collectors, and a `promhttp` handler to mount for scraping. Tracing setup is part of `platform`, not this capability.
+</TabItem>
+<TabItem label="TypeScript">
+Uses [OpenTelemetry](https://opentelemetry.io/). **What you get:** `@opentelemetry/sdk-node` with Node auto-instrumentation and OTLP/HTTP trace export. No metrics.
+</TabItem>
+</Tabs>
 
 ### `audit-log`
 Audit logging for sensitive operations.
@@ -427,9 +432,9 @@ The production infrastructure layer.
 
 Every service needs config loading, structured logging, lifecycle management, and graceful shutdown. Most services implement these ad-hoc, inconsistently, and with subtle gaps — the logger that doesn't redact PII, the shutdown that doesn't wait for in-flight requests. `platform` implements them correctly once, as a composable capability every service gets the same way.
 
-**What you get:** YAML config loading with capability-aware struct fields, `lifecycle.App` with ordered startup/shutdown, structured logging via `slog`, PII redaction log handler, live reload with `.air.toml`.
+**What you get:** YAML config loading with capability-aware struct fields, `lifecycle.App` with ordered startup/shutdown, structured logging via `slog`, PII redaction log handler, OpenTelemetry SDK setup with OTLP/gRPC export (started by `bootstrap`), live reload with `.air.toml`.
 
-**Suggests:** `docker`, `bootstrap`
+**Suggests:** `bootstrap`
 
 ### `bootstrap`
 The [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) pattern.
@@ -457,7 +462,7 @@ Feature flag evaluation with local config fallback.
 
 **What you get:** Flag evaluator, YAML-based flag definitions, context-aware evaluation.
 
-**Requires:** `config` · **Suggests:** `observability`
+**Suggests:** `platform`, `observability`
 
 ### `scheduler`
 Cron-style periodic task scheduling.
@@ -469,14 +474,12 @@ Cron-style periodic task scheduling.
 ### `docker`
 Local development environment.
 
-**What you get:** `docker-compose.yml` with service dependencies, `.env.example` for environment variables.
+**What you get:** A multi-stage `Dockerfile` for every architecture, `docker-compose.yml` with a container for each selected `mysql`, `postgres`, `redis`, `mongodb`, `kafka-consumer` or `mailpit`, ports published on `127.0.0.1` only, and a `.dockerignore` that keeps `.env` and `.git` out of the build. The app container reaches each backing service by its compose name and starts once they pass their healthchecks.
 
 ### `devcontainer`
 VS Code Dev Container for consistent development environments.
 
 **What you get:** `.devcontainer/devcontainer.json`, Docker configuration, extension recommendations.
-
-**Suggests:** `docker`
 
 ### `ci-github`
 GitHub workflow and templates.
@@ -495,7 +498,7 @@ Bitbucket Pipelines CI/CD configuration.
 
 **What you get:** `bitbucket-pipelines.yml` with build, test, and deploy steps.
 
-**Suggests:** `linting`, `testing`, `docker`
+**Suggests:** `linting`, `testing`
 
 ### `makefile`
 Makefile with common development targets.

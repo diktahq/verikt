@@ -22,9 +22,10 @@ coverage-integration.out
 .DS_Store
 Thumbs.db
 
-# Environment
+# Environment: real credentials stay local; the template is tracked
 .env
-.env.local
+.env.*
+!.env.example
 
 # Vendor (uncomment if not vendoring)
 # vendor/

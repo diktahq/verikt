@@ -1,21 +1,31 @@
 ---
 title: "observability capability"
-description: "Add OpenTelemetry distributed tracing and metrics to your Go service with OTLP/gRPC export and trace propagation."
+description: "Add Prometheus request, latency and error metrics to your Go service, with a promhttp handler you mount for scraping."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`observability` adds OpenTelemetry traces and metrics to your Go service with OTLP export ready for Jaeger, Grafana, or any OTel-compatible backend.
+`observability` adds Prometheus metrics to your Go service: counters and a latency histogram registered at startup, and a handler that serves them for scraping.
 
 ## What You Get
 
-- OTLP/gRPC export
-- Trace propagation
-- Metric collection
+- `platform/observability/metrics.go` with `requests_total`, `request_duration_seconds` and `errors_total`, namespaced by service name
+- `observability.Handler()`, the `promhttp` handler, for you to mount on a route such as `/metrics`
+- `NewMetrics` called from `main`; recording into the collectors is yours to wire into middleware
+
+## Where OpenTelemetry Lives
+
+<Aside>
+In Go, OpenTelemetry is not part of `observability`. The OTel SDK setup (`InitProvider`, OTLP/gRPC trace and metric export) ships with [`platform`](/capabilities/platform/), and [`bootstrap`](/capabilities/bootstrap/) starts it. `http-api` and `grpc` mount OTel instrumentation, which records spans once that provider is running. In TypeScript, `observability` is the OpenTelemetry piece: Node SDK auto-instrumentation with OTLP/HTTP trace export, and no metrics.
+</Aside>
 
 ## When to Use
 
-You cannot debug production without distributed tracing. Add `observability` to any service that handles requests or processes events — it gives you the data to answer "why is this slow?" and "where did this request fail?".
+Logs tell you what happened to one request. Add `observability` when you need request rates, latency distributions and error counts across all of them, scraped by Prometheus or anything that reads its format.
+
+## Requirements & Suggestions
+
+**Suggests:** [`health`](/capabilities/health/)
 
 ## Add to Your Service
 
@@ -28,7 +38,7 @@ verikt add observability
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="request-id" href="/capabilities/request-id/">Request IDs for log correlation alongside traces.</Card>
-  <Card title="health" href="/capabilities/health/">Health endpoints alongside observability metrics.</Card>
-  <Card title="platform" href="/capabilities/platform/">Platform lifecycle and structured logging.</Card>
+  <Card title="request-id" href="/capabilities/request-id/">Request IDs for correlating log lines.</Card>
+  <Card title="health" href="/capabilities/health/">Health endpoints beside the metrics endpoint.</Card>
+  <Card title="platform" href="/capabilities/platform/">OpenTelemetry SDK setup, lifecycle and structured logging.</Card>
 </CardGrid>

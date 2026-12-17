@@ -92,6 +92,16 @@ func TestTemplateCompilation(t *testing.T) {
 		// Clean
 		{"clean", []string{"platform", "bootstrap", "http-api", "health"}},
 		{"clean", []string{"platform", "bootstrap", "http-api", "postgres", "health"}},
+		// mongodb opens its client in bootstrap and is checked by /readyz, so
+		// its import path must resolve in every architecture.
+		{"hexagonal", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		{"layered", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		{"clean", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		{"flat", []string{"platform", "bootstrap", "http-api", "health", "mongodb"}},
+		// Without health nothing registers the database for readiness, so the
+		// client is used only to disconnect it.
+		{"hexagonal", []string{"platform", "bootstrap", "http-api", "mongodb"}},
+		{"hexagonal", []string{"platform", "bootstrap", "mongodb"}},
 
 		// Capabilities that contribute bootstrap partials or config sections but
 		// had no combo here. mailpit shipped a partial that declared a provider
@@ -102,6 +112,14 @@ func TestTemplateCompilation(t *testing.T) {
 		{"hexagonal", []string{"platform", "bootstrap", "http-api", "i18n"}},
 		{"hexagonal", []string{"platform", "bootstrap", "http-api", "i18n", "email-gateway", "mailpit"}},
 		{"hexagonal", []string{"platform", "bootstrap", "grpc", "postgres", "redis", "kafka-consumer", "mailpit"}},
+
+		// Without bootstrap each architecture's own main creates the health
+		// handler and passes it to the router.
+		{"layered", []string{"http-api", "health"}},
+		{"clean", []string{"http-api", "health"}},
+		{"hexagonal", []string{"http-api", "health", "docker"}},
+		// bootstrap registers each connection it opens as a readiness check.
+		{"hexagonal", []string{"platform", "bootstrap", "http-api", "health", "postgres", "mysql", "redis"}},
 
 		// Flat
 		{"flat", []string{"http-api", "health", "makefile"}},
