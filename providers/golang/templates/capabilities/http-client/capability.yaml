@@ -1,5 +1,5 @@
 name: http-client
-description: "HTTP client with retry, timeout, and circuit breaker"
+description: "HTTP client with retry and timeout, and an opt-in circuit breaker"
 requires: []
 suggests:
   - circuit-breaker

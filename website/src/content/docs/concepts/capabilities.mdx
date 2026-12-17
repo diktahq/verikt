@@ -76,9 +76,9 @@ Token bucket rate limiter.
 **Requires:** `http-api`
 
 ### `timeout`
-Context-based timeout middleware for HTTP handlers and service calls.
+Context-based timeout middleware for HTTP handlers.
 
-**What you get:** Timeout middleware, a configurable request timeout, context cancellation propagation.
+**What you get:** A middleware that sets a deadline on each request's context, replacing the chi `Timeout` the router applies by default. It does not write a 504: handlers must watch `ctx.Done()`.
 
 **Requires:** `http-api`
 
@@ -195,7 +195,7 @@ Uses [Prisma Migrate](https://www.prisma.io/docs/concepts/components/prisma-migr
 </Tabs>
 
 ### `repository`
-Data access abstraction with a base implementation covering common CRUD operations.
+Data access abstraction: repository interfaces for your domain layer.
 
 <Tabs>
 <TabItem label="Go">
@@ -211,7 +211,7 @@ Uses an abstract `PrismaBaseRepository` class. **What you get:** Abstract base w
 ### `squirrel`
 Fluent SQL query builder for Go — type-safe query construction without string concatenation.
 
-Uses [Squirrel](https://github.com/Masterminds/squirrel). **What you get:** Query builder setup, `QB()` helper with PostgreSQL-aware placeholder formatting (`$1`, `$2`), examples for SELECT/INSERT/UPDATE with dynamic WHERE clauses.
+Uses [Squirrel](https://github.com/Masterminds/squirrel). **What you get:** Query builder setup, `QB()` helper with PostgreSQL-aware placeholder formatting (`$1`, `$2`), and one SELECT example in its doc comment.
 
 **Suggests:** `postgres`, `mysql`
 
@@ -227,7 +227,7 @@ Uses [sqlc](https://sqlc.dev/). **What you get:** `sqlc.yaml` config and empty `
 ### `kafka-consumer`
 Kafka consumer with handler pattern.
 
-**What you get:** Consumer group setup, message handler interface, graceful shutdown with drain, config for brokers/topics/consumer group.
+**What you get:** Consumer group setup, message handler interface, config for brokers, topics and consumer group. On shutdown the consumer is closed, not drained.
 
 ### `nats`
 [NATS](https://nats.io/) messaging for core pub/sub and request-reply.
@@ -272,7 +272,7 @@ Circuit breaker pattern for external service calls.
 ### `retry`
 Retry logic with backoff strategies.
 
-**What you get:** Retry wrapper with exponential backoff, jitter, max attempts configuration.
+**What you get:** Retry wrapper with exponential backoff and max attempts. Go adds jitter; TypeScript's p-retry does not by default.
 
 ### `bulkhead`
 Concurrency limiter using semaphore pattern for load isolation.
@@ -298,11 +298,11 @@ Standalone graceful shutdown manager.
 ## Security
 
 ### `auth-jwt`
-JWT authentication middleware.
+JWT authentication.
 
-**What you get:** Middleware that validates JWT tokens, claims extraction into request context, route-level authentication.
+**What you get:** Go: middleware that validates tokens against a JWKS endpoint and puts the subject in the request context; you mount it on the routes that need it. TypeScript: an HS256 `verifyToken` function, no middleware.
 
-**Requires:** `http-api`
+**Requires:** `http-api` (Go)
 
 ### `oauth2`
 OAuth2 authorization code flow.
@@ -357,9 +357,9 @@ Audit logging for sensitive operations.
 **What you get:** Audit log writer, structured audit events written through slog.
 
 ### `http-client`
-Resilient HTTP client with retry and observability.
+Outbound HTTP client.
 
-**What you get:** HTTP client with retry, timeout, and a circuit breaker built in.
+**What you get:** Go: retry and timeout, and a circuit breaker you turn on with `WithCircuitBreaker`. TypeScript: a typed `fetch` wrapper with a timeout and base URL, no retry.
 
 **Suggests:** `circuit-breaker`, `retry`
 
@@ -373,9 +373,9 @@ Type-safe HTML templating with [templ](https://templ.guide/) — server-rendered
 **Requires:** `http-api` · **Suggests:** `htmx`, `static-assets`
 
 ### `htmx`
-[HTMX](https://htmx.org/) request and response helpers for server-driven partial rendering. Your layout loads the htmx script.
+[HTMX](https://htmx.org/) request and response helpers for server-driven partial rendering. The `templ` layout loads htmx 2.0.4.
 
-**What you get:** HTMX response helpers, partial rendering patterns, swap configuration.
+**What you get:** HTMX request detection and response helpers, partial rendering patterns.
 
 **Requires:** `http-api`, `templ` · **Suggests:** `static-assets`
 
@@ -465,9 +465,9 @@ Feature flag evaluation from an in-memory flag map.
 **Suggests:** `platform`, `observability`
 
 ### `scheduler`
-Interval-based periodic task scheduling.
+Periodic task scheduling.
 
-**What you get:** Fixed-interval scheduler, task registration, configurable intervals.
+**What you get:** Go: a fixed-interval scheduler with task registration. TypeScript: node-cron jobs on cron expressions.
 
 ## Development & DevOps
 
@@ -489,7 +489,7 @@ GitHub workflow and templates.
 ### `ci-gitlab`
 GitLab CI/CD pipeline configuration.
 
-**What you get:** `.gitlab-ci.yml` with lint, test, build, and docker stages.
+**What you get:** `.gitlab-ci.yml` with lint, test and build stages. With `docker` it adds a stage that builds the image and pushes it to the registry from `main`.
 
 **Suggests:** `docker`, `linting`, `testing` · **Conflicts:** `ci-github`
 
@@ -532,7 +532,7 @@ Test helper functions and an example service test file.
 ### `pre-commit`
 Pre-commit hook configuration.
 
-**What you get:** Pre-commit hooks for golangci-lint, gofumpt, and conventional commit message checks.
+**What you get:** Go: a `.pre-commit-config.yaml` with an empty hook list for you to fill. TypeScript: a husky hook that runs `lint-staged`; husky is not installed for you and no lint-staged config ships.
 
 <Aside type="tip">
 Use the interactive wizard (`verikt new my-service`) to explore capabilities with descriptions and smart suggestions. Or see the [Capabilities Matrix](/reference/capabilities-matrix/) for a condensed overview. To add capabilities to an existing project, see [Adding Capabilities](/guides/adding-capabilities/).

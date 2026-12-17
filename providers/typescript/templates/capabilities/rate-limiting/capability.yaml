@@ -1,5 +1,5 @@
 name: rate-limiting
-description: "Per-route rate limiting — express-rate-limit / @fastify/rate-limit based on framework"
+description: "Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount"
 variables:
   - name: HttpFramework
     type: string

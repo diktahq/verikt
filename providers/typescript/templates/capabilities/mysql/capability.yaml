@@ -1,5 +1,5 @@
 name: mysql
-description: "MySQL via Prisma ORM or Drizzle — schema, client singleton, migrations"
+description: "MySQL via Prisma ORM or Drizzle — schema file and client singleton"
 variables:
   - name: OrmLibrary
     type: string

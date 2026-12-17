@@ -34,7 +34,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 | `sse` | SSE handler, event formatting, keep-alive, `/events` route | Go |
 | `bff` | Service aggregation from `BFF_SERVICES` and `Routes()`, wired in bootstrap | Go |
 | `cors` | CORS middleware, configurable origins/methods/headers | Go, TS |
-| `rate-limiting` | Token bucket limiter, per-client-IP limits | Go, TS |
+| `rate-limiting` | Go: per-client-IP token bucket middleware. TS: `express-rate-limit` or `@fastify/rate-limit`, 100 requests a minute per IP, exported for you to mount | Go, TS |
 | `timeout` | Timeout middleware, single request timeout, context cancellation (Go); `withTimeout` Promise.race wrapper, no cancellation (TypeScript) | Go, TS |
 | `api-versioning` | Header/path-based versioning strategies | Go |
 
@@ -42,9 +42,9 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `postgres` | Connection pool, health checks, repository scaffold (pgx in Go, Prisma or Drizzle in TypeScript) | Go, TS |
-| `mysql` | Connection pooling, health checks, repository scaffold (database/sql in Go, Prisma or Drizzle in TypeScript) | Go, TS |
-| `squirrel` | Fluent SQL query builder, dynamic WHERE clauses, complex joins | Go |
+| `postgres` | Go: pgx connection pool with a startup ping. TS: Prisma or Drizzle client | Go, TS |
+| `mysql` | Go: `database/sql` pool with a startup ping. TS: Prisma or Drizzle client | Go, TS |
+| `squirrel` | Squirrel query builder set to the database's placeholder format | Go |
 | `sqlc` | Type-safe database access from SQL files, compile-time query validation | Go |
 | `mongodb` | Client connection, collection abstractions (official driver in Go); Mongoose connect/disconnect helpers (TypeScript) | Go, TS |
 | `sqlite` | Embedded SQLite, query helpers (modernc.org in Go); `getDatabase()` connection helper (better-sqlite3 in TypeScript) | Go, TS |
@@ -52,14 +52,14 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 | `redis` | Client setup and lifecycle hooks (go-redis in Go, ioredis in TypeScript) | Go, TS |
 | `elasticsearch` | Client setup; index, search and delete one document at a time | Go |
 | `s3` | S3 client, upload/download/delete | Go |
-| `migrations` | Migration runner, version tracking (golang-migrate in Go, Prisma Migrate in TypeScript) | Go, TS |
-| `repository` | Repository interface, base CRUD (Go generics in Go, abstract PrismaBaseRepository in TypeScript) | Go, TS |
+| `migrations` | Go: golang-migrate runner, PostgreSQL only. TS: a Prisma or Drizzle migrations directory, written with `postgres` or `mysql` | Go, TS |
+| `repository` | Go: generic `Repository[T, ID]` and paginated interfaces, no implementation. TS: a `BaseRepository` interface and abstract Prisma and Drizzle base classes | Go, TS |
 
 ### Messaging & Events
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `kafka-consumer` | Consumer group, handler pattern, graceful drain | Go, TS |
+| `kafka-consumer` | Consumer group and handler pattern; the consumer is closed on shutdown, not drained | Go, TS |
 | `nats` | Core NATS publisher/subscriber, pub/sub and request-reply | Go |
 | `event-bus` | In-process event publisher, subscriber interface, synchronous dispatch (Go) | Go, TS |
 | `outbox` | Transactional outbox, relay worker, at-least-once delivery | Go, TS |
@@ -82,7 +82,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `auth-jwt` | JWT middleware, claims extraction, route-level auth | Go, TS |
+| `auth-jwt` | Go: JWKS-validating middleware you mount on routes. TS: an HS256 `verifyToken` function, no middleware | Go, TS |
 | `oauth2` | OAuth2 authorization code flow, token exchange, token introspection | Go |
 | `encryption` | AES-256-GCM encrypt/decrypt helpers | Go, TS |
 | `multi-tenancy` | Tenant middleware, context propagation, TenantResolver | Go |
@@ -138,7 +138,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
 | `feature-flags` | Flag evaluator, in-memory flag map | Go |
-| `scheduler` | Interval-based scheduler, task registration, configurable intervals | Go, TS |
+| `scheduler` | Go: interval-based tasks. TS: node-cron jobs on cron expressions | Go, TS |
 
 ### Development & DevOps
 
@@ -147,12 +147,12 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 | `docker` | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example` | Go, TS |
 | `devcontainer` | VS Code Dev Container, Docker config, extension recs | Go, TS |
 | `ci-github` | Issue templates, PR template (Go); GitHub Actions workflow (TypeScript) | Go, TS |
-| `ci-gitlab` | `.gitlab-ci.yml` with lint/test/build/docker stages | Go |
+| `ci-gitlab` | `.gitlab-ci.yml` with lint, test and build stages, and a docker stage when `docker` is selected | Go |
 | `ci-bitbucket` | `bitbucket-pipelines.yml` with build/test steps | Go |
 | `makefile` | Build, test, lint, run, clean targets | Go, TS |
 | `linting` | Curated linter config (golangci-lint in Go, ESLint in TypeScript; Prettier is a TypeScript dev dependency) | Go, TS |
 | `testing` | Test helpers (Ptr, MustJSON, FixedTime), example service test file (Go); Vitest config only (TypeScript) | Go, TS |
-| `pre-commit` | Pre-commit hooks for format, lint, conventional commits (Go); husky hook running `lint-staged`, no config shipped (TypeScript) | Go, TS |
+| `pre-commit` | Go: `.pre-commit-config.yaml` with an empty hook list. TS: a husky hook running `lint-staged`, not installed, no lint-staged config | Go, TS |
 
 ## Conflicts
 

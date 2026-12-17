@@ -28,7 +28,7 @@ Go (`adapter/pgxrepo`):
 TypeScript (`src/infrastructure/database/`):
 
 - Prisma (the default): a shared `PrismaClient` with `connectDatabase()` and `disconnectDatabase()`
-- Drizzle (`OrmLibrary=drizzle`): a client on the [postgres.js](https://github.com/porsager/postgres) driver, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`
+- Drizzle (`OrmLibrary=drizzle`): a client on the [postgres.js](https://github.com/porsager/postgres) driver, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`. Drizzle's `connectDatabase()` does nothing: the postgres.js driver connects on the first query, so a wrong `DATABASE_URL` surfaces there, not at startup
 - A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables
 
 Not included: a repository layer, a health check, and schema models for your domain. The generated `main` does not call the TypeScript connect functions.
@@ -52,7 +52,7 @@ The startup wiring reads its settings from the platform config struct, so a serv
 The TypeScript capability uses Prisma by default. The client is generated from `schema.prisma`, so add a model there and run `npx prisma generate` before you query it.
 
 ```typescript
-import { connectDatabase, disconnectDatabase, prisma } from './infrastructure/database/prisma';
+import { connectDatabase, disconnectDatabase, prisma } from './infrastructure/database/prisma.js';
 
 await connectDatabase();
 
@@ -66,8 +66,8 @@ Pass `--set OrmLibrary=drizzle` when you scaffold to get Drizzle instead. Drizzl
 
 ```typescript
 import { eq } from 'drizzle-orm';
-import { db } from './infrastructure/database/drizzle';
-import { examples } from './infrastructure/database/schema';
+import { db } from './infrastructure/database/drizzle.js';
+import { examples } from './infrastructure/database/schema.js';
 
 const rows = await db.select().from(examples).where(eq(examples.id, id));
 ```

@@ -17,7 +17,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## When to Use
 
-Use `oauth2` when your service needs to act as an OAuth2 client (logging users in via Google, GitHub, or an identity provider) or serve as an authorization server for machine-to-machine flows.
+Use `oauth2` when your service logs users in through an identity provider such as Google or GitHub, or accepts access tokens it checks with the provider's introspection endpoint. It is not an authorization server and has no client-credentials flow. The introspection middleware accepts any token the provider reports active; it does not check the audience, client or scope, so add that check for the tokens your service should accept.
 
 ## Requirements & Suggestions
 

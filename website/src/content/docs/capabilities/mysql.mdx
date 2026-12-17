@@ -24,7 +24,7 @@ Go (`adapter/mysqlrepo`):
 TypeScript (`src/infrastructure/database/`):
 
 - Prisma (the default): a shared `PrismaClient` with `connectDatabase()` and `disconnectDatabase()`
-- Drizzle (`OrmLibrary=drizzle`): a client on a [mysql2](https://github.com/sidorares/node-mysql2) promise pool, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`
+- Drizzle (`OrmLibrary=drizzle`): a client on a [mysql2](https://github.com/sidorares/node-mysql2) promise pool, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`. Drizzle's `connectDatabase()` does nothing: the mysql2 driver connects on the first query, so a wrong `DATABASE_URL` surfaces there, not at startup
 - A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables
 
 Not included: a repository layer, a health check, and schema models. The generated `main` does not call the TypeScript connect functions.
@@ -48,7 +48,7 @@ The startup wiring reads its settings from the platform config struct, so a serv
 The Prisma path is the same as `postgres`. Add a model to `schema.prisma`, run `npx prisma generate`, and query through the shared client.
 
 ```typescript
-import { connectDatabase, disconnectDatabase, prisma } from './infrastructure/database/prisma';
+import { connectDatabase, disconnectDatabase, prisma } from './infrastructure/database/prisma.js';
 
 await connectDatabase();
 
@@ -62,8 +62,8 @@ With Drizzle, queries run through the `mysql2` pool and use the `examples` table
 
 ```typescript
 import { eq } from 'drizzle-orm';
-import { db } from './infrastructure/database/drizzle';
-import { examples } from './infrastructure/database/schema';
+import { db } from './infrastructure/database/drizzle.js';
+import { examples } from './infrastructure/database/schema.js';
 
 const rows = await db.select().from(examples).where(eq(examples.id, id));
 ```

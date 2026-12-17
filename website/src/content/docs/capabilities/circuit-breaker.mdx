@@ -58,7 +58,7 @@ The breaker opens after `MaxFailures` consecutive failures. A success resets the
 The TypeScript capability wraps a single async function. The wrapper returns a function with the same arguments, so call sites change only where they call it.
 
 ```typescript
-import { withCircuitBreaker } from './infrastructure/resilience/circuit-breaker';
+import { withCircuitBreaker } from './infrastructure/resilience/circuit-breaker.js';
 
 const fetchOrderSafe = withCircuitBreaker(fetchOrder, { timeout: 5000 });
 
@@ -71,10 +71,10 @@ While the circuit is open, the call rejects without running `fetchOrder`. Handle
 
 Retry and circuit breaking handle different failures, and they compose in one order. Retry wraps the individual call and handles a single transient error. The circuit breaker wraps the retried call. When retry gives up, that counts as one failure against the breaker, and the breaker accumulates those failures across callers over time.
 
-The reverse order hides the problem. A breaker outside the retry sees only the final outcome, and a breaker inside the retry sees every attempt, which trips it on noise.
+The reverse order, a breaker inside the retry, counts every attempt, so one slow patch trips it on noise. The `http-client` capability's own breaker sits inside its retry loop in that way: if you need a breaker around whole calls, leave `WithCircuitBreaker` off and wrap the client with this one.
 
 <Aside type="tip">
-Pair `circuit-breaker` with [`retry`](/capabilities/retry/) for the full resilience stack. Retry handles transient blips, and the breaker handles sustained degradation.
+Pair `circuit-breaker` with [`retry`](/capabilities/retry/). Retry handles transient blips, and the breaker handles sustained degradation.
 </Aside>
 
 ## Requirements & Suggestions

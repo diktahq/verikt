@@ -9,7 +9,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## Why Redis
 
-The problem Redis solves is latency and contention on hot data. A database query that takes 10ms at low load can take 200ms under traffic when many requests hit the same rows. Redis holds that data in memory and returns it in under a millisecond, which takes load off the database and keeps response times steady as traffic grows.
+The problem Redis solves is latency and contention on hot data. A query that is fast at low load slows down when many requests hit the same rows. Redis holds that data in memory, so repeated reads stop reaching the database.
 
 Pub/sub is a different use case. Redis supports it natively, but it is fire-and-forget. If no subscriber is connected when a message is published, the message is gone. If you need durable delivery with consumer groups and replay, use [Kafka](/capabilities/kafka-consumer/) or [event-bus](/capabilities/event-bus/).
 
@@ -53,7 +53,7 @@ if errors.Is(err, redis.Nil) {
 The TypeScript capability uses [ioredis](https://github.com/redis/ioredis). The client is created on first use and connects when you call `connectCache()`, so the module can be imported without a reachable Redis.
 
 ```typescript
-import { connectCache, disconnectCache, getRedisClient } from './infrastructure/cache/redis';
+import { connectCache, disconnectCache, getRedisClient } from './infrastructure/cache/redis.js';
 
 await connectCache();
 

@@ -94,7 +94,7 @@ var capabilityMeta = map[string]matrixEntry{
 
 	// Integration
 	"email-gateway": {Category: "Integration", Pattern: "Email Gateway", Description: "Adapter pattern for email sending with provider abstraction"},
-	"http-client":   {Category: "Integration", Pattern: "HTTP Client", Description: "Resilient HTTP client with retry, timeout, and circuit breaker"},
+	"http-client":   {Category: "Integration", Pattern: "HTTP Client", Description: "HTTP client with retry and timeout; circuit breaker opt-in via WithCircuitBreaker"},
 	"mailpit":       {Category: "Integration", Pattern: "Mailpit", Description: "Local SMTP capture with web UI for email testing"},
 
 	// Testing

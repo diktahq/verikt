@@ -44,13 +44,13 @@ var capabilityMeta = map[string]matrixEntry{
 	"circuit-breaker": {Category: "Resilience", Pattern: "Circuit Breaker", Description: "opossum — prevents cascade failures from slow external services"},
 	"retry":           {Category: "Resilience", Pattern: "Retry with Backoff", Description: "p-retry — exponential backoff for transient failures; no jitter by default"},
 	"timeout":         {Category: "Resilience", Pattern: "Timeout", Description: "Promise.race timeout wrapper for any async operation"},
-	"idempotency":     {Category: "Resilience", Pattern: "Idempotency Keys", Description: "Redis-backed store — prevents duplicate side effects on retry"},
+	"idempotency":     {Category: "Resilience", Pattern: "Idempotency Keys", Description: "Redis result cache by key — a later retry gets the stored result; concurrent duplicates both run"},
 
 	// Security
-	"rate-limiting": {Category: "Security", Pattern: "Rate Limiting", Description: "Global rate limiter — express-rate-limit or @fastify/rate-limit"},
+	"rate-limiting": {Category: "Security", Pattern: "Rate Limiting", Description: "100 requests a minute per IP — express-rate-limit or @fastify/rate-limit, exported for you to mount"},
 	"auth-jwt":      {Category: "Security", Pattern: "JWT Authentication", Description: "jose — JWT sign and verify helpers; no HTTP middleware is shipped"},
 	"cors":          {Category: "Security", Pattern: "CORS", Description: "Cross-origin headers — framework-specific middleware"},
-	"audit-log":     {Category: "Security", Pattern: "Audit Log", Description: "Append-only structured audit trail for compliance and forensics"},
+	"audit-log":     {Category: "Security", Pattern: "Audit Log", Description: "Audit events as JSON lines on stdout; retention is up to your log pipeline"},
 	"encryption":    {Category: "Security", Pattern: "Encryption", Description: "AES-256-GCM via Node crypto — no external deps"},
 
 	// Patterns

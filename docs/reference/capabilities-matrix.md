@@ -27,7 +27,7 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 | `http-api` | Chi router, middleware chain, OpenAPI spec | RFC 7807 errors, pagination, structured responses |
 | `grpc` | Protocol Buffers, buf tooling, interceptors | Unary/stream handlers, reflection for dev |
 | `graphql` | gqlgen config, schema, resolver stub | Schema-first code generation |
-| `kafka-consumer` | Consumer group, handler pattern | Graceful shutdown, message routing |
+| `kafka-consumer` | Consumer group, handler pattern | Consumer closed on shutdown, message routing |
 | `nats` | NATS publisher and subscriber (`nats.go`) | Pub/sub, request-reply |
 | `websocket` | WebSocket hub with connection management, `/ws` route | Same-origin upgrade, broadcast, per-connection deadlines outside the request timeout; requires `http-api` |
 | `sse` | Server-Sent Events writer and handler, `/events` route | Server-to-client streaming outside the request timeout; requires `http-api` |
@@ -51,7 +51,7 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 | `sqlc` | `sqlc.yaml`, `queries/`, `schema/` | SQL-first, generated type-safe Go; engine follows `postgres`/`mysql` |
 | `squirrel` | Squirrel query builder adapter | Fluent query construction, no string concatenation |
 | `uuid` | UUIDv7 (time-sortable) ID type | B-tree friendly, no index fragmentation, timestamp extractable |
-| `repository` | Generic repository interface (Go generics) | `Repository[T, ID]`, pagination support |
+| `repository` | Generic repository interfaces (Go generics), no implementation | `Repository[T, ID]` and `PaginatedRepository[T, ID]` |
 
 ### Resilience
 
@@ -78,9 +78,9 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 
 | Capability | What You Get | Key Patterns |
 |-----------|-------------|--------------|
-| `auth-jwt` | JWT middleware for HTTP | Claims extraction, route-level auth |
+| `auth-jwt` | JWKS-validating JWT middleware | Mounted on the routes you choose |
 | `oauth2` | OAuth2 middleware, callback handler, token exchange | Authorization code flow and token introspection; requires `http-api` |
-| `rate-limiting` | Token bucket limiter | Per-client-IP rate limits via middleware |
+| `rate-limiting` | Token bucket limiter | Per-client-IP middleware you mount on a route group |
 | `cors` | CORS middleware with defaults | Configurable origins, methods, headers, max-age |
 | `validation` | go-playground/validator wrapper | Structured field errors, domain-friendly messages |
 | `encryption` | AES-256-GCM `Encryptor` | At-rest encryption helpers |
@@ -114,7 +114,7 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 | `makefile` | `Makefile` | `build`, `test`, `lint`, `run`, `docker-build`, `clean`, `help` targets |
 | `worker` | Background job processor | Worker pool, graceful shutdown, error collection |
 | `scheduler` | Interval-based periodic tasks | Interval-based execution, context cancellation |
-| `http-client` | Resilient outbound HTTP | Retry, timeout, circuit breaker |
+| `http-client` | Outbound HTTP with retry and timeout | Opt-in circuit breaker (`WithCircuitBreaker`) |
 | `email-gateway` | Email adapter | Provider abstraction, adapter pattern |
 
 ### Quality
@@ -123,9 +123,9 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 |-----------|-------------|--------------|
 | `testing` | Test helpers, example tests | Helpers (Ptr, MustJSON, FixedTime), example service test file |
 | `linting` | `.golangci.yaml` config | Curated linter set for production Go |
-| `pre-commit` | Pre-commit hook config | Automated checks before every commit |
+| `pre-commit` | `.pre-commit-config.yaml` with an empty hook list | Add the hooks you want |
 | `ci-github` | Issue/PR templates | Standardized GitHub workflows |
-| `ci-gitlab` | `.gitlab-ci.yml` | Lint, test, build, and docker stages; conflicts with `ci-github` |
+| `ci-gitlab` | `.gitlab-ci.yml` | Lint, test and build stages, plus docker when selected; conflicts with `ci-github` |
 | `ci-bitbucket` | `bitbucket-pipelines.yml` | Bitbucket Pipelines CI |
 
 ### Cross-cutting

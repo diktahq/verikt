@@ -32,7 +32,7 @@ TypeScript (`src/infrastructure/messaging/kafka.ts`):
 - One `MessageHandler` per topic. The handler receives the KafkaJS payload
 - The returned object has a `shutdown()` method that disconnects the consumer
 
-Neither provider ships dead-letter routing or a retry limit. A failed message is logged and that is all the scaffold does with it. Brokers come from `KAFKA_BROKERS` in TypeScript and from the platform config in Go.
+Neither provider ships dead-letter routing or a retry limit. The scaffold never sets a failed message aside; whether it is retried is up to the client (see below). Brokers come from `KAFKA_BROKERS` in TypeScript and from the platform config in Go.
 
 ## Go Implementation
 
@@ -60,7 +60,7 @@ Commits move forward per partition. Once a later record in the same partition su
 The TypeScript capability exports a single `createConsumer` function. It takes a group ID and a map from topic name to handler, and it does not return until the consumer is subscribed and running.
 
 ```typescript
-import { createConsumer } from './infrastructure/messaging/kafka';
+import { createConsumer } from './infrastructure/messaging/kafka.js';
 
 const consumer = await createConsumer('order-processor', {
   'orders.placed': async ({ message }) => {
@@ -79,7 +79,7 @@ Nothing in the generated code calls `shutdown()`. Call it from your entrypoint's
 
 ## Delivery Guarantees
 
-Both providers deliver at least once. A message is committed after its handler succeeds, so a crash between the handler's side effects and the commit redelivers the message on restart.
+A crash between a handler's side effects and the commit redelivers the message on restart, so handlers should be idempotent. In Go that is the only redelivery: a message whose handler fails is not retried, and the offset moves past it once a later message in the partition succeeds. In TypeScript a handler that throws is retried by KafkaJS, as described above.
 
 If a handler has side effects that must not repeat, such as writing a row or charging a card, store a fingerprint of each message ID and skip the ones already handled. That gets you effectively-once behavior without Kafka transactions. See [idempotency](/capabilities/idempotency/).
 

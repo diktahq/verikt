@@ -15,7 +15,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## When to Use
 
-Without explicit timeouts, a hung external call blocks a goroutine indefinitely. Under load, this exhausts your connection pool and cascades failure to all callers. Add `timeout` to any service that calls external systems or runs non-trivial processing in HTTP handlers.
+Without a deadline, a hung external call blocks a goroutine indefinitely. Under load, this exhausts your connection pool and cascades failure to all callers. The `http-api` router already applies chi's `Timeout`, which answers 504 when the deadline passes. `timeout` replaces it with a middleware that only sets the deadline on the request context: handlers and the calls they make must watch `ctx.Done()`, and the response is whatever the handler writes.
 
 ## Requirements & Suggestions
 

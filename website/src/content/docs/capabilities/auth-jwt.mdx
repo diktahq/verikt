@@ -67,8 +67,10 @@ The TypeScript capability uses [jose](https://github.com/panva/jose), which runs
 
 The module throws at import time if `JWT_SECRET` is not set, so a service does not start with an empty key. Tokens carry the service name as their issuer, and `verifyToken` rejects any token whose issuer differs. A token minted by another service does not verify here unless that service uses the same name and secret.
 
+The module checks only that `JWT_SECRET` is set, not that it is strong. Use at least 32 random bytes (`openssl rand -base64 32`), keep it in the environment or a secret manager, never in code or config files, and rotate it at once if it leaks: anyone holding it can mint tokens this service accepts.
+
 ```typescript
-import { signToken } from './infrastructure/auth/jwt';
+import { signToken } from './infrastructure/auth/jwt.js';
 
 // At login. The default expiry is one hour; pass '7d' or '30m' to override.
 const token = await signToken({ sub: user.id, role: user.role }, '1h');
@@ -77,7 +79,7 @@ const token = await signToken({ sub: user.id, role: user.role }, '1h');
 No middleware ships, so you write the composition. This is the pattern the helpers support:
 
 ```typescript
-import { extractBearerToken, verifyToken } from './infrastructure/auth/jwt';
+import { extractBearerToken, verifyToken } from './infrastructure/auth/jwt.js';
 
 // Express-style middleware. Adapt the request and response types to your framework.
 export async function requireAuth(req, res, next) {
@@ -103,7 +105,7 @@ For multi-tenant services, take the tenant ID from the verified token claims, no
 
 ## Requirements & Suggestions
 
-**Requires:** [`http-api`](/capabilities/http-api/)
+**Requires:** [`http-api`](/capabilities/http-api/) in Go. The TypeScript module has no requirements.
 
 **Suggests:** none
 
