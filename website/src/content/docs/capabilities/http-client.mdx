@@ -11,7 +11,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 - HTTP client with retry and a timeout. `New` makes 3 attempts in total
 - A circuit breaker, off until you pass `WithCircuitBreaker`. It counts every failed attempt, not every failed call
-- Retries on transport errors and 5xx for every method, POST included. Retry only calls that are safe to repeat
+- Retries on transport errors and 5xx for every method, POST included, resending the body each time. A body `http.NewRequest` cannot rewind (one without `GetBody`, such as a stream) is sent once, with no retry. A retried POST can run twice on the server, so retry only calls that are safe to repeat or carry an idempotency key
 
 ## When to Use
 
