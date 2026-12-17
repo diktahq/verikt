@@ -7,7 +7,7 @@
 
 ### Before Writing Code
 
-1. Read `.claude/soul.md` for project context.
+1. Read `README.md` for project context.
 2. Governance rules load on their own: `.claude/rules/governance.md` always, a topic file under `.claude/rules/governance/` when you touch a file it covers, and an `edikt-<topic>` skill when a task calls for the topic. Follow the topic index in `governance.md` before planning, creating or editing files.
 3. If a plan is active, read it in `docs/product/plans/`. If a spec exists, read it in `docs/product/specs/`.
 
@@ -27,7 +27,7 @@ golangci-lint run
 # Vet
 go vet ./...
 
-# All gates (what pre-push runs)
+# All gates (what pre-push runs; install the hook once per clone: mise exec -- lefthook install)
 mise run verify
 ```
 
@@ -60,5 +60,5 @@ Match the user's intent, not their exact words. Every `/edikt:*` command is alre
 
 ### Commit Convention
 
-Angular convention: `type(scope): subject`, with type one of feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert.
+Conventional Commits with Angular types: `type(scope): subject`, with type one of feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert.
 [edikt:end]: #

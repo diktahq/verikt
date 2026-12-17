@@ -12,7 +12,7 @@ paths:
   decisions: docs/decisions
   invariants: docs/invariants
   guidelines: docs/guidelines
-  project-context: .claude/soul.md
+  project-context: README.md
   plans: docs/product/plans
   specs: docs/product/specs
 
@@ -40,7 +40,7 @@ rules:
   #   paths: "**/*"
 
 sdlc:
-  commit-convention: angular
+  commit-convention: conventional
   pr-template: true
 
 # Ticket system (uncomment to enable):
