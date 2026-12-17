@@ -1,74 +1,148 @@
-next_rule_seq: 8
+next_rule_seq: 14
 next_manual_seq: 1
 schema_version: 3
 topic: guide
 path: docs/decisions/ADR-008-guide-normative-check-observational.md
-body_digest: 63bba589e2ae97b9597c4371b6569256ff71861211a12b8757379f6d0f67f691
+body_digest: 9b979bdeba2f1724f1b7cb0871a064300f26176b23709a3d0836ddeb63c19232
 extractor_model: unrecorded
-extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+extractor_contract: v14
 signals:
-  - category rule files
-  - codebase mapping
-  - component globs
-  - coverage flag
-  - embedded templates
-  - filesystem scanning
-  - mapping table
-  - normative guide
-  - observational check
-  - path mappings
-  - paths frontmatter
-  - quality rule file
-  - sessionstart hook
-  - unmapped directories
-  - verikt check
   - verikt guide
+  - verikt check
+  - codebase mapping
+  - filesystem scan
+  - unmapped directories
+  - category rule files
+  - embedded templates
+  - path mappings
+  - component globs
+  - quality file
+  - with-coverage flag
 directives:
   - id: ADR-008.R1
-    text: '`verikt guide` MUST be normative, describing architectural intent, and `verikt check` MUST be observational, reporting what the code actually looks like; `verikt guide` MUST NOT scan the filesystem and MUST NEVER read the project''s tree, so it works on an empty project. (ref: ADR-008)'
+    text: "`verikt guide` MUST be normative, describing architectural intent, and MUST NOT scan or read the project's filesystem tree, so it still works on an empty project; `verikt check` MUST be observational, reporting what the code actually looks like. (ref: ADR-008)"
     source_excerpts:
       - line_start: 16
         line_end: 16
-        quote: '`verikt guide` is normative — it describes architectural intent. `verikt check` is observational — it reports what the code actually looks like. The guide does not scan the filesystem.'
+        quote: "`verikt guide` is normative — it describes architectural intent. `verikt check` is observational — it reports what the code actually looks like. The guide does not scan the filesystem."
       - line_start: 41
         line_end: 41
-        quote: The guide still never reads the project's tree, so it still works on an empty project.
-    intent: Filesystem scanning would make `verikt guide` output vary by machine and branch, go stale when a file is added, grow its token budget with project size, and break on empty projects.
-    falsifying_observation: The `verikt guide` code path reads project directories (os.ReadDir, filepath.WalkDir, os.Stat on source trees), or two checkouts with an identical verikt.yaml yield different guide output.
+        quote: "The guide still never reads the project's tree, so it still works on an empty project."
+    intent: "Guide output built from a filesystem scan varies by machine and branch, goes stale when a file is added, grows its token budget with project size, is useless on an empty project, and duplicates the orphan detection `verikt check` already does."
+    falsifying_observation: "Code behind `verikt guide` walks or lists the project's directories, or two runs with the same verikt.yaml and verikt version produce different guide output because the project's files differ."
   - id: ADR-008.R3
-    text: 'Unmapped directories (Go files that don''t match any component) MUST be the domain of `verikt check`, not of `verikt guide`; `verikt guide` MUST reference them with: "Run `verikt check` to identify directories not covered by any component." (ref: ADR-008)'
+    text: "Unmapped directories (Go files that match no component) MUST be the domain of `verikt check`, not `verikt guide`; `verikt guide` MUST reference them with: \"Run `verikt check` to identify directories not covered by any component.\" (ref: ADR-008)"
     source_excerpts:
       - line_start: 20
         line_end: 20
-        quote: 'Unmapped directories — Go files that don''t match any component — are the checker''s domain, not the guide''s. The guide references this with: "Run `verikt check` to identify directories not covered by any component."'
-    falsifying_observation: '`verikt guide` output lists on-disk directories that match no verikt.yaml component, or lacks the line pointing readers to `verikt check` for uncovered directories.'
+        quote: "Unmapped directories — Go files that don't match any component — are the checker's domain, not the guide's. The guide references this with: \"Run `verikt check` to identify directories not covered by any component.\""
+    falsifying_observation: "A generated guide lists specific uncovered or orphan directories, or omits the line pointing the reader to `verikt check` for directories not covered by any component."
   - id: ADR-008.R4
-    text: 'If filesystem coverage information is ever needed in `verikt guide` output, it MAY ship only as an opt-in flag (`--with-coverage`), NEVER as the default. (ref: ADR-008)'
+    text: "If filesystem coverage information is ever needed in `verikt guide` output, it MAY ship only as an opt-in flag (`--with-coverage`), NEVER as the default; the hybrid coverage option is deferred until there is evidence it justifies the complexity. (ref: ADR-008)"
     source_excerpts:
       - line_start: 29
         line_end: 29
-        quote: '- If filesystem coverage information is ever needed in the guide, it ships as an opt-in flag (`--with-coverage`), never as the default'
-    intent: EXP-06d validated only static mapping in `verikt guide`; default filesystem coverage would reintroduce machine-dependent, unbounded guide output without evidence it helps.
-    falsifying_observation: Running `verikt guide` without `--with-coverage` emits a filesystem coverage table, or a coverage table ships with no recorded evidence of its value.
+        quote: "If filesystem coverage information is ever needed in the guide, it ships as an opt-in flag (`--with-coverage`), never as the default"
+      - line_start: 50
+        line_end: 50
+        quote: "Not rejected — deferred until there is evidence that coverage in the guide (vs in `verikt check`) provides value that justifies the complexity."
+    needs_review: true
+    falsifying_observation: "Running `verikt guide` with no flags emits a coverage table built from scanning the project's files."
   - id: ADR-008.R6
-    text: 'The codebase mapping in `verikt guide` output MUST be derived statically from `verikt.yaml` component definitions; the data source for the human-readable mapping table MUST always be the config, never the filesystem (verikt''s embedded templates are the amended second source). (ref: ADR-008)'
+    text: "The codebase mapping in `verikt guide` output MUST be derived statically from `verikt.yaml` component definitions; its data source MUST always be the config, never the filesystem (verikt's embedded templates are the amended second source). (ref: ADR-008)"
     source_excerpts:
       - line_start: 18
         line_end: 18
-        quote: The codebase mapping in the guide is derived statically from `verikt.yaml` component definitions. The existing `writeLayerRules` already emits glob-based component rules (`domain/** → domain layer`). DT-006 enhances this with a human-readable mapping table, but the data source is always the config, never the filesystem (see the amendment below for verikt's embedded templates).
-    intent: Deriving the guide's codebase mapping from `verikt.yaml` keeps guide output reproducible across machines, branches and CI, and lets the guide describe the target architecture on an empty project.
-    falsifying_observation: The guide's directory-to-layer mapping table lists a directory that exists in the project but matches no glob in the `verikt.yaml` component definitions.
+        quote: "The codebase mapping in the guide is derived statically from `verikt.yaml` component definitions."
+      - line_start: 18
+        line_end: 18
+        quote: "DT-006 enhances this with a human-readable mapping table, but the data source is always the config, never the filesystem (see the amendment below for verikt's embedded templates)."
+    falsifying_observation: "The directory-to-layer mapping table in a generated guide lists a directory that appears in no `verikt.yaml` component glob but exists on disk."
   - id: ADR-008.R7
-    text: '`verikt guide` MUST determine which files a capability writes from a second source embedded in the binary, verikt''s own templates: each capability''s `files/` tree mapped through the architecture manifest''s `path_mappings`; `verikt.yaml` still decides where those files belong. (ref: ADR-008)'
+    text: "The category rule files `verikt guide` writes into a project (verikt-http.md and the rest) MUST be scoped with `paths:` frontmatter; to know which files a capability writes, `verikt guide` MUST read verikt's own templates embedded in the binary — each capability's `files/` tree mapped through the architecture manifest's `path_mappings` — while `verikt.yaml` still decides where those files belong. (ref: ADR-008)"
     source_excerpts:
-      - line_start: 35
-        line_end: 35
-        quote: Those directories do not exist in layered, clean or TypeScript projects, so the http and data rules never loaded there.
+      - line_start: 33
+        line_end: 33
+        quote: "The category rule files `verikt guide` writes into a project (verikt-http.md and the rest) are scoped with `paths:` frontmatter, so they need to know which directories hold a capability's code."
       - line_start: 37
         line_end: 37
-        quote: '`verikt guide` now reads a second source, embedded in the binary: verikt''s own templates. Each capability''s `files/` tree, mapped through the architecture manifest''s `path_mappings`, says which files that capability writes. `verikt.yaml` still decides where they belong.'
-    intent: Hand-kept maps of hexagonal directories such as `adapter/httphandler/` do not exist in layered, clean or TypeScript projects, so the http and data category rule files never loaded there.
-    falsifying_observation: A layered, clean or TypeScript project's `.claude/rules/verikt-http.md` carries `paths:` naming `adapter/httphandler/` or another hexagonal directory the project does not declare.
+        quote: "`verikt guide` now reads a second source, embedded in the binary: verikt's own templates."
+      - line_start: 37
+        line_end: 37
+        quote: "Each capability's `files/` tree, mapped through the architecture manifest's `path_mappings`, says which files that capability writes."
+      - line_start: 37
+        line_end: 37
+        quote: "`verikt.yaml` still decides where they belong."
+    intent: "Hand-kept maps of hexagonal directories named directories that do not exist in layered, clean or TypeScript projects, so the http and data category rules never loaded there."
+    falsifying_observation: "A generated category rule file such as verikt-http.md has no `paths:` frontmatter, or names a hard-coded hexagonal directory like adapter/httphandler/ in a layered project."
+  - id: ADR-008.R8
+    text: "After upgrading verikt, `verikt guide` MUST be re-run, because the SessionStart hook regenerates the guide only on a `verikt.yaml` change and a verikt upgrade does not trigger it. (ref: ADR-008)"
+    source_excerpts:
+      - line_start: 28
+        line_end: 28
+        quote: "- The SessionStart hook that regenerates the guide on `verikt.yaml` change remains correct for project changes — no need to watch for file changes. A verikt upgrade does not trigger it: re-run `verikt guide` after upgrading"
+      - line_start: 43
+        line_end: 43
+        quote: "Guide output depends on the verikt version as well as on `verikt.yaml`."
+    intent: "Guide output depends on the verikt version as well as on verikt.yaml, so a guide generated by the previous verikt release keeps stale category paths after an upgrade."
+    falsifying_observation: "A project's generated guide files were produced by an older verikt version than the one installed, with verikt.yaml unchanged since the upgrade."
+  - id: ADR-008.R9
+    text: "A capability's template file MUST be placed in the first declared `verikt.yaml` component whose `in:` globs match it; when `verikt.yaml` declares no components, the architecture's default components MUST stand in for them. (ref: ADR-008)"
+    source_excerpts:
+      - line_start: 37
+        line_end: 37
+        quote: "Each capability's `files/` tree, mapped through the architecture manifest's `path_mappings`, says which files that capability writes."
+      - line_start: 37
+        line_end: 37
+        quote: "A file is placed in the first declared component whose `in:` globs match it."
+      - line_start: 37
+        line_end: 37
+        quote: "When `verikt.yaml` declares no components, the architecture's default components stand in for them."
+    falsifying_observation: "A capability template file matched by two declared components' `in:` globs is attributed to the second one, or a project with no declared components gets no placement at all."
+  - id: ADR-008.R10
+    text: "A category rule file's `paths:` MUST be the component globs that matched plus the directories of the capability's files that sit outside every layer (a Dockerfile, `.github/`, `api/`); a capability file under a scaffolded layer the project does not declare has no known location, so `verikt guide` MUST name no path for it — a path inside a scaffolded layer is named only if a declared component owns it. (ref: ADR-008)"
+    source_excerpts:
+      - line_start: 39
+        line_end: 39
+        quote: "A category file's `paths:` are the globs that matched, plus the directories of the capability's files that sit outside every layer (a Dockerfile, `.github/`, `api/`)."
+      - line_start: 39
+        line_end: 39
+        quote: "A file under a scaffolded layer that the project does not declare has no known location, so the guide names no path for it."
+      - line_start: 43
+        line_end: 43
+        quote: "The component globs limit the damage: a path inside a scaffolded layer is named only if a declared component owns it."
+    falsifying_observation: "A generated category rule file's `paths:` names a directory inside a scaffolded layer that no declared verikt.yaml component owns."
+  - id: ADR-008.R11
+    text: "When the project declares components and none of them owns any of a category's code, `verikt guide` MUST write no file for that category; an architecture with no components (flat) MUST be scoped to the directories its templates write; when verikt ships no manifest for the architecture, `verikt guide` MUST write only the quality file. (ref: ADR-008)"
+    source_excerpts:
+      - line_start: 39
+        line_end: 39
+        quote: "When the project declares components and none of them owns any of a category's code, the guide writes no file for that category."
+      - line_start: 39
+        line_end: 39
+        quote: "An architecture with no components (flat) is scoped to the directories its templates write."
+      - line_start: 39
+        line_end: 39
+        quote: "When verikt ships no manifest for the architecture, only the quality file is written."
+    falsifying_observation: "`verikt guide` writes a category rule file for a category whose code no declared component owns, or writes category files other than the quality file for an architecture verikt ships no manifest for."
+  - id: ADR-008.R12
+    text: "The quality rule file `verikt guide` writes MUST be scoped to the language's test files: `**/*_test.go` and `testdata/**` for Go; `**/*.test.ts` and `**/*.spec.ts` for TypeScript. (ref: ADR-008)"
+    source_excerpts:
+      - line_start: 39
+        line_end: 39
+        quote: "The quality file is the exception: it is scoped to the language's test files (`**/*_test.go` and `testdata/**` for Go; `**/*.test.ts` and `**/*.spec.ts` for TypeScript)."
+    falsifying_observation: "A generated quality rule file's `paths:` lists component or capability directories instead of the language's test-file globs."
+  - id: ADR-008.R13
+    text: "Templates and their path mappings are `verikt guide` input, so moving a template file MUST be treated as a change to guidance, not only to scaffolding. (ref: ADR-008)"
+    source_excerpts:
+      - line_start: 44
+        line_end: 44
+        quote: "Templates and their path mappings become guide input, so moving a template file is a change to guidance, not only to scaffolding."
+      - line_start: 43
+        line_end: 43
+        quote: "A release that moves a capability's template files moves the paths the guide writes, including for projects scaffolded by an earlier release, whose files are still where that release put them."
+    intent: "A release that moves a capability's template files moves the paths verikt guide writes, including for projects scaffolded by an earlier release whose files are still where that release put them."
+    falsifying_observation: "A change moves a capability template file or edits a manifest `path_mappings` entry with no review of the category rule file `paths:` that `verikt guide` generates from them."
 paths:
   - internal/guide/**/*.go
 scope:
@@ -77,18 +151,18 @@ scope:
   - review
 prohibitions:
   - id: ADR-008.R5
-    text: 'MUST NOT use dynamic scanning: scanning the filesystem at `verikt guide` time to match files to components and report coverage, which makes output vary by machine and branch, go stale the moment a file is added, grow the token budget unboundedly with project size, fail on empty projects, and duplicate the orphan detection `verikt check` already does. (ref: ADR-008)'
+    text: "MUST NOT use dynamic scanning — scanning the filesystem at `verikt guide` time to match files to components and report coverage — which duplicates the orphan detection `verikt check` already does. (ref: ADR-008)"
     source_excerpts:
       - line_start: 48
         line_end: 48
-        quote: '**Dynamic scanning (rejected):** Scan the filesystem at `verikt guide` time, match files to components, report coverage. Rejected because: output varies by machine/branch (not reproducible), goes stale the moment a file is added (staleness inversion), token budget grows unboundedly with project size, useless on empty projects ("no directories found"), and duplicates what `verikt check` already does with orphan detection.'
-    derived_from: rejected_option_dynamic-scanning
-    intent: Dynamic scanning makes `verikt guide` output vary by machine and branch, go stale when a file is added, grow tokens unboundedly with project size, fail on empty projects, and duplicate `verikt check` orphan detection.
-    falsifying_observation: '`verikt guide` output contains a per-file or per-directory coverage report built from walking the project tree, or prints "no directories found" on a freshly scaffolded project.'
+        quote: "**Dynamic scanning (rejected):** Scan the filesystem at `verikt guide` time, match files to components, report coverage. Rejected because: output varies by machine/branch (not reproducible), goes stale the moment a file is added (staleness inversion), token budget grows unboundedly with project size, useless on empty projects (\"no directories found\"), and duplicates what `verikt check` already does with orphan detection."
+    derived_from: "rejected_option_dynamic-scanning"
+    intent: "Guide output from a filesystem scan is not reproducible across machines or branches, goes stale when a file is added, grows unboundedly in tokens with project size, and reports no directories on an empty project."
+    falsifying_observation: "`verikt guide` output contains a file-to-component coverage report computed from the project's files at generation time."
 verification:
-  - '[ ] Running `verikt guide` twice with the same `verikt.yaml` and verikt version, adding a file to the project between runs, produces identical guide output (ref: ADR-008)'
-  - '[ ] Running `verikt guide` on a freshly scaffolded project with no code yet produces guide output describing the target architecture (ref: ADR-008)'
-  - '[ ] `verikt guide` output without `--with-coverage` contains no filesystem coverage table (ref: ADR-008)'
+  - "[ ] Running `verikt guide` twice with the same `verikt.yaml` and the same verikt version on different machines or branches produces identical guide output (ref: ADR-008)"
+  - "[ ] Adding source files without changing `verikt.yaml` or upgrading verikt leaves `verikt guide` output unchanged (ref: ADR-008)"
+  - "[ ] `verikt guide` on a freshly scaffolded project with no code describes the target architecture (ref: ADR-008)"
 proposed_paths:
   - glob: .claude/rules/verikt-*.md
     evidence: The amendment's paths directive names `.claude/rules/verikt-http.md` as one of the category rule files whose `paths:` frontmatter `verikt guide` writes; the glob covers that file and its sibling category files.
@@ -97,3 +171,4 @@ paths_approval:
   approved_at: "2026-12-17T11:05:56Z"
   globs_sha256: ca373fa4d5b4112ab11f9da5ffd38b5ba8cb0e4ab7ccb8f62cc9c5ed6ffabc2f
 proposed_topic_description: Changing how `verikt guide` builds its output, layer mapping or category rule files' `paths:` scoping, or deciding whether information belongs in the guide (verikt.yaml and embedded templates) or in `verikt check`.
+reminders: []

@@ -330,6 +330,91 @@ globs:
       topic: detectors
       surface: topic-file
   "internal/analyzer/detector/**/*.go":
+    - id: ADR-006:d01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p01
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p02
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
     - id: ADR-011:d01
       grade: advisory
       class: adr
@@ -529,7 +614,7 @@ globs:
       class: adr
       topic: detectors
       surface: topic-file
-    - id: ADR-012:d06
+    - id: ADR-012:d07
       grade: advisory
       class: adr
       topic: detectors
@@ -556,6 +641,36 @@ globs:
       topic: guide
       surface: topic-file
     - id: ADR-008:d05
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d06
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d07
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d08
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d09
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d10
+      grade: advisory
+      class: adr
+      topic: guide
+      surface: topic-file
+    - id: ADR-008:d11
       grade: advisory
       class: adr
       topic: guide
@@ -842,7 +957,7 @@ globs:
       class: adr
       topic: detectors
       surface: topic-file
-    - id: ADR-012:d06
+    - id: ADR-012:d07
       grade: advisory
       class: adr
       topic: detectors

@@ -121,6 +121,7 @@ directives:
 paths:
   - engine/**/*.rs
   - engine/proto/**/*.proto
+  - internal/analyzer/detector/**/*.go
   - internal/engineclient/**/*.go
   - internal/rules/**/*.go
 scope:
@@ -194,17 +195,9 @@ prohibitions:
         quote: '| OCaml | Semgrep is leaving it for Rust, tiny contributor pool |'
     derived_from: rejected_option_ocaml
     falsifying_observation: OCaml source files or a dune project appear in the repository for the analysis engine.
-proposed_paths:
-  - glob: internal/rules/**/*.go
-    evidence: The clean-cut amendment requires internal/rules/grep.go to keep a Go proxy grep implementation.
-    matched_example: internal/rules/grep.go
-  - glob: internal/engineclient/**/*.go
-    evidence: The 2026-12-17 amendment names internal/engineclient/embed_engine*.go as where the Rust engine is embedded via //go:embed.
-  - glob: internal/analyzer/detector/**/*.go
-    evidence: The 2026-12-17 amendment keeps architecture and convention detection in Go, in internal/analyzer/detector/ against go/packages.
 paths_approval:
-  approved_at: "2026-12-17T11:05:55Z"
-  globs_sha256: 77782e09f14fee3f666205a04fecc94319c03d27bad6081ee521fe71fb6efb92
+  approved_at: "2026-12-17T15:43:59Z"
+  globs_sha256: 5acb249d710a55d14dbf4c0672c00d4bc0812ed3ff3d3a03d83f1e23fc5867cc
 proposed_topic_description: Changing component or layer boundaries, including the Go orchestrator and Rust analysis engine split, the engine protobuf protocol, engine embedding, the grep fallback, or where detection runs.
 manual_directives:
   - id: ADR-006.M1
