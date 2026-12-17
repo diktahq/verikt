@@ -409,17 +409,6 @@ var stockLayers = map[string][]string{
 	"hexagonal": {"domain", "service"},
 }
 
-// describesStockLayers reports whether the prose written for arch's scaffolded
-// layers applies to this project: it declares no components (the architecture's
-// defaults apply) or declares every scaffolded layer. A project that declares
-// other components, as verikt's own does (contracts, analysis, cli), would
-// otherwise be told about layers it does not have.
-//
-// The match is on component names, not directories: a project that declares
-// handler, service, repository and model under other paths still gets prose
-// naming internal/handler/. That is an approximation on purpose. Names are what
-// a project renames when its layout differs, and checking the globs as well
-// would make the check as brittle as the prose it guards.
 // proseComponents are the components the architecture prose is written
 // for: verikt.yaml's, or, when it declares none, the defaults of the
 // language's own architecture. TypeScript's defaults are not Go's layers, so
@@ -434,6 +423,17 @@ func proseComponents(opts GenerateOptions) []config.Component {
 	return nil
 }
 
+// describesStockLayers reports whether the prose written for arch's scaffolded
+// layers applies to this project: it declares no components (the architecture's
+// defaults apply) or declares every scaffolded layer. A project that declares
+// other components, as verikt's own does (contracts, analysis, cli), would
+// otherwise be told about layers it does not have.
+//
+// The match is on component names, not directories: a project that declares
+// handler, service, repository and model under other paths still gets prose
+// naming internal/handler/. That is an approximation on purpose. Names are what
+// a project renames when its layout differs, and checking the globs as well
+// would make the check as brittle as the prose it guards.
 func describesStockLayers(arch string, components []config.Component) bool {
 	stock, ok := stockLayers[arch]
 	if !ok || len(components) == 0 {
