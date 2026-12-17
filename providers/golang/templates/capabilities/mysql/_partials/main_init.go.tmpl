@@ -3,6 +3,8 @@
 		DSN:          cfg.MySQL.DSN,
 		MaxOpenConns: cfg.MySQL.MaxOpenConns,
 		MaxIdleConns: cfg.MySQL.MaxIdleConns,
+		// The config holds seconds; zero keeps the 5-minute default.
+		ConnMaxLifetime: time.Duration(cfg.MySQL.ConnMaxLifetime) * time.Second,
 	}, logger)
 	if err != nil {
 		return fmt.Errorf("connect mysql: %w", err)
