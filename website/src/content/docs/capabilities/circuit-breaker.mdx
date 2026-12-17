@@ -51,7 +51,7 @@ if errors.Is(err, circuitbreaker.ErrCircuitOpen) {
 
 `Do` does not impose a time limit on `fn`. Pass a context with a deadline, or the call runs as long as the dependency takes. Every error from `fn` counts as a failure, including context cancellation, so cancelled requests can open the breaker.
 
-The breaker opens after `MaxFailures` consecutive failures. A success resets the count. Once open, it stays open for `Timeout`, then admits up to `HalfOpenMax` probes. A failed probe reopens it immediately.
+The breaker opens after `MaxFailures` consecutive failures. A success resets the count. Once open, it stays open for `Timeout`, then admits up to `HalfOpenMax` probes. A failed probe reopens it immediately. Any success closes it, including a slow call let through before it opened, so a late success can end the open period early.
 
 ## TypeScript Implementation
 

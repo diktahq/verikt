@@ -87,7 +87,8 @@ func (b *Breaker) allowRequest() error {
 	case StateOpen:
 		if time.Since(b.lastFailure) > b.cfg.Timeout {
 			b.state = StateHalfOpen
-			b.halfOpenReq = 0
+			// This request is the first probe.
+			b.halfOpenReq = 1
 			return nil
 		}
 		return ErrCircuitOpen
