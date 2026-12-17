@@ -511,14 +511,21 @@ func featureSinceVersions(templateFS fs.FS) map[string]string {
 }
 
 // enforceChoices refuses a variable value outside the choices a selected
-// capability lists for it. Its templates branch on those values only, so any
-// other value renders code written for one of them: rate-limiting on hono got
-// Express middleware.
+// capability lists for it. The capability's templates branch on those values
+// only, so any other value renders code written for one of them: rate-limiting
+// on hono got Express middleware. Only capability variables are checked; no
+// architecture manifest declares choices.
 func enforceChoices(capManifests []CapabilityManifest, vars map[string]interface{}) error {
 	for _, cm := range capManifests {
 		for _, v := range cm.Variables {
-			value, set := vars[v.Name].(string)
-			if !set || len(v.Choices) == 0 || slices.Contains(v.Choices, value) {
+			raw, set := vars[v.Name]
+			if !set || len(v.Choices) == 0 {
+				continue
+			}
+			// choices are text in capability.yaml; a bool default is checked
+			// as "true" or "false".
+			value := fmt.Sprint(raw)
+			if slices.Contains(v.Choices, value) {
 				continue
 			}
 			return fmt.Errorf("capability %q does not support %s=%q; it supports %s", cm.Name, v.Name, value, strings.Join(v.Choices, ", "))

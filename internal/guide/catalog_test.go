@@ -1,6 +1,7 @@
 package guide
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -153,6 +154,13 @@ func TestWriteSuggestions_CapsAtFive(t *testing.T) {
 	writeSuggestions(&b, suggestions)
 	if n := strings.Count(b.String(), "**Add "); n != 5 {
 		t.Errorf("expected exactly five suggestions, got %d:\n%s", n, b.String())
+	}
+	// The first five are kept: suggestions come in the order the installed
+	// capabilities list them, most relevant first.
+	for i, s := range suggestions[:5] {
+		if want := fmt.Sprintf("%d. **Add %s**", i+1, s.Capability); !strings.Contains(b.String(), want) {
+			t.Errorf("suggestion %d is not %s:\n%s", i+1, s.Capability, b.String())
+		}
 	}
 }
 

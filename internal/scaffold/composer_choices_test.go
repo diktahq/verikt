@@ -63,3 +63,27 @@ func TestComposeLeavesACapabilityWithoutTheVariableAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// An empty value is no framework at all: no template renders for it.
+func TestComposeRefusesAnEmptyValueACapabilityConstrains(t *testing.T) {
+	if err := composeWith([]string{"limiter"}, " "); err == nil {
+		t.Fatal("limiter was composed with a blank HttpFramework")
+	}
+}
+
+// A value that is not a string, such as a bool default, is checked by its
+// text: choices are strings in capability.yaml.
+func TestComposeChecksAValueThatIsNotAString(t *testing.T) {
+	fsys := choicesFS()
+	fsys["templates/capabilities/flagged/capability.yaml"] = &fstest.MapFile{Data: []byte(`name: flagged
+variables:
+  - name: Strict
+    type: bool
+    default: "false"
+    choices: ["false"]
+`)}
+	vars := map[string]interface{}{"ServiceName": "svc", "ModulePath": "example.com/svc", "Strict": true}
+	if _, err := ComposeProject(fsys, "hexagonal", []string{"flagged"}, vars); err == nil {
+		t.Fatal("Strict=true was accepted by a capability that lists only false")
+	}
+}
