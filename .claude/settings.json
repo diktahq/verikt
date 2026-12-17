@@ -8,6 +8,15 @@
             "command": "$HOME/.edikt/hooks/session-start.sh"
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/session-compact.sh"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -48,6 +57,10 @@
           {
             "type": "command",
             "command": "$HOME/.edikt/hooks/stop-hook.sh"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/phase-end-detector.sh"
           }
         ]
       }
@@ -58,16 +71,6 @@
           {
             "type": "command",
             "command": "$HOME/.edikt/hooks/subagent-stop.sh"
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/pre-compact.sh"
           }
         ]
       }
@@ -88,6 +91,76 @@
           {
             "type": "command",
             "command": "$HOME/.edikt/hooks/instructions-loaded.sh"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/stop-failure.sh"
+          }
+        ]
+      }
+    ],
+    "TaskCreated": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/task-created.sh"
+          }
+        ]
+      }
+    ],
+    "CwdChanged": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/cwd-changed.sh"
+          }
+        ]
+      }
+    ],
+    "FileChanged": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/file-changed.sh"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/session-end.sh"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/subagent-start.sh"
+          }
+        ]
+      }
+    ],
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/task-completed.sh"
           }
         ]
       }
