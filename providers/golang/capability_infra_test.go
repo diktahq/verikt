@@ -136,6 +136,55 @@ func TestDockerHealthcheckProbesARouteTheServiceServes(t *testing.T) {
 	}
 }
 
+// The image runs the main that wires the service. A flat project with
+// bootstrap has two: the root main.go is a stub, and cmd/<name>/main.go calls
+// bootstrap.Run, so building "." ships a binary that prints and exits.
+func TestDockerfileBuildsTheMainThatWiresTheService(t *testing.T) {
+	buildPkg := regexp.MustCompile(`-o /bin/\S+ (\S+)`)
+	for _, arch := range []string{"hexagonal", "layered", "clean", "flat"} {
+		for caps, wiring := range map[string]string{
+			"http-api,docker":                    "NewHTTPServer(",
+			"platform,bootstrap,http-api,docker": "bootstrap.Run(",
+		} {
+			t.Run(arch+"/"+caps, func(t *testing.T) {
+				svc := scaffoldArch(t, arch, caps)
+				m := buildPkg.FindStringSubmatch(readFile(t, filepath.Join(svc, "Dockerfile")))
+				if m == nil {
+					t.Fatal("Dockerfile has no go build -o line")
+				}
+				main := readFile(t, filepath.Join(svc, filepath.FromSlash(m[1]), "main.go"))
+				if !strings.Contains(main, wiring) {
+					t.Errorf("Dockerfile builds %s, whose main.go does not call %s:\n%s", m[1], wiring, main)
+				}
+			})
+		}
+	}
+}
+
+// make run runs the binary make build wrote, with or without docker's targets
+// between the two.
+func TestMakeRunRunsTheServiceBinary(t *testing.T) {
+	makeBin, err := exec.LookPath("make")
+	if err != nil {
+		t.Skip("make not on PATH")
+	}
+	for _, caps := range []string{"http-api,makefile", "http-api,makefile,docker"} {
+		t.Run(caps, func(t *testing.T) {
+			svc := scaffoldArch(t, "hexagonal", caps)
+			cmd := exec.CommandContext(t.Context(), makeBin, "-n", "run")
+			cmd.Dir = svc
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("make -n run: %v\n%s", err, out)
+			}
+			lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+			if last := lines[len(lines)-1]; last != "./bin/"+filepath.Base(svc) {
+				t.Errorf("make run executes %q", last)
+			}
+		})
+	}
+}
+
 // HTTP_PORT moves the listener, so the HEALTHCHECK must follow it: probing a
 // fixed 8080 marks a container on any other port unhealthy. The probe is run
 // through sh with wget swapped for echo, which shows the URL it would fetch.

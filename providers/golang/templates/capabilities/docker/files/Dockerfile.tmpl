@@ -14,7 +14,7 @@ COPY . .
 ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=linux go build \
     -ldflags "-s -w -X main.version=${VERSION}" \
-    -o /bin/{{.ServiceName}} {{if eq .Architecture "flat"}}.{{else}}./cmd/{{.ServiceName}}{{end}}
+    -o /bin/{{.ServiceName}} {{if and (eq .Architecture "flat") (not .HasBootstrap)}}.{{else}}./cmd/{{.ServiceName}}{{end}}
 
 # Runtime stage
 FROM alpine:3.25
