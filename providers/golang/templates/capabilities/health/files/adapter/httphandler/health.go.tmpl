@@ -75,6 +75,12 @@ func (h *HealthHandler) Readiness(w http.ResponseWriter, r *http.Request) {
 	// a driver error carries hosts, addresses and database names, and /readyz
 	// answers anyone who can reach the port.
 	errs := runChecks(r.Context(), checkers)
+	if r.Context().Err() != nil {
+		// The client gave up, so the checks were cancelled rather than failed:
+		// recording them would log a failure and then a recovery for a
+		// dependency that never went down. No one is left to answer.
+		return
+	}
 	results := make(map[string]string, len(errs))
 	allOK := true
 	for name, err := range errs {

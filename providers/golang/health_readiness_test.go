@@ -108,6 +108,24 @@ func TestReadinessLogsAFailureWhenItStartsAndWhenItEnds(t *testing.T) {
 	}
 }
 
+// A probe whose client gave up (a kubelet waits 1s by default) cancels its
+// checks. The dependency did not fail, so nothing is logged as failed, and the
+// next probe that succeeds logs no recovery.
+func TestReadinessIgnoresAProbeTheClientAbandoned(t *testing.T) {
+	var logs bytes.Buffer
+	health := NewHealthHandler(slog.New(slog.NewTextHandler(&logs, nil)))
+	health.Register("postgres", HealthCheckFunc(func(ctx context.Context) error {
+		return ctx.Err()
+	}))
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	health.Readiness(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/readyz", nil).WithContext(ctx))
+	health.Readiness(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if strings.Contains(logs.String(), "readiness check failed") || strings.Contains(logs.String(), "readiness check recovered") {
+		t.Errorf("an abandoned probe was logged as a failure:\n%s", logs.String())
+	}
+}
+
 func TestReadinessWithoutALoggerStillReportsTheFailure(t *testing.T) {
 	health := NewHealthHandler(nil)
 	health.Register("redis", HealthCheckFunc(func(context.Context) error {
