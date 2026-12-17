@@ -1,5 +1,5 @@
 next_rule_seq: 7
-next_manual_seq: 1
+next_manual_seq: 2
 schema_version: 3
 topic: architecture
 path: docs/decisions/ADR-010-declare-distribute-enforce.md
@@ -84,3 +84,6 @@ scope:
   - implementation
   - review
 proposed_topic_description: Adding or changing a verikt CLI command, its role in the declare-distribute-enforce workflow around verikt.yaml, or how docs, help text and positioning describe that workflow.
+manual_directives:
+  - id: ADR-010.M1
+    text: 'MUST NOT build `verikt plan` or `verikt apply` commands; migration planning, if needed, is a different feature with a different name. (ref: ADR-010)'

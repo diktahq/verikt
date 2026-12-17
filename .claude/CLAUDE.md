@@ -14,7 +14,8 @@
 ### Build & Test Commands
 
 ```
-# Build
+# Build (once per checkout, and after engine changes: go build needs the embedded engine)
+mise run build-engine
 go build ./...
 
 # Test
@@ -25,6 +26,9 @@ golangci-lint run
 
 # Vet
 go vet ./...
+
+# All gates (what pre-push runs)
+mise run verify
 ```
 
 ### Before Recording a Decision

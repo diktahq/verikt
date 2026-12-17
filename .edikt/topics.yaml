@@ -10,13 +10,13 @@ analysis:
   description_hash: "b6f4eb95b1c87b2a6dd09ce3d87caebeb63c6a0aa3172a55ae34753b57bfdd6f"
   approved_at: "2026-12-17T11:07:04Z"
 architecture:
-  description: "Adding or changing a verikt language provider, the provider interface, how providers are packaged or loaded, or any plugin mechanism (gRPC, WASM, .so)."
-  description_hash: "6c104e02ebcd13a0c645d949bc51f1781125b277fed4a4e29a60123fecdff5b3"
-  approved_at: "2026-12-17T11:05:56Z"
+  description: "Changing a language provider or plugin mechanism, or the Go/Rust split: the Rust engine, its protobuf protocol, the grep fallback, or where detection runs."
+  description_hash: "a89417f440ce3d3d90ad5f449e128757adcb125c3ea382538082ffdec9f37ba7"
+  approved_at: "2026-12-17T11:40:02Z"
 detectors:
-  description: "Changing a detector or its severity, scripts/corpus-audit.sh or testdata/detector-restraint, or tagging a release that ships detector changes."
-  description_hash: "8b57f99668d6ef6d2ae8d62ec8a39a8d1b3ceb76f1531311182b344aef2fd197"
-  approved_at: "2026-12-17T11:05:56Z"
+  description: "Changing a detector or its severity, scripts/corpus-audit.sh or internal/engineclient/testdata/detector-restraint, or tagging a release with detector changes."
+  description_hash: "044bac35430023974b638ec7b853f4a97a47ac865d9b8c5ea8579cb71fb2f32e"
+  approved_at: "2026-12-17T11:40:02Z"
 guide:
   description: "Changing how `verikt guide` builds its output or mapping, or deciding whether information belongs in the guide (verikt.yaml intent) or in `verikt check`."
   description_hash: "997c9c4b8824e7cd8dbdcb61c40a7898a1ba6157e226a0211b70a2695e90162b"

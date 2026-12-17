@@ -1,5 +1,5 @@
 next_rule_seq: 10
-next_manual_seq: 1
+next_manual_seq: 2
 schema_version: 3
 topic: architecture
 path: docs/decisions/ADR-011-enforcement-follows-the-language.md
@@ -138,3 +138,6 @@ paths_approval:
   approved_at: "2026-12-17T11:05:55Z"
   globs_sha256: 530d2269f50ed57a5f60a4086de0c36b3dbc24771873a5e3d5553d3bb550b5d2
 proposed_topic_description: Choosing how verikt enforces architecture for a language (crate topology vs verikt check), sizing a language's checker or capability set, or deciding whether analysis belongs in the Go orchestrator or the Rust tree-sitter engine.
+manual_directives:
+  - id: ADR-011.M1
+    text: 'The Go duplicates of anti-pattern, dependency and metric analysis MUST be deleted, because the Rust engine already implements them; this does not apply to Go-only analysis that has no Rust counterpart. (ref: ADR-011)'

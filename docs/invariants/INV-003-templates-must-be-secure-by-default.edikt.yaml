@@ -1,5 +1,5 @@
 next_rule_seq: 8
-next_manual_seq: 1
+next_manual_seq: 5
 schema_version: 3
 topic: security
 path: docs/invariants/INV-003-templates-must-be-secure-by-default.md
@@ -82,9 +82,15 @@ directives:
     falsifying_observation: A pull request adding a new auth, database or network capability template merges with no security review recorded on it.
 paths:
   - internal/security/**/*.go
+  - providers/*/templates/**
 scope:
   - implementation
   - review
+suppressed_directives:
+  - 'Generated code MUST use parameterized queries; no template may produce SQL via string concatenation or interpolation. No exceptions. (ref: INV-003)'
+  - 'Templates MUST NOT ship permissive defaults that weaken security: CORS MUST NOT default to `*`, gRPC reflection MUST default to `false`, and TLS MUST NOT default to disabled. No exceptions. (ref: INV-003)'
+  - 'Templates MUST NOT contain hardcoded secrets or fallback credentials: templates MUST read secrets from environment variables and fail at startup if they are missing, and NEVER provide a fallback value like `''change-me-in-production''`. No exceptions. (ref: INV-003)'
+  - 'Every template that verikt ships MUST produce code that is secure with zero configuration; a developer who scaffolds a project and deploys it without changing any defaults MUST NOT have an exploitable vulnerability. No exceptions. (ref: INV-003)'
 reminders:
   - 'Before adding or changing a verikt template → run go test ./internal/security/ -run TestTemplates_NoInsecurePatterns (ref: INV-003)'
   - 'Before merging a new auth, database, or network capability template → obtain a security review on the pull request (ref: INV-003)'
@@ -95,6 +101,15 @@ verification:
   - '[ ] No verikt template contains a fallback credential such as ''change-me-in-production'' (ref: INV-003)'
   - '[ ] No verikt template references a Docker image with the :latest tag (ref: INV-003)'
 paths_approval:
-  approved_at: "2026-12-17T11:05:56Z"
-  globs_sha256: 499ec4074a80b848dcec4a4bbb9cb40ab5370275b8c63081e8f479338fe4b5a9
+  approved_at: "2026-12-17T11:39:53Z"
+  globs_sha256: a5f7236d653b66da003c4341fbaa0206d03c06951cc22bc0b173eaebf8254e00
 proposed_topic_description: Writing or changing verikt scaffold templates that touch secrets, CORS, TLS, gRPC reflection, auth verification, dependency pinning or SQL, or the template insecure-pattern deny-list test.
+manual_directives:
+  - id: INV-003.M1
+    text: 'Generated code MUST use parameterized queries; no template may produce SQL via string concatenation or interpolation. (ref: INV-003)'
+  - id: INV-003.M2
+    text: 'Templates MUST NOT ship permissive defaults that weaken security: CORS MUST NOT default to `*`, gRPC reflection MUST default to `false`, and TLS MUST NOT default to disabled. (ref: INV-003)'
+  - id: INV-003.M3
+    text: 'Templates MUST NOT contain hardcoded secrets or fallback credentials: templates MUST read secrets from environment variables and fail at startup if they are missing, and NEVER provide a fallback value like `''change-me-in-production''`. (ref: INV-003)'
+  - id: INV-003.M4
+    text: 'Every template that verikt ships MUST produce code that is secure with zero configuration; a developer who scaffolds a project and deploys it without changing any defaults MUST NOT have an exploitable vulnerability. (ref: INV-003)'

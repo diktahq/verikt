@@ -1,5 +1,5 @@
 next_rule_seq: 6
-next_manual_seq: 1
+next_manual_seq: 2
 schema_version: 3
 topic: guide
 path: docs/invariants/INV-001-rules-file-sizing.md
@@ -87,6 +87,8 @@ paths:
 scope:
   - implementation
   - review
+suppressed_directives:
+  - 'Generated rules files from `verikt guide` MUST pair each instruction with motivation (why, not just what). No exceptions. (ref: INV-001)'
 reminders:
   - 'Before changing generated content in internal/guide/guide.go → check the generated output token count: 500–1,500 tokens per Claude Code rules file, 3,100 for the cursor/copilot/windsurf composite file (ref: INV-001)'
   - 'Before adding instructions to verikt guide output → confirm TestGuideOutput_InstructionCount still passes and the file stays within 15-25 instructions (ref: INV-001)'
@@ -97,3 +99,6 @@ paths_approval:
   approved_at: "2026-12-17T11:05:56Z"
   globs_sha256: ca373fa4d5b4112ab11f9da5ffd38b5ba8cb0e4ab7ccb8f62cc9c5ed6ffabc2f
 proposed_topic_description: 'Changing what verikt guide emits: generated rules file content, instruction counts, token budgets per output shape, critical-rule placement, or code examples in guide output.'
+manual_directives:
+  - id: INV-001.M1
+    text: 'Generated rules files from `verikt guide` MUST pair each instruction with motivation (why, not just what). (ref: INV-001)'

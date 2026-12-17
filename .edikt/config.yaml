@@ -25,7 +25,6 @@ rules:
   security: { include: all }
   error-handling: { include: all }
   architecture: { include: all }
-  api: { include: all }
   # frontend: { include: all }
 
   # Language

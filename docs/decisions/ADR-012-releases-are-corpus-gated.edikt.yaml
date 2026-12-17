@@ -1,5 +1,5 @@
 next_rule_seq: 8
-next_manual_seq: 1
+next_manual_seq: 2
 schema_version: 3
 topic: detectors
 path: docs/decisions/ADR-012-releases-are-corpus-gated.md
@@ -121,6 +121,8 @@ scope:
   - design
   - implementation
   - review
+suppressed_directives:
+  - 'A corpus-audit finding nobody would act on MUST be treated as a defect in verikt, not something for the reporting project to configure around, and MUST become a case in `testdata/detector-restraint` (INV-005). (ref: ADR-012)'
 proposed_paths:
   - glob: testdata/detector-restraint/**/*
     evidence: Rule 3 of the Decision requires every finding nobody would act on to become a case in `testdata/detector-restraint`.
@@ -128,3 +130,6 @@ paths_approval:
   approved_at: "2026-12-17T11:05:56Z"
   globs_sha256: 088f095f84293878b14c96115f7dde6969f0f2d05633d805e59debe01f68c56d
 proposed_topic_description: Changing a detector or its severity, scripts/corpus-audit.sh or testdata/detector-restraint, or tagging a release that ships detector changes.
+manual_directives:
+  - id: ADR-012.M1
+    text: 'A corpus-audit finding nobody would act on MUST be treated as a defect in verikt, not something for the reporting project to configure around, and MUST become a case in `internal/engineclient/testdata/detector-restraint` (INV-005). (ref: ADR-012)'

@@ -16,14 +16,14 @@ Adding or changing scaffolding templates, their manifest.yaml or wizard.yaml, th
 - verikt templates MUST be embeddable in a single binary (NF-01), and embed.FS MUST embed all official templates at compile time. (ref: ADR-002)
 - verikt templates MUST be rendered with Go's standard-library text/template engine and embedded with embed.FS, described by manifest.yaml and wizard.yaml (Option A: text/template + embed.FS + manifest.yaml + wizard.yaml). (ref: ADR-002)
 - At scaffold time the scaffold engine MUST auto-detect the language version, load the provider's feature matrix, resolve every feature where `detected_version >= since` to `true`, and inject the resolved features into template variables as `Features.<name>`. (ref: ADR-007)
-- Each language provider MUST implement `DetectVersion()` using the language's standard tooling — for Go, `go env GOVERSION`, parsing `go1.26.1` to `1.26`. (ref: ADR-007)
 - Each language provider MUST ship a `features.yaml` mapping features to the language version that introduced them. (ref: ADR-007)
 - Entire template files MAY be gated on features in the template manifest. (ref: ADR-007)
 - Feature resolution logic MUST live in the core scaffold engine, not in any language provider; providers MUST only declare facts and the scaffold engine MUST resolve them. (ref: ADR-007)
 - If language version detection fails (tool not installed), scaffolding MAY fall back to the template manifest's default version. (ref: ADR-007)
 - Templates MUST check feature flags, NEVER version numbers; the scaffold engine MUST resolve features from the target language version at scaffold time. (ref: ADR-007)
-- Templates and architectures MAY declare minimum feature requirements; if the detected language version lacks a required feature, verikt MAY give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007)
 - The existing `LanguageProvider` interface MUST NOT be modified; feature support MUST instead come through two optional interfaces, `VersionDetector` and `FeatureMatrixProvider`, which providers implement to opt in and callers detect with type assertions. (ref: ADR-007)
+- A language provider that detects its language version MUST expose it through the optional `DetectVersion()` interface, opted into by type assertion, and MUST NOT modify the `LanguageProvider` interface to add it; for Go, `go env GOVERSION`, parsing `go1.26.1` to `1.26`. (ref: ADR-007) *(manual)*
+- Templates and architectures MAY declare minimum feature requirements; when the detected language version lacks a required feature, verikt MUST give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007) *(manual)*
 
 ## Prohibitions
 

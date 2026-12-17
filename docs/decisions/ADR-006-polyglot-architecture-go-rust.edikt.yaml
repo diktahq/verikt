@@ -1,5 +1,5 @@
 next_rule_seq: 14
-next_manual_seq: 1
+next_manual_seq: 4
 schema_version: 3
 topic: architecture
 path: docs/decisions/ADR-006-polyglot-architecture-go-rust.md
@@ -148,3 +148,10 @@ paths_approval:
   approved_at: "2026-12-17T11:05:55Z"
   globs_sha256: 77782e09f14fee3f666205a04fecc94319c03d27bad6081ee521fe71fb6efb92
 proposed_topic_description: Changing component or layer boundaries, including the Go orchestrator and Rust analysis engine split, the engine protobuf protocol, engine embedding, or which implementation analyses code.
+manual_directives:
+  - id: ADR-006.M1
+    text: '`verikt check` MUST fail with `ErrEngineRequired` when the engine is absent rather than analysing Go code with a second implementation; the clean cut covers dependency graphs, anti-patterns and function metrics. (ref: ADR-006)'
+  - id: ADR-006.M2
+    text: 'When proxy grep rules run on the Go fallback, `RunResult.GrepEngine` MUST record which implementation ran and the terminal output MUST say so. (ref: ADR-006)'
+  - id: ADR-006.M3
+    text: 'An engine that is present but fails MUST NOT trigger the Go grep fallback: `RunRules` returns `ErrGrepEngineFailed`; the fallback exists for absence, not for failure. (ref: ADR-006)'

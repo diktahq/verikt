@@ -91,11 +91,6 @@ globs:
       topic: architecture
       surface: skill
   "engine/crates/engine-bin/src/**/*.rs":
-    - id: INV-002:d01
-      grade: must
-      class: invariant
-      topic: analysis
-      surface: topic-file
     - id: INV-002:d02
       grade: must
       class: invariant
@@ -305,6 +300,17 @@ globs:
       class: adr
       topic: architecture
       surface: skill
+  "internal/checker/**/*.go":
+    - id: INV-002:d02
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
+    - id: INV-002:d03
+      grade: must
+      class: invariant
+      topic: analysis
+      surface: topic-file
   "internal/engineclient/**/*.go":
     - id: ADR-006:d01
       grade: advisory
@@ -422,11 +428,6 @@ globs:
       class: adr
       topic: detectors
       surface: topic-file
-    - id: ADR-012:d07
-      grade: advisory
-      class: adr
-      topic: detectors
-      surface: topic-file
   "internal/guide/**/*.go":
     - id: ADR-008:d01
       grade: advisory
@@ -464,11 +465,6 @@ globs:
       topic: guide
       surface: topic-file
     - id: INV-001:d03
-      grade: must
-      class: invariant
-      topic: guide
-      surface: topic-file
-    - id: INV-001:d04
       grade: must
       class: invariant
       topic: guide
@@ -544,11 +540,6 @@ globs:
       class: adr
       topic: architecture
       surface: skill
-    - id: INV-002:d01
-      grade: must
-      class: invariant
-      topic: analysis
-      surface: topic-file
     - id: INV-002:d02
       grade: must
       class: invariant
@@ -560,32 +551,12 @@ globs:
       topic: analysis
       surface: topic-file
   "internal/security/**/*.go":
-    - id: INV-003:d01
-      grade: must
-      class: invariant
-      topic: security
-      surface: topic-file
-    - id: INV-003:d02
-      grade: must
-      class: invariant
-      topic: security
-      surface: topic-file
-    - id: INV-003:d03
-      grade: must
-      class: invariant
-      topic: security
-      surface: topic-file
     - id: INV-003:d04
       grade: must
       class: invariant
       topic: security
       surface: topic-file
     - id: INV-003:d05
-      grade: must
-      class: invariant
-      topic: security
-      surface: topic-file
-    - id: INV-003:d06
       grade: must
       class: invariant
       topic: security
@@ -637,17 +608,7 @@ globs:
       class: adr
       topic: templates
       surface: skill
-    - id: ADR-007:d06
-      grade: advisory
-      class: adr
-      topic: templates
-      surface: skill
     - id: ADR-007:d07
-      grade: advisory
-      class: adr
-      topic: templates
-      surface: skill
-    - id: ADR-007:d08
       grade: advisory
       class: adr
       topic: templates
@@ -677,6 +638,22 @@ globs:
       class: adr
       topic: templates
       surface: skill
+  "providers/*/templates/**":
+    - id: INV-003:d04
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d05
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
+    - id: INV-003:d07
+      grade: must
+      class: invariant
+      topic: security
+      surface: topic-file
   "scripts/corpus-audit.sh":
     - id: ADR-012:d01
       grade: advisory
@@ -704,11 +681,6 @@ globs:
       topic: detectors
       surface: topic-file
     - id: ADR-012:d06
-      grade: advisory
-      class: adr
-      topic: detectors
-      surface: topic-file
-    - id: ADR-012:d07
       grade: advisory
       class: adr
       topic: detectors

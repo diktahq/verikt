@@ -1,5 +1,5 @@
 next_rule_seq: 7
-next_manual_seq: 1
+next_manual_seq: 2
 schema_version: 3
 topic: architecture
 path: docs/decisions/ADR-001-embedded-providers-over-plugins.md
@@ -109,4 +109,9 @@ prohibitions:
     derived_from: rejected_option_d
     intent: Native Go .so plugins do not run on Windows, require an exact Go version and dependency match with the host binary, and are fragile and widely considered deprecated.
     falsifying_observation: A verikt Go package imports the standard library plugin package, or verikt loads a language provider from a .so file at runtime.
+suppressed_prohibitions:
+  - 'MUST NOT implement verikt language providers as gRPC plugins (hashicorp/go-plugin), i.e. separate provider binaries communicating via gRPC over loopback — rejected for protobuf, gRPC, handshake and versioning complexity, multiple binaries to distribute, and RPC overhead 10-100x slower than direct calls. (ref: ADR-001)'
 proposed_topic_description: Adding or changing a verikt language provider, the provider interface, how providers are packaged or loaded, or any plugin mechanism (gRPC, WASM, .so).
+manual_directives:
+  - id: ADR-001.M1
+    text: 'verikt language providers MUST NOT be implemented as gRPC plugins (hashicorp/go-plugin) for the MVP; extraction to gRPC plugins is deferred until community demand exists for 10+ languages. (ref: ADR-001)'

@@ -1,5 +1,5 @@
 next_rule_seq: 5
-next_manual_seq: 1
+next_manual_seq: 2
 schema_version: 3
 topic: detectors
 path: docs/invariants/INV-005-detectors-establish-evidence.md
@@ -85,3 +85,6 @@ paths_approval:
   approved_at: "2026-12-17T11:05:56Z"
   globs_sha256: e07a76603508415e406e704de7682e2d9111ce253d3a86d42a85477e342040e3
 proposed_topic_description: Adding or changing a code-analysis detector, its severity, its false-positive restraint fixtures, or how its findings are audited for precision.
+manual_directives:
+  - id: INV-005.M1
+    text: 'A detector MUST ship at warning severity; it earns error severity only by demonstrating precision on real code, not on fixtures its author wrote. (ref: INV-005)'
