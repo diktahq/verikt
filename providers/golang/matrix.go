@@ -191,17 +191,28 @@ func generateProjectMatrix(outputDir, architecture string, capabilities []string
 		b.WriteString("Applied in order (outermost first):\n\n")
 		b.WriteString("| # | Middleware | Source |\n")
 		b.WriteString("|---|-----------|--------|\n")
-		// Same order as the http-api router template. Only global middleware is
-		// listed: RateLimiter and JWTAuth are mounted per route by the
-		// application, not by the router. RealIP is deliberately absent: it
-		// trusted client-supplied forwarding headers.
+		// Same order as the http-api router template: the global middleware,
+		// then the timeout on the route group. RateLimiter and JWTAuth are
+		// mounted per route by the application, not by the router. RealIP is
+		// deliberately absent: it trusted client-supplied forwarding headers.
+		requestID, timeout := "chi/middleware", "chi/middleware"
+		if capSet["request-id"] {
+			requestID = "request-id"
+		}
+		if capSet["timeout"] {
+			timeout = "timeout"
+		}
 		middlewares := []struct{ name, source string }{
 			{"Recoverer", "chi/middleware"},
-			{"RequestID", "chi/middleware"},
+			{"RequestID", requestID},
 			{"otelhttp", "OpenTelemetry"},
 			{"RequestLogger", "http-api"},
 			{"SecurityHeaders", "http-api"},
 		}
+		if capSet["cors"] {
+			middlewares = append(middlewares, struct{ name, source string }{"CORS", "cors"})
+		}
+		middlewares = append(middlewares, struct{ name, source string }{"Timeout", timeout + " (route group)"})
 		for i, mw := range middlewares {
 			fmt.Fprintf(&b, "| %d | %s | %s |\n", i+1, mw.name, mw.source)
 		}
