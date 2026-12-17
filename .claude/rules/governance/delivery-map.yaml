@@ -24,6 +24,21 @@ globs:
       class: adr
       topic: architecture
       surface: skill
+    - id: ADR-005:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
   "engine/**/*.rs":
     - id: ADR-006:d01
       grade: advisory
@@ -51,6 +66,21 @@ globs:
       topic: architecture
       surface: skill
     - id: ADR-006:d06
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d09
       grade: advisory
       class: adr
       topic: architecture
@@ -86,6 +116,11 @@ globs:
       topic: architecture
       surface: skill
     - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
@@ -182,6 +217,21 @@ globs:
       class: adr
       topic: architecture
       surface: skill
+    - id: ADR-006:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
     - id: ADR-006:p01
       grade: advisory
       class: adr
@@ -217,6 +267,11 @@ globs:
       class: adr
       topic: architecture
       surface: skill
+    - id: ADR-006:p08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
   "internal/**/*.go":
     - id: ADR-005:d01
       grade: advisory
@@ -229,6 +284,21 @@ globs:
       topic: architecture
       surface: skill
     - id: ADR-005:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d06
       grade: advisory
       class: adr
       topic: architecture
@@ -358,6 +428,21 @@ globs:
       class: adr
       topic: architecture
       surface: skill
+    - id: ADR-006:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
     - id: ADR-006:p01
       grade: advisory
       class: adr
@@ -389,6 +474,11 @@ globs:
       topic: architecture
       surface: skill
     - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
@@ -511,6 +601,21 @@ globs:
       class: adr
       topic: architecture
       surface: skill
+    - id: ADR-006:d07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d08
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:d09
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
     - id: ADR-006:p01
       grade: advisory
       class: adr
@@ -542,6 +647,11 @@ globs:
       topic: architecture
       surface: skill
     - id: ADR-006:p07
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-006:p08
       grade: advisory
       class: adr
       topic: architecture
@@ -610,6 +720,21 @@ globs:
       topic: architecture
       surface: skill
     - id: ADR-005:d03
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d04
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d05
+      grade: advisory
+      class: adr
+      topic: architecture
+      surface: skill
+    - id: ADR-005:d06
       grade: advisory
       class: adr
       topic: architecture

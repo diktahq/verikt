@@ -3,13 +3,14 @@ next_manual_seq: 2
 schema_version: 3
 topic: architecture
 path: docs/decisions/ADR-010-declare-distribute-enforce.md
-body_digest: 6e985232ed01e4ff8b9b75f78b376076e9780cd67fa46d24dbae6d9bb53ffac2
+body_digest: d0e9365e6ed7f9e590747ee738c302ce8b4ba201b230f344d70f04d3f0f4fc43
 extractor_model: unrecorded
 extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
 signals:
-  - agent execution layer
+  - agentic engineering infrastructure
   - cli help text
-  - declare-distribute-enforce
+  - command roles
+  - declare distribute enforce
   - product positioning
   - terraform mental model
   - verikt analyze
@@ -19,20 +20,21 @@ signals:
   - verikt plan
   - verikt setup
   - verikt.yaml
+  - workflow model
 directives:
   - id: ADR-010.R1
-    text: 'verikt''s workflow MUST follow the Declare-Distribute-Enforce model, replacing the Terraform mental model, and MUST be a loop: declare → distribute → compose → enforce → detect → refine. (ref: ADR-010)'
+    text: 'verikt MUST use the Declare-Distribute-Enforce workflow model in place of the Terraform mental model, and the verikt workflow MUST be a loop: declare → distribute → compose → enforce → detect → refine. (ref: ADR-010)'
     source_excerpts:
       - line_start: 30
         line_end: 30
-        quote: Replace the Terraform mental model with the **Declare-Distribute-Enforce** model.
+        quote: 'Replace the Terraform mental model with the **Declare-Distribute-Enforce** model. The three pillars:'
       - line_start: 67
         line_end: 67
         quote: '- The workflow is a loop: declare → distribute → compose → enforce → detect → refine'
     intent: The Terraform mental model has no place for verikt guide, verikt's primary differentiator, and implies plan and apply steps verikt does not perform because the agent applies changes.
     falsifying_observation: verikt docs or CLI help describe the workflow as init → analyze → plan → apply → check, or omit the distribute step from the workflow.
   - id: ADR-010.R2
-    text: '`verikt.yaml` MUST be the single source of truth and the central artifact — the declarative desired state — for architecture, capabilities, components, and rules; it MUST be created by `verikt init` (brownfield) or `verikt new` (greenfield) and updated by `verikt add`. (ref: ADR-010)'
+    text: '`verikt.yaml` MUST be the single source of truth and central artifact (the declarative desired state) for architecture, capabilities, components, and rules: created by `verikt init` (brownfield) or `verikt new` (greenfield), updated by `verikt add`, read from or written to by all verikt commands, with greenfield and brownfield converging on the same `verikt.yaml`. (ref: ADR-010)'
     source_excerpts:
       - line_start: 32
         line_end: 32
@@ -40,13 +42,22 @@ directives:
       - line_start: 64
         line_end: 64
         quote: '- `verikt.yaml` remains the central artifact — the declarative desired state'
+      - line_start: 65
+        line_end: 65
+        quote: '- All commands read from or write to `verikt.yaml`'
+      - line_start: 66
+        line_end: 66
+        quote: '- Greenfield and brownfield converge on the same artifact'
     falsifying_observation: A verikt command reads architecture rules, capabilities or components from a second config file, or `verikt add` extends capabilities without updating verikt.yaml.
   - id: ADR-010.R3
-    text: '`verikt guide` MUST generate architecture context for every AI agent (Claude Code, Cursor, Copilot, Windsurf), and `verikt setup` MUST register verikt globally with installed agents. (ref: ADR-010)'
+    text: '`verikt guide` MUST generate architecture context for every AI agent (Claude Code, Cursor, Copilot, Windsurf), and `verikt setup` MUST register verikt globally with installed agents; `verikt guide` and `verikt setup` are first-class commands. (ref: ADR-010)'
     source_excerpts:
       - line_start: 34
         line_end: 34
-        quote: '**Distribute** — `verikt guide` generates architecture context for every AI agent (Claude Code, Cursor, Copilot, Windsurf). `verikt setup` registers verikt globally with installed agents.'
+        quote: '**Distribute** — `verikt guide` generates architecture context for every AI agent (Claude Code, Cursor, Copilot, Windsurf). `verikt setup` registers verikt globally with installed agents. The declared architecture reaches every session without the engineer re-explaining it.'
+      - line_start: 59
+        line_end: 59
+        quote: '| No distribution concept | `verikt guide` + `verikt setup` are first-class |'
     intent: Distributing the declared architecture through verikt guide and verikt setup lets it reach every agent session without the engineer re-explaining it.
     falsifying_observation: '`verikt guide` emits context for Claude Code but not for Cursor, Copilot or Windsurf, or `verikt setup` leaves an installed agent unregistered.'
   - id: ADR-010.R4
@@ -57,7 +68,7 @@ directives:
         quote: '**Enforce** — `verikt check` validates that code matches the declared architecture. 14 AST-based detectors catch dependency violations, anti-patterns, and structural drift. Runs locally or in CI. `verikt analyze` detects architecture in existing codebases for brownfield adoption.'
     falsifying_observation: '`verikt check` fails or behaves differently when run in a CI environment, or reports results that do not derive from comparing code with verikt.yaml.'
   - id: ADR-010.R5
-    text: 'verikt commands MUST keep these workflow roles: `verikt init` Declare (brownfield — detect and map); `verikt new` Declare + Compose (greenfield — scaffold with verikt.yaml); `verikt add` Declare (extend capabilities); `verikt guide` Distribute (generate agent context); `verikt setup` Distribute (register with AI agents globally); `verikt check` Enforce (validate architecture compliance); `verikt diff` Enforce (compare check results between commits); `verikt analyze` Detect (understand existing codebase); `verikt decide` Govern (resolve architecture decisions). (ref: ADR-010)'
+    text: 'Each verikt command MUST keep its role in the Declare-Distribute-Enforce model: `verikt init` Declare (brownfield — detect and map); `verikt new` Declare + Compose (greenfield — scaffold with verikt.yaml); `verikt add` Declare (extend capabilities); `verikt guide` Distribute (generate agent context); `verikt setup` Distribute (register with AI agents globally); `verikt check` Enforce (validate architecture compliance); `verikt diff` Enforce (compare check results between commits); `verikt analyze` Detect (understand existing codebase); `verikt decide` Govern (resolve architecture decisions). (ref: ADR-010)'
     source_excerpts:
       - line_start: 42
         line_end: 50
@@ -73,7 +84,7 @@ directives:
           | `verikt decide` | Govern (resolve architecture decisions) |
     falsifying_observation: '`verikt guide` writes changes into project code, or `verikt check` modifies verikt.yaml, or `verikt analyze` emits enforcement violations.'
   - id: ADR-010.R6
-    text: 'verikt documentation and CLI help text SHOULD reference declare/distribute/enforce, not plan/apply/check. (ref: ADR-010)'
+    text: 'Documentation and CLI help text SHOULD reference declare/distribute/enforce, not plan/apply/check. (ref: ADR-010)'
     source_excerpts:
       - line_start: 72
         line_end: 72
@@ -83,7 +94,11 @@ scope:
   - design
   - implementation
   - review
-proposed_topic_description: Adding or changing a verikt CLI command, its role in the declare-distribute-enforce workflow around verikt.yaml, or how docs, help text and positioning describe that workflow.
+proposed_paths:
+  - glob: verikt.yaml
+    evidence: The Declare pillar (line 32) names `verikt.yaml` as the single source of truth for architecture, capabilities, components, and rules, read or written by all commands (line 65).
+    matched_example: verikt.yaml
+proposed_topic_description: 'Changing verikt''s workflow model or command roles: adding, removing or renaming CLI commands, verikt.yaml''s role as source of truth, or how docs and help text describe declare/distribute/enforce.'
 manual_directives:
   - id: ADR-010.M1
     text: 'MUST NOT build `verikt plan` or `verikt apply` commands; migration planning, if needed, is a different feature with a different name. (ref: ADR-010)'
