@@ -5,6 +5,8 @@ variables:
     type: string
     default: "express"
     description: "HTTP framework (determines which rate-limit package is used)"
-    choices: ["express", "fastify", "hono"]
+    # The template has Express and Fastify middleware only; hono is refused
+    # rather than given Express code it cannot mount.
+    choices: ["express", "fastify"]
 suggests:
   - http-api

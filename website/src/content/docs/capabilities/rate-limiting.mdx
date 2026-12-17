@@ -14,6 +14,8 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 The client IP is the TCP peer, or the IP recorded by chi's trusted `ClientIPFrom*` middleware when you run behind a proxy, so a spoofed `X-Forwarded-For` cannot buy a fresh bucket. At most 100,000 clients are tracked at once; past that, new clients get 429 until idle ones are swept. The sweep goroutine stops when `ctx` is cancelled.
 
+In TypeScript, `rate-limiting` mounts `express-rate-limit` on Express or `@fastify/rate-limit` on Fastify. It has no Hono middleware, so `verikt new` refuses it with `--set HttpFramework=hono`.
+
 ## When to Use
 
 Use `rate-limiting` on any public-facing API to prevent abuse, brute-force attacks, and runaway clients. Essential for authentication endpoints and any endpoint with significant compute cost.
