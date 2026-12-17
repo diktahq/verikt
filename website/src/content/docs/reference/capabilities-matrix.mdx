@@ -59,7 +59,7 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 | Capability | What You Get | Languages |
 |-----------|-------------|-----------|
-| `kafka-consumer` | Consumer group and handler pattern; the consumer is closed on shutdown, not drained | Go, TS |
+| `kafka-consumer` | Consumer group and handler pattern. Go: closed on shutdown by the platform lifecycle, not drained. TS: returns `shutdown()`, which nothing calls for you | Go, TS |
 | `nats` | Core NATS publisher/subscriber, pub/sub and request-reply | Go |
 | `event-bus` | In-process event publisher, subscriber interface, synchronous dispatch (Go) | Go, TS |
 | `outbox` | Transactional outbox, relay worker, at-least-once delivery | Go, TS |
