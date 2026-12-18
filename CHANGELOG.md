@@ -18,6 +18,7 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
 
 ### Fixed
 
+- **The testing-convention detector skips symlinked test files** (INV-002). `verikt analyze` and `verikt init` on a Go project counted a `_test.go` reached through a symlink, and its `t.Run` calls, as the project's own tests, so a link to code outside the project could change the reported test pattern.
 - `verikt new` refuses a variable value a capability does not list in `choices`, naming the values it supports. TypeScript `rate-limiting` lists Express and Fastify only: on Hono it wrote Express middleware the server could not mount. On Hono, `verikt new` no longer offers it or warns about its absence in the terminal. Values are lowercase: `--set HttpFramework=Hono` is refused. The framework is not saved in `verikt.yaml`, so `verikt add` does not catch this, and the guide written into the project still suggests rate-limiting.
 - Go `http-client` resends the request body on every retry, and sends a body it cannot rewind (one without `GetBody`) only once instead of retrying it empty.
 - The Go circuit breaker admitted one more half-open probe than `HalfOpenMax`; the request that opens half-open now counts as the first probe.
