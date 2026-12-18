@@ -8,6 +8,15 @@
             "command": "$HOME/.edikt/hooks/session-start.sh"
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.edikt/hooks/session-compact.sh"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -39,7 +48,8 @@
             "type": "command",
             "command": "$HOME/.edikt/hooks/post-tool-use.sh"
           }
-        ]
+        ],
+        "if": "(Write(**/*.{go,ts,tsx,js,jsx,py,rb,php,rs}) | Edit(**/*.{go,ts,tsx,js,jsx,py,rb,php,rs})) & !Write(**/node_modules/**) & !Edit(**/node_modules/**) & !Write(**/.venv/**) & !Edit(**/.venv/**)"
       }
     ],
     "Stop": [
@@ -62,16 +72,6 @@
         ]
       }
     ],
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.edikt/hooks/pre-compact.sh"
-          }
-        ]
-      }
-    ],
     "PostCompact": [
       {
         "hooks": [
@@ -89,7 +89,8 @@
             "type": "command",
             "command": "$HOME/.edikt/hooks/instructions-loaded.sh"
           }
-        ]
+        ],
+        "if": "Read(.claude/rules/*.md)"
       }
     ]
   }

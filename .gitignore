@@ -43,6 +43,10 @@ engine-artifacts/
 # edikt hook runtime state (machine-local, not project config)
 .edikt/state/
 
+# edikt payload schemas: the binary validates against its own embedded copies;
+# a committed copy goes stale (edikt CHANGELOG, "Stale JSON schema copies")
+.edikt/schemas/
+
 # Internal material: brand, GTM, ICP, review reports. None of it describes the
 # tool, and this repository is public.
 docs/internal/

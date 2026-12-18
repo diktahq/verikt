@@ -1,17 +1,21 @@
-<!-- edikt:start — managed by edikt, do not edit manually -->
-## Edikt
+[edikt:start]: # managed by edikt — do not edit this block manually
+## edikt
 
 ### Project
+
 "Your architecture, in every agent session." — verikt is Agentic Engineering Infrastructure: a Go CLI for scaffolding, analyzing, guiding AI agents, and enforcing code architecture.
 
 ### Before Writing Code
-1. Read `.claude/soul.md` for project context
-2. Rules are enforced automatically via `.claude/rules/`
-3. If a plan is active, read it in `docs/product/plans/` — check progress table for current state
+
+1. Read `README.md` for project context.
+2. Governance rules load on their own: `.claude/rules/governance.md` always, a topic file under `.claude/rules/governance/` when you touch a file it covers, and an `edikt-<topic>` skill when a task calls for the topic. Follow the topic index in `governance.md` before planning, creating or editing files.
+3. If a plan is active, read it in `docs/product/plans/`. If a spec exists, read it in `docs/product/specs/`.
 
 ### Build & Test Commands
+
 ```
-# Build
+# Build (once per checkout, and after engine changes: go build needs the embedded engine)
+mise run build-engine
 go build ./...
 
 # Test
@@ -22,21 +26,39 @@ golangci-lint run
 
 # Vet
 go vet ./...
+
+# All gates (what pre-push runs; install the hook once per clone: mise exec -- lefthook install)
+mise run verify
 ```
 
-### Edikt Commands
-When the user asks any of the following, run the corresponding command automatically:
+### Before Recording a Decision
 
-| If the user asks... | Run |
-|---------------------|-----|
-| "what's our status?", "where are we?", "project status" | `/edikt:status` |
-| "what's next?", "what should we do next?", "next steps" | `/edikt:status` |
-| "load context", "remind yourself", "what's this project?" | `/edikt:context` |
-| "create a plan", "let's plan this", "plan for X" | `/edikt:plan` |
-| "save this decision", "record this", "capture that" | `/edikt:adr` |
-| "add an invariant", "that's a hard rule", "never do X" | `/edikt:invariant` |
-| "write a PRD", "document this feature", "requirements for X" | `/edikt:prd` |
+Before you suggest or write an ADR, an invariant or a guideline, including offering one in conversation ("should this be an ADR?"), load the `edikt-governance-authoring` skill and apply its gates.
 
-### After Compaction
-If context was compacted, re-read the active plan file in `docs/product/plans/`. The progress table is the persistent state — it tells you what's done and what's next.
-<!-- edikt:end -->
+The usual answer is to record nothing. A rule with one home in code belongs in the code and its test; a fact about a tool belongs in a comment or the commit message.
+
+Never offer a record from your own judgement. When the answer is no, say which gate fails.
+
+When the user asks you to write a specific record, run its command: `/edikt:adr:new`, `/edikt:invariant:new` or `/edikt:guideline:new`. Those commands apply the gates themselves.
+
+### edikt Commands
+
+Match the user's intent, not their exact words. Every `/edikt:*` command is already listed with its description in the session's command list; the rows below are the ones people ask for in other words.
+
+`/edikt:<name>` is invoked by exact name whether or not it is listed here; reading the command body or calling the binary directly is not a substitute.
+
+| Intent | Examples | Run |
+|--------|----------|-----|
+| Project status / what's next | "what's our status", "where are we", "what's next", "project status", "next steps" | `/edikt:status` |
+| Load project context | "load context", "remind yourself", "what's this project", "give me context" | `/edikt:context` |
+| Create an execution plan | "create a plan", "make a plan", "let's plan this", "plan for X", "plan this ticket", "help me plan", "how should we approach X", "plan [ticket ID]", "continue the plan", "re-plan phase 3", "let's create a plan to fix X", "plan to fix these issues", "plan these changes", "plan this work" | `/edikt:sdlc:plan` |
+| Review changes against our rules | "review this against our rules", "governance review before the PR" | `/edikt:review` |
+| Capture mid-session decisions | "capture this", "save this decision", "record this", "capture that", "that's a hard rule", "never do X", "this must always be true", "should we document this", "should this be an ADR", "what did we decide", "mid-session sweep" | `/edikt:capture` |
+| Brainstorm / explore ideas | "let's brainstorm", "brainstorm this", "explore options for X", "I have an idea", "let's think through X" | `/edikt:brainstorm` |
+| Validate setup | "check my setup", "is everything configured right", "health check", "run doctor" | `/edikt:doctor` |
+| Upgrade edikt | "upgrade edikt", "update edikt", "check for edikt updates" | `/edikt:upgrade` |
+
+### Commit Convention
+
+Conventional Commits with Angular types: `type(scope): subject`, with type one of feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert.
+[edikt:end]: #

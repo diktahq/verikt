@@ -1,0 +1,31 @@
+# edikt topic registry — human-owned pinned judgment.
+# Written by `edikt sidecar approve --kind topic-description`.
+# Consumed VERBATIM by every rendered surface. The compile pipeline never writes this file.
+ai:
+  description: "Adding or changing a skill or slash command verikt ships (internal/cli/skills/), or deciding whether an agent action needs one beyond the guide and CLI."
+  description_hash: "55df73ee98e8951bea95944dd82f3938c482d78022e4670a5dc4132bdffe6d33"
+  approved_at: "2026-12-17T12:39:58Z"
+analysis:
+  description: "Changing how verikt walks and analyzes a project: filesystem walkers, scope expansion, orphan-package and architecture detectors, in Go or the Rust engine."
+  description_hash: "b6f4eb95b1c87b2a6dd09ce3d87caebeb63c6a0aa3172a55ae34753b57bfdd6f"
+  approved_at: "2026-12-17T11:07:04Z"
+architecture:
+  description: "Changing a language provider or plugin mechanism, or the Go/Rust split: the Rust engine, its protobuf protocol, the grep fallback, or where detection runs."
+  description_hash: "a89417f440ce3d3d90ad5f449e128757adcb125c3ea382538082ffdec9f37ba7"
+  approved_at: "2026-12-17T11:40:02Z"
+detectors:
+  description: "Changing a detector or its severity, scripts/corpus-audit.sh or internal/engineclient/testdata/detector-restraint, or tagging a release with detector changes."
+  description_hash: "044bac35430023974b638ec7b853f4a97a47ac865d9b8c5ea8579cb71fb2f32e"
+  approved_at: "2026-12-17T11:40:02Z"
+guide:
+  description: "Changing how `verikt guide` builds its output or mapping, or deciding whether information belongs in the guide (verikt.yaml intent) or in `verikt check`."
+  description_hash: "997c9c4b8824e7cd8dbdcb61c40a7898a1ba6157e226a0211b70a2695e90162b"
+  approved_at: "2026-12-17T11:09:54Z"
+security:
+  description: "Changing scaffold templates that touch secrets, CORS, TLS, gRPC reflection, auth, dependency pinning or SQL, or the template insecure-pattern deny-list test."
+  description_hash: "ea7ae6abb965e75a4a69c9185f30f3ab75eb55f6e14d4afcd1ad7db74be04fba"
+  approved_at: "2026-12-17T11:07:04Z"
+templates:
+  description: "Adding or changing scaffolding templates, their manifest.yaml or wizard.yaml, the template engine or loader, template embedding, or template rendering tests."
+  description_hash: "ff14215727e20d00a9de85dc8d61f3dcc3398061ea937c1b9c505acc7d99e3ea"
+  approved_at: "2026-12-17T11:05:56Z"

@@ -1,0 +1,157 @@
+next_rule_seq: 10
+next_manual_seq: 2
+schema_version: 3
+topic: architecture
+path: docs/decisions/ADR-001-embedded-providers-over-plugins.md
+body_digest: b980f61998c8dccdd2753794a2924d455d433c8104f586deaee873500f1dfd2f
+extractor_model: unrecorded
+extractor_contract: v14
+signals:
+  - embedded providers
+  - exec bridges
+  - grpc plugins
+  - language provider
+  - native go plugins
+  - offline core features
+  - plugin mechanism
+  - provider interface
+  - rust analysis engine
+  - single binary distribution
+  - tree-sitter
+  - wasm plugins
+directives:
+  - id: ADR-001.R1
+    text: 'The verikt provider interface MUST be clean enough to extract to gRPC later without breaking changes. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 10
+        line_end: 10
+        quote: Each provider implements `Scaffold()`, `Analyze()`, `Migrate()`, `GetInfo()`.
+      - line_start: 88
+        line_end: 88
+        quote: The provider interface is designed for future extraction
+      - line_start: 88
+        line_end: 88
+        quote: we can extract to Option B (gRPC plugins) without changing the provider interface contract.
+      - line_start: 94
+        line_end: 94
+        quote: '- Provider interface must be clean enough to extract to gRPC later without breaking changes'
+    needs_review: true
+    intent: If community demand reaches 10+ languages, verikt providers can move to gRPC plugins without changing the provider interface contract.
+    falsifying_observation: A verikt provider interface method such as Scaffold, Analyze, Migrate or GetInfo takes or returns a value gRPC cannot serialize, such as a func, a channel or a live pointer shared with the host.
+  - id: ADR-001.R2
+    text: 'verikt MUST work offline, with no network dependencies for core features. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 10
+        line_end: 10
+        quote: verikt needs a language provider architecture
+      - line_start: 16
+        line_end: 16
+        quote: '- Must work offline, no network dependencies for core features'
+    falsifying_observation: A core verikt feature fails, or makes a network request, when run on a machine with the network disabled.
+  - id: ADR-001.R7
+    text: 'verikt language providers MUST be Go packages compiled into the verikt binary (Option A, embedded providers), and verikt MUST have no plugin mechanism; a new language MUST arrive as a new provider package under `providers/` plus grammar support in the Rust engine, still inside one binary. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 88
+        line_end: 88
+        quote: '**Option A: Embedded providers.**'
+      - line_start: 88
+        line_end: 88
+        quote: For MVP with a single Go provider, the simplicity advantage is overwhelming.
+      - line_start: 99
+        line_end: 100
+        quote: |-
+          The decision stands: language providers are Go packages compiled into the
+          binary, and there is no plugin mechanism.
+      - line_start: 106
+        line_end: 108
+        quote: |-
+          The path taken was a
+            new provider package under `providers/` plus grammar support in the Rust engine, still
+            inside one binary (`providers/typescript`, `engine/crates/engine-bin/src/typescript_imports.rs`).
+    intent: 'With a single Go provider, compiling verikt language providers into the binary is far simpler than a plugin system: one binary with zero setup and no plugin version compatibility issues.'
+    falsifying_observation: A verikt language provider is loaded at runtime from outside the verikt binary, or a language is supported by a component that is not a package under providers/ plus Rust engine grammar support.
+  - id: ADR-001.R8
+    text: 'verikt MUST be distributed as a single binary; single binary distribution is a hard requirement (NF-01). (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 10
+        line_end: 10
+        quote: verikt needs a language provider architecture
+      - line_start: 15
+        line_end: 15
+        quote: '- Single binary distribution is a hard requirement (NF-01)'
+    falsifying_observation: A verikt release requires users to install a second executable alongside the verikt binary for a feature to work.
+  - id: ADR-001.R9
+    text: 'Non-Go analysis in verikt MUST NOT run through exec bridges to language-native tools; it MUST run in the Rust analysis engine embedded in the verikt binary, which parses each language with tree-sitter (ADR-006), with the split between Go and Rust set by ADR-011. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 103
+        line_end: 105
+        quote: |-
+          - Non-Go analysis does not run through exec bridges to language-native tools. It runs in the
+            Rust analysis engine embedded in the binary, which parses each language with tree-sitter
+            (ADR-006), with the split between Go and Rust set by ADR-011.
+    falsifying_observation: A verikt language provider analyses non-Go source by spawning a subprocess of a language-native parser or toolchain instead of calling the embedded Rust analysis engine.
+paths:
+  - internal/provider/**/*.go
+  - providers/**/*.go
+scope:
+  - design
+  - implementation
+  - review
+prohibitions:
+  - id: ADR-001.R4
+    text: 'MUST NOT load verikt language providers as gRPC plugins (hashicorp/go-plugin), each provider a separate binary communicating via gRPC over loopback, which brings protobuf, gRPC, handshake and versioning complexity, multiple binaries to distribute, and RPC overhead 10-100x slower than direct calls. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 43
+        line_end: 43
+        quote: Each provider is a separate binary, communication via gRPC over loopback.
+      - line_start: 52
+        line_end: 52
+        quote: '- Significant complexity (protobuf, gRPC, handshake, versioning)'
+      - line_start: 53
+        line_end: 53
+        quote: '- Multiple binaries to distribute'
+      - line_start: 54
+        line_end: 54
+        quote: '- RPC overhead (10-100x slower than direct calls)'
+    derived_from: rejected_option_b
+    intent: gRPC provider plugins add protobuf, handshake and versioning complexity, multiply the binaries to distribute, and make provider calls 10-100x slower than direct function calls.
+    falsifying_observation: verikt's go.mod requires github.com/hashicorp/go-plugin, or a verikt build produces a separate provider binary the main binary talks to over gRPC.
+  - id: ADR-001.R5
+    text: 'MUST NOT load verikt language providers as WASM plugins (knqyf263/go-plugin) run in-process by the Wazero runtime, which need complex FFI for data exchange and carry performance overhead versus native code. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 60
+        line_end: 60
+        quote: Providers compiled to WebAssembly, loaded in-process via Wazero runtime.
+      - line_start: 69
+        line_end: 69
+        quote: '- Complex FFI for data exchange'
+      - line_start: 70
+        line_end: 70
+        quote: '- Performance overhead vs native'
+    derived_from: rejected_option_c
+    intent: WASM provider plugins need complex FFI to exchange data with the host and run slower than native compiled providers.
+    falsifying_observation: verikt's go.mod requires github.com/knqyf263/go-plugin or github.com/tetratelabs/wazero, or a provider is shipped as a .wasm module.
+  - id: ADR-001.R6
+    text: 'MUST NOT load verikt language providers as native Go plugins (.so dynamic shared libraries loaded at runtime), which work on Linux/macOS only with no Windows support, require an exact Go version and dependency match, and are fragile and widely considered deprecated. (ref: ADR-001)'
+    source_excerpts:
+      - line_start: 75
+        line_end: 75
+        quote: Dynamic shared libraries loaded at runtime.
+      - line_start: 81
+        line_end: 81
+        quote: '- Linux/macOS only (no Windows)'
+      - line_start: 82
+        line_end: 82
+        quote: '- Exact Go version + dependency match required'
+      - line_start: 83
+        line_end: 83
+        quote: '- Fragile, widely considered deprecated'
+    derived_from: rejected_option_d
+    intent: Native Go .so plugins exclude Windows and break whenever the host and plugin differ in Go version or any dependency version.
+    falsifying_observation: A verikt Go file imports the standard library "plugin" package, or a verikt build uses -buildmode=plugin to produce a provider .so file.
+suppressed_prohibitions:
+  - 'MUST NOT implement verikt language providers as gRPC plugins (hashicorp/go-plugin), i.e. separate provider binaries communicating via gRPC over loopback — rejected for protobuf, gRPC, handshake and versioning complexity, multiple binaries to distribute, and RPC overhead 10-100x slower than direct calls. (ref: ADR-001)'
+paths_approval:
+  approved_at: "2026-12-17T16:04:42Z"
+  globs_sha256: 17dcc0da46d022c0cf8756bb687a5672913496c2d4f85c1edff033fe3e9d0768
+proposed_topic_description: Adding or changing a verikt language provider, the provider interface, how providers are packaged or loaded, or any plugin mechanism (gRPC, WASM, .so).

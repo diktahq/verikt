@@ -1,0 +1,90 @@
+next_rule_seq: 5
+next_manual_seq: 2
+schema_version: 3
+topic: detectors
+path: docs/invariants/INV-005-detectors-establish-evidence.md
+body_digest: 3586511821ed8663f1dff3e5031b40bfdb94d0c9347e8508d3150ec4138c7fda
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - corpus audit
+  - detector evidence
+  - detector restraint fixture
+  - detector severity
+  - error severity
+  - false negative
+  - false positive
+  - finding concentration
+  - global mutable state detector
+  - orphan package detector
+  - reachable risk
+  - sql concatenation detector
+  - warning severity
+directives:
+  - id: INV-005.R1
+    text: 'A detector MUST establish that the risk it names is actually reachable before reporting it; matching a shape — a substring, a declaration kind, a directory containing `.go` files — MUST NOT be treated as enough when the context makes the risk impossible. (ref: INV-005)'
+    source_excerpts:
+      - line_start: 3
+        line_end: 3
+        quote: A detector must establish that the risk it names is actually reachable before reporting it.
+      - line_start: 4
+        line_end: 5
+        quote: |-
+          Matching a shape — a substring, a declaration kind, a directory containing `.go` files — is
+          not enough when the context makes the risk impossible.
+    verify: 'go test ./internal/engineclient/ -run ''^TestNoDetectorFiresOnCleanCode$'' -v 2>&1 | grep -q -- ''--- PASS: TestNoDetectorFiresOnCleanCode'''
+    verify_kind: tooling
+    intent: A detector false positive the user cannot act on teaches the reader to skim and then ignore the tool, and a detector's value is bounded by the trust of the person reading its output.
+    falsifying_observation: A detector reports a finding in code where the named risk cannot occur, such as a sql_concatenation finding in a file containing no SQL.
+  - id: INV-005.R2
+    text: 'The `sql_concatenation` detector MUST establish that the file deals with SQL before reading a concatenated string as a query, because a textual match is evidence of text, not of the thing the text resembles. (ref: INV-005)'
+    source_excerpts:
+      - line_start: 9
+        line_end: 10
+        quote: |-
+          - A textual match is evidence of text, not of the thing the text resembles. `sql_concatenation`
+            must establish that the file deals with SQL before reading a concatenated string as a query.
+    intent: A keyword substring in a concatenated string is evidence of text, not of a SQL query; with no query in the file there is nothing for the user to parameterise.
+    falsifying_observation: The sql_concatenation detector reports a concatenated string in a file that contains no SQL.
+  - id: INV-005.R3
+    text: 'The `global_mutable_state` detector MUST establish that the variable is reachable and written before calling it mutable state, because a declaration kind is evidence of syntax, not of behaviour. (ref: INV-005)'
+    source_excerpts:
+      - line_start: 11
+        line_end: 12
+        quote: |-
+          - A declaration kind is evidence of syntax, not of behaviour. `global_mutable_state` must
+            establish that the variable is reachable and written before calling it mutable state.
+    intent: A package-level composite declaration is evidence of syntax, not of mutation; a lookup table cannot be expressed in Go without a package-level var.
+    falsifying_observation: The global_mutable_state detector reports a package-level variable that is never written or is not reachable.
+  - id: INV-005.R4
+    text: 'The `orphan_package` detector MUST establish that the directory belongs to this module before deriving an import path for it, because a directory is evidence of files, not of membership. (ref: INV-005)'
+    source_excerpts:
+      - line_start: 13
+        line_end: 14
+        quote: |-
+          - A directory is evidence of files, not of membership. `orphan_package` must establish that
+            the directory belongs to this module before deriving an import path for it.
+    intent: A directory containing .go files is evidence of files, not of module membership; a vendored module cannot be made to stop being a separate module.
+    falsifying_observation: The orphan_package detector derives an import path for, and reports, a directory that belongs to a different Go module, such as a vendored module.
+paths:
+  - engine/crates/engine-bin/src/**/*.rs
+  - internal/engineclient/**/*.go
+scope:
+  - implementation
+  - review
+reminders:
+  - 'Before adding a detector or changing its severity → run TestHeuristicDetectorsAreNotErrorSeverity in internal/engineclient/severity_test.go and confirm the detector ships at warning severity (ref: INV-005)'
+  - 'Before changing a detector''s matching logic → run TestNoDetectorFiresOnCleanCode in internal/engineclient/detector_restraint_test.go over testdata/detector-restraint (ref: INV-005)'
+  - 'Before adding a case to testdata/detector-restraint → confirm the case is real project code that produced a false positive, not an invented example (ref: INV-005)'
+verification:
+  - '[ ] go test ./internal/engineclient/ -run TestNoDetectorFiresOnCleanCode passes over testdata/detector-restraint (ref: INV-005)'
+  - '[ ] go test ./internal/engineclient/ -run TestHeuristicDetectorsAreNotErrorSeverity passes in internal/engineclient/severity_test.go (ref: INV-005)'
+  - '[ ] engine/crates/engine-bin/src/antipatterns.rs tests sql_concatenation_needs_evidence_of_sql and global_mutable_state_ignores_unmutated_unexported_tables pass under cargo test (ref: INV-005)'
+  - '[ ] scripts/corpus-audit.sh reports no detector whose findings concentrate in one file or directory without that cluster being investigated (ref: INV-005)'
+paths_approval:
+  approved_at: "2026-12-17T11:05:56Z"
+  globs_sha256: e07a76603508415e406e704de7682e2d9111ce253d3a86d42a85477e342040e3
+proposed_topic_description: Adding or changing a code-analysis detector, its severity, its false-positive restraint fixtures, or how its findings are audited for precision.
+manual_directives:
+  - id: INV-005.M1
+    text: 'A detector MUST ship at warning severity; it earns error severity only by demonstrating precision on real code, not on fixtures its author wrote. (ref: INV-005)'

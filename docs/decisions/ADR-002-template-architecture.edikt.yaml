@@ -1,0 +1,123 @@
+next_rule_seq: 9
+next_manual_seq: 1
+schema_version: 3
+topic: templates
+path: docs/decisions/ADR-002-template-architecture.md
+body_digest: ee8292fa355460726d72c74b2e360b2e751fcdd172ab556255b1ede5e3e8641c
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - bubbletea huh tui
+  - conditional file generation
+  - embed.fs
+  - go ast code generation
+  - gonew module templates
+  - jinja2 templating
+  - manifest.yaml
+  - pongo2
+  - single binary distribution
+  - template engine
+  - template rendering test
+  - text template
+  - three-file convention
+  - tui wizard
+  - wizard.yaml
+directives:
+  - id: ADR-002.R1
+    text: 'verikt templates MUST be rendered with Go''s standard-library text/template engine and embedded with embed.FS, described by manifest.yaml and wizard.yaml (Option A: text/template + embed.FS + manifest.yaml + wizard.yaml). (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 91
+        line_end: 91
+        quote: '**Option A: text/template + embed.FS + manifest.yaml + wizard.yaml.**'
+      - line_start: 91
+        line_end: 91
+        quote: The standard library gives us the best performance and zero dependencies.
+    intent: Go's standard-library text/template gives verikt's template engine the best performance and zero dependencies.
+    falsifying_observation: verikt's go.mod gains a third-party template engine dependency, or template rendering code imports a template package other than text/template.
+  - id: ADR-002.R2
+    text: 'Non-Go developers MUST be able to create verikt templates (Layer 1 extensibility): templates MUST be extensible by users without Go knowledge, and template authors work with YAML + text files, not Go code. (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 9
+        line_end: 9
+        quote: Templates must be extensible by users without Go knowledge.
+      - line_start: 14
+        line_end: 14
+        quote: Non-Go developers must be able to create templates (Layer 1 extensibility)
+      - line_start: 131
+        line_end: 131
+        quote: Template authors work with YAML + text files, not Go code
+    falsifying_observation: Creating or changing a verikt template requires writing or compiling Go code rather than editing YAML and text files.
+  - id: ADR-002.R3
+    text: 'verikt templates MUST be embeddable in a single binary (NF-01), and embed.FS MUST embed all official templates at compile time. (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 13
+        line_end: 13
+        quote: Templates must be embeddable in a single binary (NF-01)
+      - line_start: 133
+        line_end: 133
+        quote: embed.FS embeds all official templates at compile time
+    intent: Embedding official templates through embed.FS keeps verikt distributable as a single binary.
+    falsifying_observation: An official verikt template is read from disk at runtime instead of from an embed.FS filled at compile time, so scaffolding fails without template files shipped beside the binary.
+  - id: ADR-002.R4
+    text: 'The verikt template system MUST support a TUI wizard with dynamic questions per template, with each template''s wizard.yaml driving the Bubbletea/Huh TUI dynamically. (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 16
+        line_end: 16
+        quote: Must support a TUI wizard with dynamic questions per template
+      - line_start: 132
+        line_end: 132
+        quote: wizard.yaml drives the Bubbletea/Huh TUI dynamically
+    intent: Driving the Bubbletea/Huh TUI from each template's wizard.yaml decouples TUI logic from template content.
+    falsifying_observation: A template's wizard questions are hard-coded in Go TUI code instead of being read from that template's wizard.yaml.
+paths:
+  - internal/scaffold/**/*.go
+  - providers/*/templates/**
+scope:
+  - design
+  - implementation
+  - review
+prohibitions:
+  - id: ADR-002.R5
+    text: 'MUST NOT distribute verikt templates gonew-style as Go modules through the Go module proxy (Option B), which requires every template to be a valid Go module. (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 56
+        line_end: 56
+        quote: Templates must be valid Go modules
+    derived_from: rejected_option_b
+    intent: gonew-style module templates must be valid Go modules and offer no conditional file generation, no wizard support, and only Go templates.
+    falsifying_observation: verikt resolves a scaffolding template by fetching a Go module through the Go module proxy.
+  - id: ADR-002.R6
+    text: 'MUST NOT use Cookiecutter-style Jinja2 templating through the pongo2 library (Option C), because pongo2 is an external dependency. (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 70
+        line_end: 70
+        quote: External dependency (pongo2)
+    derived_from: rejected_option_c
+    verify: test -f go.mod && ! rg -q 'pongo2' go.mod
+    verify_kind: structural
+    intent: pongo2 adds an external dependency where Go's standard-library text/template needs none.
+    falsifying_observation: verikt's go.mod lists a pongo2 module or another Jinja2-compatible template library.
+  - id: ADR-002.R7
+    text: 'MUST NOT use Jinja2-compatible template syntax (Option C, Cookiecutter-style) in verikt templates, because that syntax differs from Go ecosystem conventions. (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 72
+        line_end: 72
+        quote: Different syntax from Go ecosystem conventions
+    derived_from: rejected_option_c
+    intent: Jinja2-style syntax breaks from the Go ecosystem conventions that verikt template authors otherwise follow.
+    falsifying_observation: A verikt template file uses Jinja2 tags such as {% if x %} instead of Go template actions such as {{if .X}}.
+  - id: ADR-002.R8
+    text: 'MUST NOT replace verikt templates with code generation via Go AST construction (Option D), which makes templates not authorable by non-Go developers. (ref: ADR-002)'
+    source_excerpts:
+      - line_start: 85
+        line_end: 85
+        quote: Templates not authorable by non-Go developers
+    derived_from: rejected_option_d
+    intent: Generating scaffolded code through Go AST construction leaves templates not authorable by non-Go developers.
+    falsifying_observation: A scaffolded project's files are produced by Go code building an AST rather than by rendering a template file.
+verification:
+  - '[ ] Each verikt template renders with default values and the rendered output compiles (ref: ADR-002)'
+paths_approval:
+  approved_at: "2026-12-17T16:04:43Z"
+  globs_sha256: 64883df59d3a4235bfd45898f5122c60efdb0e74ca18ec9cc030d565a17c34a4
+proposed_topic_description: Adding or changing scaffolding templates, their manifest.yaml or wizard.yaml, the template engine or loader, template embedding, or template rendering tests.

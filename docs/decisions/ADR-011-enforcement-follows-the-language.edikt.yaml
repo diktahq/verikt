@@ -1,0 +1,141 @@
+next_rule_seq: 10
+next_manual_seq: 2
+schema_version: 3
+topic: architecture
+path: docs/decisions/ADR-011-enforcement-follows-the-language.md
+body_digest: 062945bee15e111cd5718daa257092cb8ec815be003e5d7fd24d22dd5288c6fd
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - anti-pattern detection
+  - architecture detection
+  - capability sets
+  - cargo manifest
+  - convention detection
+  - crate topology
+  - dependency checker
+  - enforcement mechanism
+  - rust workspace
+  - semantic analysis
+  - support matrix
+  - syntactic analysis
+  - tree-sitter
+  - verikt check
+  - verikt new scaffolding
+directives:
+  - id: ADR-011.R1
+    text: 'Enforcement MUST follow the language''s strengths: for each language, verikt MUST use the strongest mechanism that language offers, and static analysis only for what remains. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 38
+        line_end: 39
+        quote: |-
+          **Enforcement follows the language's strengths. For each language, verikt uses the
+          strongest mechanism that language offers, and static analysis only for what remains.**
+    intent: A verikt checker that duplicates a compiler boundary is wasted effort, and relying on a compiler boundary that does not exist leaves the architecture rule unenforced.
+    falsifying_observation: verikt builds static analysis for a boundary a language's compiler or build already enforces, or leaves a boundary to a compiler that cannot enforce it.
+  - id: ADR-011.R2
+    text: 'For Rust, the architecture MUST be enforced by crate topology: `verikt new` MUST scaffold a workspace whose `Cargo.toml` dependency lists encode the declared component graph, and `verikt check` MUST verify the manifests still match the declaration and MUST NOT re-derive the boundary from source. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 43
+        line_end: 46
+        quote: |-
+          - **Rust** — the architecture is enforced by **crate topology**. `verikt new` scaffolds a
+            workspace whose `Cargo.toml` dependency lists encode the declared component graph.
+            `verikt check` verifies the manifests still match the declaration; it does **not**
+            re-derive the boundary from source.
+    intent: A Rust workspace whose domain crate lists no internal dependencies makes a domain-imports-adapters violation a compile error for every developer and agent, which is stronger than any rule verikt could check afterwards.
+    falsifying_observation: A Rust workspace scaffolded by `verikt new` has `Cargo.toml` dependency lists permitting an edge the declared component graph forbids, or Rust `verikt check` parses crate source to derive component boundaries.
+  - id: ADR-011.R3
+    text: 'For Go, TypeScript and Python, the architecture MUST be enforced by `verikt check`, because no compile-time boundary exists; `internal/` and module visibility help but do not express component rules. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 47
+        line_end: 49
+        quote: |-
+          - **Go, TypeScript, Python** — the architecture is enforced by **`verikt check`**, because
+            no compile-time boundary exists. `internal/` and module visibility help but do not
+            express component rules.
+    intent: The Go compiler happily allows a domain package to import adapters, so without `verikt check` declared component rules in Go, TypeScript and Python go unenforced.
+    falsifying_observation: A declared component rule in a Go, TypeScript or Python project is left to `internal/` or module visibility, and `verikt check` reports nothing when the rule is broken.
+  - id: ADR-011.R4
+    text: 'A language whose boundaries are compiler-enforced MUST get a deliberately smaller checker, which is not a gap to be closed; for Rust, `verikt check` MUST read `Cargo.toml` with TOML parsing and no tree-sitter grammar. Anti-pattern detection (`unwrap()` in library code, `panic!` on process edges, blocking I/O inside `async fn`) remains valuable per language because those are not boundary questions. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 57
+        line_end: 61
+        quote: |-
+          A language whose boundaries are compiler-enforced gets a **deliberately smaller** checker,
+          and that is not a gap to be closed. For Rust, `check` reads `Cargo.toml` — TOML parsing,
+          no tree-sitter grammar. Anti-pattern detection remains valuable per language (`unwrap()` in
+          library code, `panic!` on process edges, blocking I/O inside `async fn`) because those are
+          not boundary questions.
+    intent: Writing a checker to police a rule the Rust compiler already enforces is redundant work that can only be weaker than the compiler.
+    falsifying_observation: Rust `verikt check` loads a tree-sitter Rust grammar to evaluate crate dependency rules, or work is planned to grow the Rust boundary checker to parity with the Go one.
+  - id: ADR-011.R5
+    text: 'NEVER add a source-analysing dependency checker for a language whose dependency graph is already declared in a manifest the build enforces. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 63
+        line_end: 64
+        quote: |-
+          NEVER add a source-analysing dependency checker for a language whose dependency graph is
+          already declared in a manifest the build enforces.
+    intent: A source checker policing a dependency rule the build already enforces from its manifest is redundant work that can only be weaker than the compiler.
+    falsifying_observation: A change adds import-graph analysis over Rust source files for crates whose dependencies are already declared in `Cargo.toml`.
+  - id: ADR-011.R6
+    text: 'Capability sets MUST be per-language and are not expected to converge; a new language MUST ship the capabilities that make one real service, and grows on demand. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 68
+        line_end: 68
+        quote: Capability sets are per-language and are not expected to converge.
+      - line_start: 70
+        line_end: 70
+        quote: A new language ships the capabilities that make one real service, and grows on demand.
+    intent: Per-language capability counts reflect what each ecosystem needs (Go ships 65, TypeScript 39), not that one language is incomplete.
+    falsifying_observation: Capabilities are ported into a language only to match another language's capability count, or a new language ships without the capabilities needed to build one real service.
+  - id: ADR-011.R7
+    text: 'Architecture and convention detection MUST remain in Go, implemented in `internal/analyzer/detector/` against `go/packages`; porting them to Rust is not planned, and `verikt analyze` is a Go-side capability. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 81
+        line_end: 82
+        quote: |-
+          1. **Architecture and convention detection remain in Go.** They are implemented in
+             `internal/analyzer/detector/` against `go/packages`, and no Rust equivalent exists.
+      - line_start: 83
+        line_end: 83
+        quote: '   ADR-006 assigned them to Rust; that never happened, and porting them is not planned.'
+      - line_start: 84
+        line_end: 84
+        quote: '`verikt analyze` is a Go-side capability.'
+    intent: verikt's architecture and convention detectors rely on `go/packages`, which gives type information tree-sitter cannot, and no Rust equivalent of those detectors exists.
+    falsifying_observation: Architecture or convention detection logic appears in the Rust engine, or `verikt analyze` routes detection away from `internal/analyzer/detector/`.
+  - id: ADR-011.R8
+    text: 'The analysis boundary MUST be syntax versus semantics, not Go versus Rust: syntactic analysis MUST live in Rust via tree-sitter, for every language; semantic analysis (questions needing type information, such as whether a type satisfies `port.Repository`) MUST live in a per-language tool, and only where it buys a check that cannot otherwise be written. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 85
+        line_end: 88
+        quote: |-
+          2. **The boundary is syntax versus semantics, not Go versus Rust.** Syntactic analysis
+             belongs in Rust via tree-sitter, for every language. Semantic analysis — questions
+             needing type information, such as *does this type satisfy `port.Repository`?* — belongs
+             in a per-language tool, and only where it buys a check that cannot otherwise be written.
+    intent: Semantic questions need type information that tree-sitter cannot provide, as `go/packages` does for Go.
+    falsifying_observation: A syntax-only check is implemented in a per-language Go tool instead of the Rust tree-sitter engine, or a per-language semantic tool is added for a check tree-sitter could already express.
+  - id: ADR-011.R9
+    text: 'verikt MUST publish a support matrix telling users what enforcement they get per language, because enforcement strength varies by language; the support matrix is required, not optional. (ref: ADR-011)'
+    source_excerpts:
+      - line_start: 108
+        line_end: 109
+        quote: |-
+          - Enforcement strength varies by language, so users must be told what they get per
+            language. A published support matrix is required, not optional.
+    intent: Enforcement strength varies by language, so users who are not told what each language gets will assume a guarantee their language does not have.
+    falsifying_observation: verikt documentation lists a supported language without stating whether its architecture is enforced by compiler/crate topology or by `verikt check`.
+paths:
+  - internal/analyzer/detector/**/*.go
+scope:
+  - design
+  - implementation
+  - review
+paths_approval:
+  approved_at: "2026-12-17T11:05:55Z"
+  globs_sha256: 530d2269f50ed57a5f60a4086de0c36b3dbc24771873a5e3d5553d3bb550b5d2
+proposed_topic_description: Choosing how verikt enforces architecture for a language (crate topology vs verikt check), sizing a language's checker or capability set, or deciding whether analysis belongs in the Go orchestrator or the Rust tree-sitter engine.
+manual_directives: []

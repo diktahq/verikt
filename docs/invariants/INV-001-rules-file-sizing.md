@@ -7,45 +7,27 @@
 
 Generated rules files (from `verikt guide`) MUST stay within these bounds:
 
-- **15-25 instructions** maximum per file
-- **500-1,500 tokens** per file
+- **At most 30 instructions** per file (aim for 15-25; 30 is the hard ceiling `TestGuideOutput_InstructionCount` enforces)
+- **At most 1,500 tokens** per file
 - Critical rules (NEVER/ALWAYS) placed at **start and end** of file
 - Each instruction paired with **motivation** (why, not just what)
-- **3-5 code examples** included (most reliable steering mechanism)
 
-### The two output shapes
+### Every output shape
 
-`verikt guide` emits two shapes, and the bound above applies per file:
-
-| Output | Target | Bound |
-|---|---|---|
-| `.claude/rules/verikt-index.md` + `verikt-<category>.md` | Claude Code | 500–1,500 tokens each |
-| A single composite file | cursor, copilot, windsurf | **3,100 tokens** |
-
-The sentinel targets accept one file only, so their output necessarily carries what
-the Claude path distributes across several: usage preamble, governance checkpoint,
-codebase mapping, smart suggestions, interaction warnings, design questions and the
-verification checklist. That composite is bounded at 3,100 tokens rather than 1,500.
-
-This exception was previously recorded only in a comment on that test, so a reader
-of this invariant would conclude the guide violated it. The bound is stated here so
-the invariant and its enforcement agree.
+`verikt guide` writes a file per target: `.claude/rules/verikt-index.md` (and
+`verikt-<category>.md`) for Claude Code, verikt.mdc under .cursor/rules for Cursor,
+copilot-instructions.md under .github for Copilot, `.windsurfrules`, and the verikt section of
+`AGENTS.md`. The bounds above apply to each of them. `TestGuideOutput_InstructionCount`
+and `TestGuideOutput_TokenBudget` in `internal/guide/budget_test.go` enforce them on every file; detail that
+does not fit moves into `.verikt/references/`, which agents read on demand.
 
 ### Onboarding content does not belong in a normative guide
 
 The scaffold interview is emitted **only** in catalog-only output — the shape a
 project without a `verikt.yaml` receives. A guide generated *from* a `verikt.yaml`
 describes an architecture that already exists, so instructions for scaffolding a new
-service steer nothing.
-
-Emitting it unconditionally cost 664 tokens, 23% of the composite file and the
-majority of the Claude index. Removing it took the composite from ~2,935 to ~2,229
-tokens and the index from ~1,092 to ~410. `verikt init --ai` and the `/verikt:init`
-skill compose the protocol themselves, so the capability is unaffected.
-
-A small project's index can fall below the 500-token lower bound. That bound
-describes how much context an instruction-bearing file needs, not a requirement to
-pad a file that has less to say.
+service steer nothing. `verikt init --ai` and the `/verikt:init` skill compose the
+protocol themselves, so leaving it out loses no capability.
 
 ## Rationale
 
@@ -69,4 +51,13 @@ Research on LLM instruction following (2025-2026 frontier models) shows:
 
 - Review generated output token count in `internal/guide/guide.go`
 - Count instructions in generated content during tests
-- Add test: `TestGuideOutput_InstructionCount` that fails if >30 instructions generated
+- `TestGuideOutput_InstructionCount` fails if any generated file has more than 30 instructions, and `TestGuideOutput_TokenBudget` if any has more than 1,500 tokens (estimated as bytes / 4, which over-counts)
+- `TestGuideOutput_CriticalRulesAtStartAndEnd` fails if a generated file does not open with its agent instructions and close with `## Before You Finish`
+- The motivation rule has no test; it is checked in review
+
+## Falsifiable by
+
+- A generated file with more than 30 instructions or more than 1,500 tokens
+- A generated file whose critical guidance sits only in the middle, with neither the opening section nor the closing `## Before You Finish` carrying it
+- A generated instruction with no reason stated for it
+- A guide generated from a `verikt.yaml` that contains the scaffold interview

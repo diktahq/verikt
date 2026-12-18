@@ -1,0 +1,164 @@
+next_rule_seq: 14
+next_manual_seq: 5
+schema_version: 3
+topic: templates
+path: docs/decisions/ADR-007-feature-flag-template-versioning.md
+body_digest: 5e49cd18d0b608a4b55fe0c839f43f1a776067e20e1b0cfcaad14060638b7d14
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - conditional file inclusion
+  - feature flags
+  - feature matrix
+  - feature matrix provider
+  - features.yaml
+  - language provider interface
+  - language version detection
+  - required features
+  - scaffold engine
+  - template versioning
+  - version detector
+directives:
+  - id: ADR-007.R1
+    text: 'Templates MUST check feature flags, NEVER version numbers; the scaffold engine MUST resolve features from the target language version at scaffold time. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 25
+        line_end: 25
+        quote: Templates check **feature flags**, never version numbers. The scaffold engine resolves features from the target language version at scaffold time.
+    intent: Version-number checks in templates are language-specific, need the template author to know version history, and scatter across N templates; a feature flag names the capability and has one source of truth.
+    falsifying_observation: A verikt template contains a version comparison such as {{if ge .GoVersion "1.24"}} instead of a {{if .Features.<name>}} check.
+  - id: ADR-007.R2
+    text: 'Each language provider MUST ship a `features.yaml` mapping features to the language version that introduced them. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 31
+        line_end: 31
+        quote: 'Each language provider ships a `features.yaml` mapping features to the version that introduced them:'
+    intent: A per-provider feature matrix is the single source of truth for which language version introduced which capability, instead of version checks scattered across N templates.
+    falsifying_observation: A language provider under providers/ scaffolds code but has no features.yaml, or a template references a feature that no provider's features.yaml declares.
+  - id: ADR-007.R3
+    text: 'At scaffold time the scaffold engine MUST auto-detect the language version, load the provider''s feature matrix, resolve every feature where `detected_version >= since` to `true`, and inject the resolved features into template variables as `Features.<name>`. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 49
+        line_end: 49
+        quote: 'At scaffold time:'
+      - line_start: 50
+        line_end: 50
+        quote: 1. Auto-detect language version (`go env GOVERSION`, `node --version`, `php -v`, etc.)
+      - line_start: 51
+        line_end: 51
+        quote: 2. Load the provider's feature matrix
+      - line_start: 52
+        line_end: 52
+        quote: '3. Resolve: every feature where `detected_version >= since` becomes `true`'
+      - line_start: 53
+        line_end: 53
+        quote: 4. Inject resolved features into template variables as `Features.<name>`
+    falsifying_observation: A scaffolded template sees Features.<name> as false or missing for a feature whose since version is at or below the detected language version.
+  - id: ADR-007.R4
+    text: 'Feature resolution logic MUST live in the core scaffold engine, not in any language provider; providers MUST only declare facts and the scaffold engine MUST resolve them. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 25
+        line_end: 25
+        quote: Templates check **feature flags**, never version numbers. The scaffold engine resolves features from the target language version at scaffold time.
+      - line_start: 55
+        line_end: 55
+        quote: This logic lives in the **core scaffold engine**, not in any provider. Providers declare facts; the engine resolves them.
+    intent: Keeping feature resolution in the core scaffold engine keeps that engine language-agnostic, so language providers only declare facts.
+    falsifying_observation: A language provider package compares detected versions against since values and sets feature flags itself instead of handing its feature matrix to the core scaffold engine.
+  - id: ADR-007.R5
+    text: 'Entire template files MAY be gated on features in the template manifest. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 73
+        line_end: 73
+        quote: 'Entire files can be gated on features in the manifest:'
+    falsifying_observation: A template file is included or excluded by a version check in code rather than by a feature condition declared in the template manifest.
+  - id: ADR-007.R6
+    text: 'Templates and architectures MAY declare minimum feature requirements; if the detected language version lacks a required feature, verikt MAY give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 84
+        line_end: 84
+        quote: 'Templates and architectures can declare minimum feature requirements:'
+      - line_start: 91
+        line_end: 91
+        quote: If the detected version lacks a required feature, verikt gives a clear error with upgrade instructions rather than generating broken code.
+    falsifying_observation: verikt scaffolds a project whose detected language version lacks a feature listed in an architecture manifest's requires_features, and the generated code fails to compile instead of verikt stopping with upgrade instructions.
+  - id: ADR-007.R7
+    text: 'The existing `LanguageProvider` interface MUST NOT be modified; feature support MUST instead come through two optional interfaces, `VersionDetector` and `FeatureMatrixProvider`, which providers implement to opt in and callers detect with type assertions. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 95
+        line_end: 96
+        quote: |-
+          The existing `LanguageProvider` interface is NOT modified. Instead, two optional interfaces
+          are added. Providers implement them to opt in. Callers use type assertions:
+      - line_start: 109
+        line_end: 109
+        quote: type VersionDetector interface {
+      - line_start: 113
+        line_end: 113
+        quote: type FeatureMatrixProvider interface {
+    falsifying_observation: The LanguageProvider interface gains a DetectVersion or GetFeatureMatrix method, so every language provider must implement version detection to compile.
+  - id: ADR-007.R8
+    text: 'Each language provider MUST implement `DetectVersion()` using the language''s standard tooling — for Go, `go env GOVERSION`, parsing `go1.26.1` to `1.26`. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 131
+        line_end: 131
+        quote: 'Each provider implements `DetectVersion()` using the language''s standard tooling:'
+      - line_start: 135
+        line_end: 135
+        quote: '| Go | `go env GOVERSION` | `go1.26.1` → `1.26` |'
+    falsifying_observation: A language provider's DetectVersion() reads a hardcoded version or a non-standard source instead of the language toolchain, such as the Go provider not calling go env GOVERSION.
+  - id: ADR-007.R9
+    text: 'If language version detection fails (tool not installed), scaffolding MAY fall back to the template manifest''s default version. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 142
+        line_end: 142
+        quote: If detection fails (tool not installed), fall back to the manifest's default version.
+    intent: Language version detection fails when the language toolchain is not installed; the manifest default version keeps scaffolding usable in that case.
+    falsifying_observation: verikt aborts scaffolding with a detection error on a machine without the language toolchain even though the template manifest declares a default version.
+paths:
+  - providers/**/features.yaml
+scope:
+  - design
+  - implementation
+  - review
+prohibitions:
+  - id: ADR-007.R10
+    text: 'MUST NOT maintain separate template directories per language version for verikt templates — that duplicates every template and cannot be maintained across languages. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 170
+        line_end: 170
+        quote: '- **Cons:** Combinatorial explosion, massive duplication, impossible to maintain across languages'
+    derived_from: rejected_option_separate-template-directories-per-version
+  - id: ADR-007.R11
+    text: 'MUST NOT put version number checks in verikt templates (such as {{if ge .GoVersion "1.24"}}) — they are language-specific, require template authors to know version history, and version strings vary across languages (semver vs date vs edition). (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 174
+        line_end: 174
+        quote: '- **Cons:** Language-specific, template authors must know version history, version strings vary across languages (semver vs date vs edition)'
+    derived_from: rejected_option_version-number-checks-in-templates
+  - id: ADR-007.R12
+    text: 'MUST NOT adopt a minimum language-version floor only (Rails model) as verikt''s template version-compatibility strategy — it excludes users on older versions and does not work for polyglot. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 178
+        line_end: 178
+        quote: '- **Cons:** Excludes users on older versions, doesn''t work for polyglot, enterprise-hostile'
+    derived_from: rejected_option_minimum-version-floor-only
+  - id: ADR-007.R13
+    text: 'MUST NOT handle language version differences with programmatic contributors (Spring Initializr model) that require Go code for every version difference — verikt templates remain the source of truth. (ref: ADR-007)'
+    source_excerpts:
+      - line_start: 182
+        line_end: 182
+        quote: '- **Cons:** Massively over-engineered for verikt''s scale, requires Go code for every version difference, breaks the "templates are the source of truth" principle'
+    derived_from: rejected_option_programmatic-contributors
+suppressed_directives:
+  - 'Each language provider MUST implement `DetectVersion()` using the language''s standard tooling — for Go, `go env GOVERSION`, parsing `go1.26.1` to `1.26`. (ref: ADR-007)'
+  - 'Templates and architectures MAY declare minimum feature requirements; if the detected language version lacks a required feature, verikt MAY give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007)'
+paths_approval:
+  approved_at: "2026-12-17T11:05:55Z"
+  globs_sha256: a1a3c7a8ccced20dfe5a8367bea271f48a716516a8628047a9a171a91b0cfef0
+proposed_topic_description: Changing scaffold templates, a language provider's features.yaml feature matrix, language version detection, or how generated code adapts to the target language version.
+manual_directives:
+  - id: ADR-007.M3
+    text: 'When a template or architecture declares `requires_features` and the detected language version lacks one, verikt MUST give a clear error with upgrade instructions rather than generating broken code. (ref: ADR-007)'
+  - id: ADR-007.M4
+    text: 'A provider that supports language-version detection MUST do so by implementing the optional `VersionDetector` interface (`DetectVersion`) with the language''s standard tooling, for Go `go env GOVERSION` parsed from `go1.26.1` to `1.26`. (ref: ADR-007)'

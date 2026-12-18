@@ -1,0 +1,135 @@
+next_rule_seq: 6
+next_manual_seq: 1
+schema_version: 3
+topic: detectors
+path: docs/invariants/INV-004-detectors-never-see-test-files.md
+body_digest: f8d5edebd9ea238506a6bcb7de90cbbf8962953549681e288d142ec21cfe9598
+extractor_model: unrecorded
+extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
+signals:
+  - anti-pattern detectors
+  - collect_go_files
+  - dependency rules
+  - detector analysis
+  - packages.load
+  - pkg.syntax
+  - rust engine
+  - scantestfiles
+  - test files
+  - testing pattern
+  - verikt check help
+directives:
+  - id: INV-004.R1
+    text: '`packages.Load` for detector analysis MUST keep `Tests` disabled, with `internal/analyzer/analyzer.go` setting an explicit `Mode` without `Tests: true`; no `packages.Config` used for detector analysis may set `Tests: true`, and test files MUST NOT enter `pkg.Syntax`. (ref: INV-004)'
+    source_excerpts:
+      - line_start: 8
+        line_end: 9
+        quote: |-
+          `packages.Load` for detector analysis MUST keep `Tests` disabled
+          (`internal/analyzer/analyzer.go`). Test files MUST NOT enter `pkg.Syntax`.
+      - line_start: 46
+        line_end: 46
+        quote: '- `internal/analyzer/analyzer.go` sets an explicit `Mode` without `Tests: true`'
+      - line_start: 56
+        line_end: 56
+        quote: '- Setting `Tests: true` in any `packages.Config` used for detector analysis'
+    verify: test -f internal/analyzer/analyzer.go && ! rg -n 'Tests:[[:space:]]*true' --glob '!*_test.go' internal/analyzer/
+    verify_kind: structural
+    intent: Every anti-pattern detector runs over pkg.Syntax and test code legitimately does things that are defects in production code; enabling Tests in packages.Load also synthesises test-variant packages that duplicate dependency-graph nodes and double-count exported symbols.
+    falsifying_observation: 'A packages.Config used for detector analysis in internal/analyzer sets Tests: true, or verikt check reports an anti-pattern finding located in a _test.go file.'
+  - id: INV-004.R2
+    text: 'Statistics that genuinely require test files — the test-file count, subtest detection, BDD library detection — MUST be gathered separately by reading `_test.go` files directly (`scanTestFiles` in `internal/analyzer/detector/convention.go`), never by counting `.Run(` calls, BDD imports, or test files from `pkg.Syntax`. (ref: INV-004)'
+    source_excerpts:
+      - line_start: 11
+        line_end: 14
+        quote: |-
+          Statistics that genuinely require test files — the test-file count, subtest
+          detection, BDD library detection — MUST be gathered separately by reading
+          `_test.go` files directly (`scanTestFiles` in
+          `internal/analyzer/detector/convention.go`).
+      - line_start: 47
+        line_end: 49
+        quote: |-
+          - `TestDetectTestingSeesTestFiles` asserts test files are still counted (1/5 on
+            the hexagonal fixture) despite `Tests` being disabled — it fails if the
+            separate scan is removed
+      - line_start: 57
+        line_end: 57
+        quote: '- Counting `.Run(` calls, BDD imports, or test files from `pkg.Syntax`'
+    verify: go test ./internal/analyzer/... -run 'TestDetectTestingSeesTestFiles' -count=1
+    verify_kind: tooling
+    intent: With Tests disabled in packages.Load, pkg.Syntax holds no test files, so test-file count, subtest detection and BDD library detection are lost unless scanTestFiles reads _test.go files directly.
+    falsifying_observation: Test-file statistics on the hexagonal fixture no longer report 1/5 test files, or the code computing .Run( calls or BDD imports walks pkg.Syntax.
+  - id: INV-004.R3
+    text: 'A testing pattern MUST NOT be inferred when a project has zero test files: a project with `TestFiles == 0` MUST report `minimal` with no evidence. (ref: INV-004)'
+    source_excerpts:
+      - line_start: 16
+        line_end: 16
+        quote: A testing pattern MUST NOT be inferred when a project has zero test files.
+      - line_start: 50
+        line_end: 52
+        quote: |-
+          - `TestDetectTestingIgnoresRunCallsOutsideTests` asserts a project with zero test
+            files reports `minimal` with no evidence, so a testing pattern cannot be
+            inferred from production code
+      - line_start: 58
+        line_end: 58
+        quote: '- Reporting a testing pattern other than `minimal` when `TestFiles == 0`'
+    verify: go test ./internal/analyzer/... -run 'TestDetectTestingIgnoresRunCallsOutsideTests' -count=1
+    verify_kind: tooling
+    intent: In a project with zero test files, any testing-pattern signal such as .Run( calls comes from production code, so a pattern inferred from it describes tests that do not exist.
+    falsifying_observation: verikt reports a testing pattern other than minimal, or minimal with evidence attached, for a project containing no _test.go files.
+  - id: INV-004.R4
+    text: 'The Rust engine MUST reach the same conclusion as the Go implementation: because it walks the filesystem directly, `collect_go_files` (`engine/crates/engine-bin/src/import_graph.rs`) MUST explicitly exclude `_test.go` files; a test importing across a boundary is not an architecture violation. (ref: INV-004)'
+    source_excerpts:
+      - line_start: 59
+        line_end: 59
+        quote: '- Including `_test.go` files in the Rust engine''s `collect_go_files`'
+      - line_start: 63
+        line_end: 65
+        quote: |-
+          The Rust engine must reach the same conclusion as the Go implementation. It
+          walks the filesystem directly rather than using go/packages, so the exclusion is
+          explicit in `collect_go_files` (`engine/crates/engine-bin/src/import_graph.rs`).
+      - line_start: 69
+        line_end: 70
+        quote: |-
+          A test
+          importing across a boundary is not an architecture violation.
+    intent: Including _test.go files in the Rust engine's file walk reports test-only imports as dependency violations, though a test crossing a layer boundary to exercise it is not an architecture violation.
+    falsifying_observation: verikt check reports a dependency violation whose only importing file is a _test.go file.
+  - id: INV-004.R5
+    text: 'The test-file exclusion, which applies to dependency rules as well as anti-pattern detectors, MUST be stated in `verikt check --help` and in the CLI reference. (ref: INV-004)'
+    source_excerpts:
+      - line_start: 9
+        line_end: 9
+        quote: Test files MUST NOT enter `pkg.Syntax`.
+      - line_start: 74
+        line_end: 74
+        quote: The exclusion MUST be stated in `verikt check --help` and in the CLI reference.
+      - line_start: 76
+        line_end: 76
+        quote: It applies to dependency rules as well as anti-pattern detectors
+    intent: 'An enforcement gap users cannot see is one they build around: a project moved integration tests into cmd/ and wrote a stub collector to avoid an import verikt would never have flagged.'
+    falsifying_observation: The output of verikt check --help, or the CLI reference page, says nothing about _test.go files being excluded from dependency rules and anti-pattern detectors.
+paths:
+  - engine/crates/engine-bin/src/**/*.rs
+  - internal/analyzer/**/*.go
+  - internal/cli/check.go
+scope:
+  - implementation
+  - review
+reminders:
+  - 'Before editing the packages.Config in internal/analyzer/analyzer.go → verify Mode stays explicit and Tests is not set to true (ref: INV-004)'
+  - 'Before changing scanTestFiles in internal/analyzer/detector/convention.go → run TestDetectTestingSeesTestFiles and TestDetectTestingIgnoresRunCallsOutsideTests (ref: INV-004)'
+  - 'Before changing collect_go_files in engine/crates/engine-bin/src/import_graph.rs → verify _test.go files stay excluded from the engine''s Go file walk (ref: INV-004)'
+verification:
+  - '[ ] internal/analyzer/analyzer.go sets an explicit packages.Config Mode without Tests: true (ref: INV-004)'
+  - '[ ] TestDetectTestingSeesTestFiles passes, counting 1/5 test files on the hexagonal fixture with Tests disabled (ref: INV-004)'
+  - '[ ] TestDetectTestingIgnoresRunCallsOutsideTests passes: a project with zero test files reports minimal with no evidence (ref: INV-004)'
+  - '[ ] collect_go_files in engine/crates/engine-bin/src/import_graph.rs excludes _test.go files (ref: INV-004)'
+  - '[ ] verikt check --help and the CLI reference state that test files are excluded from dependency rules and anti-pattern detectors (ref: INV-004)'
+paths_approval:
+  approved_at: "2026-12-17T16:04:43Z"
+  globs_sha256: 62c792c0d53919e5b32c8e4fb93d47150fd9b45a77fd5ba113af769fae2dd954
+proposed_topic_description: Changing verikt's anti-pattern detectors, the packages.Load config used for detector analysis, test-file statistics, or the Rust engine's Go file walk and dependency-rule scope.
