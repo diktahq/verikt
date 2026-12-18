@@ -608,6 +608,8 @@ func gitCmd(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	c := exec.CommandContext(context.Background(), "git", args...)
 	c.Dir = dir
+	// Ignore the developer's own git config (a global commit.gpgsign, say).
+	c.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 	out, err := c.CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %s failed: %v\n%s", strings.Join(args, " "), err, out)

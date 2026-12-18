@@ -1,6 +1,7 @@
 package detector
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -74,4 +75,21 @@ func TestDetectConventions(t *testing.T) {
 	if result.Testing.TotalGoFiles == 0 {
 		t.Fatal("expected testing file stats")
 	}
+}
+
+// A _test.go file reached through a symlink lives outside the project (INV-002)
+// and must not be parsed or counted as the project's own test code.
+func TestScanTestFilesSkipsSymlinkedFiles(t *testing.T) {
+	outside := t.TempDir()
+	external := filepath.Join(outside, "external_test.go")
+	require.NoError(t, os.WriteFile(external, []byte("package ext\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) { t.Run(\"a\", nil) }\n"), 0o644))
+
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "own_test.go"), []byte("package own\n"), 0o644))
+	require.NoError(t, os.Symlink(external, filepath.Join(dir, "linked_test.go")))
+
+	stats := scanTestFiles(map[string]bool{dir: true})
+
+	assert.Equal(t, 1, stats.files, "only own_test.go is project code")
+	assert.Equal(t, 0, stats.tableDriven, "the t.Run in the linked file must not count")
 }
