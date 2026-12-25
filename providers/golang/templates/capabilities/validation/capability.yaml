@@ -1,5 +1,11 @@
 name: validation
+title: Request Validation
+category: quality
 description: "Request validation with go-playground/validator"
+when_to_use: "Input validation for API request payloads"
+provides:
+  - "`Validate`, which checks a struct by its tags with `go-playground/validator`"
+  - "`Error`, a list of `FieldError` values with the field and a message"
 requires: []
 suggests:
   - http-api

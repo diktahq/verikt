@@ -9,8 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Tenant middleware that resolves the tenant through a `TenantResolver`
-- Context-based tenant propagation
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Tenant(resolver)`, middleware that puts the tenant of a request in its context, and `TenantFromContext` to read it
+- `TenantResolver`, the interface you implement to find the tenant
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -35,7 +41,7 @@ verikt add multi-tenancy
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication for verified tenant identity.</Card>
-  <Card title="audit-log" href="/capabilities/audit-log/">Audit trail. The tenant ID appears only if your code records it.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. Tenant is not a metric label until you add it.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="audit-log" href="/capabilities/audit-log/">Go: Structured audit trail written through slog. TypeScript: Structured audit trail as JSON lines on stdout.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

@@ -9,8 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- UUID generation
-- Type-safe ID wrappers
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `ID`, a UUIDv7 type, with `NewID` and `ParseID`
+- `Time`, which returns when an ID was created. IDs sort by time, which keeps index pages full
+
+**TypeScript**
+
+- `newId()`, a UUIDv7 as an `ID`. IDs sort by time, which keeps index pages full
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -31,7 +41,7 @@ verikt add uuid
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL — the primary pairing for UUIDv7 primary keys.</Card>
-  <Card title="mysql" href="/capabilities/mysql/">MySQL with UUIDv7 for index-friendly primary keys.</Card>
-  <Card title="repository" href="/capabilities/repository/">Repository pattern using type-safe UUID ID wrappers.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="mysql" href="/capabilities/mysql/">Go: MySQL connection pool with go-sql-driver/mysql and a startup ping. TypeScript: MySQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="repository" href="/capabilities/repository/">Go: Generic repository interfaces using Go generics. TypeScript: Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
 </CardGrid>

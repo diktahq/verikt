@@ -1,5 +1,13 @@
 name: redis
+title: Redis
+category: data
 description: "Redis client with go-redis and a startup ping"
+when_to_use: "Caching, session storage, pub/sub, rate limiting backend"
+provides:
+  - "`NewConnection(ConnectionConfig{Addr, Password, DB}, logger)`, which returns a go-redis `*redis.Client`"
+  - "A `Ping` with a 5-second timeout at startup, so a service with an unreachable Redis fails at boot"
+  - "With `bootstrap`, the startup code opens the client and closes it in an `OnShutdown` hook"
+  - "Settings from `REDIS_ADDR`, `REDIS_DB` and `REDIS_PASSWORD`, which is environment-only"
 requires: []
 suggests:
   - observability

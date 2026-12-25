@@ -1,2 +1,8 @@
 name: linting
+title: ESLint
+category: quality
 description: "ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config"
+when_to_use: "Static analysis and code style enforcement"
+provides:
+  - "`eslint.config.js` with the recommended and strict rules of `typescript-eslint`, some of which use type information"
+  - "`.prettierrc`, and the scripts `lint`, `lint:fix` and `format`"

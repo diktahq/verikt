@@ -1,5 +1,11 @@
 name: feature-flags
+title: Feature Flags
+category: patterns
 description: "Feature flag evaluation from an in-memory flag map"
+when_to_use: "Features you want to switch on or off by name"
+provides:
+  - "`Evaluator`, an interface with `IsEnabled`, and `NewLocalEvaluator`, which answers from an in-memory map"
+  - "`platform/featureflags/flags.go`, the place for the names of your flags"
 requires: []
 suggests: [platform, observability]
 conflicts: []

@@ -1,4 +1,5 @@
 name: clean
+title: Clean Architecture
 description: "Clean Architecture (Uncle Bob) — entity, usecase, interface, infrastructure"
 variables:
   - name: ServiceName

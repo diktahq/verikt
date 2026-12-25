@@ -1,5 +1,10 @@
 name: ci-gitlab
-description: "GitLab CI/CD pipeline configuration"
+title: GitLab CI
+category: infrastructure
+description: "GitLab CI configuration with lint, test and build stages"
+when_to_use: "CI on GitLab"
+provides:
+  - "`.gitlab-ci.yml` with `lint`, `test` and `build` stages. With `docker` it adds a stage that builds the image and pushes it to the registry from `main`"
 requires: []
 suggests:
   - capability: docker

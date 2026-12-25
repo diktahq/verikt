@@ -71,6 +71,12 @@ run = ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings", "cargo 
 # The self-check lives in release-check because it needs a freshly built engine: a debt
 # baseline measured against a stale embedded engine was once 4 findings short, and the
 # run still passed, so nothing signalled the gap.
+# The texts about a capability live in its capability.yaml. This writes them into the
+# pages that repeat them; `verify` fails while a page says something else.
+[tasks.capability-docs]
+description = "Write the capability pages from the capability.yaml files"
+run = "VERIKT_UPDATE_DOCS=1 go test -count=1 -run TestCapabilityPagesComeFromTheManifests ./internal/cli"
+
 [tasks.verify]
 description = "Fast gates for development (pre-push): build, vet, format, tidy, tests, lint, installer"
 run = """

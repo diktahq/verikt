@@ -1,5 +1,10 @@
 name: outbox
-description: "Transactional outbox pattern — guarantees event delivery by persisting before publishing"
+title: Transactional Outbox
+category: patterns
+description: "Transactional outbox: an event is stored first and published by a polling processor"
+when_to_use: "Guaranteed event delivery with transactional consistency"
+provides:
+  - "`OutboxProcessor`, which polls an `OutboxStore` and hands each record to an `OutboxPublisher`. Both are interfaces you implement"
 suggests:
   - event-bus
   - postgres

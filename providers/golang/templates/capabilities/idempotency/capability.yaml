@@ -1,5 +1,11 @@
 name: idempotency
-description: "Idempotency key middleware for safe request retries"
+title: Idempotency Keys
+category: resilience
+description: "Idempotency key middleware that replays the stored response on a retry"
+when_to_use: "Operations that must be safe to retry (payments, webhooks)"
+provides:
+  - "`Idempotency(store, scope, logger)`, middleware that replays a stored response only for the same caller, method, path and `Idempotency-Key`"
+  - "`NewMemoryIdempotencyStore()`, an in-memory store with expiry, an entry cap, and a 1 MiB cap on each stored response"
 requires:
   - http-api
 suggests:

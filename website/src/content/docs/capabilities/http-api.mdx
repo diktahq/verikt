@@ -9,12 +9,21 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Chi router with full middleware chain (Recoverer, RequestID, OTel, request logging, security headers). Forwarding headers such as `X-Forwarded-For` are not trusted: `r.RemoteAddr` stays the TCP peer. Behind a reverse proxy, add chi's `middleware.ClientIPFromXFF` with your proxy's CIDR prefixes.
-- JSON request bodies capped at 1 MiB by `decodeJSON`
-- RFC 7807 Problem Detail error responses
-- Pagination helpers
-- OpenAPI spec
-- Chi router with a standard middleware stack and an OpenAPI spec
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewRouter`, a [Chi](https://github.com/go-chi/chi) router with `Recoverer`, a request ID, OpenTelemetry, `NewRequestLogger` and `SecurityHeaders`. Forwarding headers are not trusted
+- `ProblemDetail`, RFC 7807 error responses, and `MapError`, which turns domain errors into them
+- `ParseOffsetParams` and `ParseCursorParams`, with `OffsetPage` and `CursorPage` for the responses
+- `api/openapi.yaml`, an OpenAPI spec to extend
+
+**TypeScript**
+
+- `createServer` for Express, Fastify or Hono, chosen with `HttpFramework`, with the `health` routes and `request-id` middleware when you select them
+- `errorMiddleware` for Express, which answers with `{ error }` as JSON. Fastify and Hono get no error handler
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -35,7 +44,7 @@ verikt add http-api
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication middleware for securing routes.</Card>
-  <Card title="health" href="/capabilities/health/">Health and readiness endpoints for orchestrators.</Card>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Token bucket rate limiter for abuse prevention.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Go: Token bucket rate limiting per client IP, as middleware for you to mount. TypeScript: Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
 </CardGrid>

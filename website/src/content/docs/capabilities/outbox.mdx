@@ -9,11 +9,22 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Outbox table
-- Publisher
-- Relay worker for at-least-once delivery
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `migrations/000002_outbox.up.sql`, the outbox table
+- `Relay`, whose `ProcessBatch` reads unpublished entries from a `Store` and hands them to a `Publisher`. Both are interfaces you implement
+
+**TypeScript**
+
+- `OutboxProcessor`, which polls an `OutboxStore` and hands each record to an `OutboxPublisher`. Both are interfaces you implement
+
+{/* end of the generated part */}
 
 ## When to Use
+
+The default approach — publishing events directly after a database write — loses events when the process crashes between the write and the publish. The outbox pattern fixes this by writing events to the same database transaction, then relaying them asynchronously. AI agents default to direct publishing because it's the obvious implementation; the `outbox` capability and its guide context explain why the relay exists and how it works, preventing the subtle data-loss bug before it's written.
 
 Without the outbox pattern, a crash between committing to the database and publishing to a message broker means the event is silently lost. Use `outbox` whenever events must be reliable — order placed, payment received, shipment dispatched.
 
@@ -32,7 +43,7 @@ verikt add outbox
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="event-bus" href="/capabilities/event-bus/">In-process event bus that the outbox relay publishes to.</Card>
-  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL for the outbox table.</Card>
-  <Card title="scheduler" href="/capabilities/scheduler/">Periodic scheduler to run the relay worker.</Card>
+  <Card title="event-bus" href="/capabilities/event-bus/">Go: In-process domain event bus with publish/subscribe pattern. TypeScript: Typed in-process event bus via eventemitter3 — publish/subscribe for domain events.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="scheduler" href="/capabilities/scheduler/">Go: Interval-based periodic task scheduler. TypeScript: Periodic tasks on cron expressions via node-cron.</Card>
 </CardGrid>

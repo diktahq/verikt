@@ -1,2 +1,7 @@
 name: devcontainer
-description: "VS Code Dev Container — Node 20 + ESLint + Prettier extensions, reproducible dev environment"
+title: Dev Container
+category: infrastructure
+description: "VS Code Dev Container with the project's Node version and the ESLint, Prettier and Docker extensions"
+when_to_use: "VS Code Dev Containers for reproducible environments"
+provides:
+  - "`.devcontainer/devcontainer.json`, with the Node version of the project and extensions for ESLint, Prettier and Docker"

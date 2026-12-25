@@ -1,5 +1,11 @@
 name: cqrs
-description: "Command/Query Responsibility Segregation pattern"
+title: CQRS
+category: patterns
+description: "Command bus and query bus with typed handlers"
+when_to_use: "Separate read/write models for complex query patterns"
+provides:
+  - "`CommandBus` and `QueryBus`, which find a handler by the name of the command or query and fail with `ErrHandlerNotFound` when there is none"
+  - "`CommandHandler` and `QueryHandler`, generic interfaces, with `Register`, `RegisterQuery`, `Dispatch` and `Ask` as typed entry points"
 requires: []
 suggests:
   - event-bus

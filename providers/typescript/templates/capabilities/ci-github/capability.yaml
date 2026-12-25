@@ -1,2 +1,7 @@
 name: ci-github
-description: "GitHub Actions CI — typecheck, test, lint, build on push and pull request"
+title: GitHub Actions
+category: infrastructure
+description: "GitHub Actions workflow with type check, tests, lint and build"
+when_to_use: "CI on GitHub for every push and pull request"
+provides:
+  - "`.github/workflows/ci.yml`, which runs the type check, tests, lint and build on each push to `main` and each pull request"

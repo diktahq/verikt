@@ -1,5 +1,11 @@
 name: sqlite
+title: SQLite
+category: data
 description: "SQLite database with modernc.org/sqlite (pure Go, no CGO)"
+when_to_use: "Embedded databases, single-binary deployments, testing"
+provides:
+  - "`Open`, a connection on `modernc.org/sqlite`, which is pure Go and needs no CGO"
+  - "`BaseRepository`, with `QueryContext` and `ExecContext`"
 requires: []
 suggests:
   - migrations

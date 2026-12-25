@@ -1,5 +1,10 @@
 name: linting
-description: "golangci-lint configuration"
+title: golangci-lint
+category: quality
+description: "golangci-lint configuration with a curated set of linters"
+when_to_use: "Static analysis and code style enforcement"
+provides:
+  - "`.golangci.yaml` with `errcheck`, `govet`, `staticcheck`, `bodyclose`, `noctx` and other linters turned on"
 requires: []
 suggests: []
 conflicts: []

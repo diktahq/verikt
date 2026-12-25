@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Event publisher
-- Subscriber interface
-- Synchronous dispatch: `Publish` runs the registered handlers before it returns
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `EventBus`, `Event` and `EventHandler` in the domain, and `InProcessBus`, which implements them
+- `Publish`, which calls the handlers of an event in turn and stops at the first error, so the handlers after it do not run
+
+**TypeScript**
+
+- `EventBus`, a typed bus on `eventemitter3`. `publish` starts the handlers of an event together and rejects if one of them does
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -32,7 +41,7 @@ verikt add event-bus
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="outbox" href="/capabilities/outbox/">Transactional outbox to guarantee event delivery on crash.</Card>
-  <Card title="saga" href="/capabilities/saga/">Saga orchestrator built on top of the event bus.</Card>
-  <Card title="ddd" href="/capabilities/ddd/">DDD building blocks including DomainEvent base types.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor.</Card>
+  <Card title="saga" href="/capabilities/saga/">In-memory saga orchestrator with reverse-order compensation.</Card>
+  <Card title="ddd" href="/capabilities/ddd/">Domain-Driven Design building blocks — AggregateRoot and DomainEvent.</Card>
 </CardGrid>

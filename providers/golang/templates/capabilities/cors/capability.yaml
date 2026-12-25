@@ -1,5 +1,13 @@
 name: cors
-description: "CORS middleware configuration"
+title: CORS
+category: security
+description: "CORS middleware with an allow-list of origins"
+when_to_use: "Browser-facing APIs needing cross-origin access"
+provides:
+  - "`CORS(CORSConfig)`, middleware with `AllowedOrigins`, `AllowedMethods` and `AllowedHeaders`. `DefaultCORSConfig()` allows no origin"
+  - "Exact matching of the request `Origin` against the allow-list; only the matched origin is echoed back"
+  - "`Vary: Origin` on every response, so shared caches keep origins apart"
+  - "Startup refusal of `AllowCredentials` combined with `*`"
 requires:
   - http-api
 suggests: []

@@ -11,6 +11,7 @@ import (
 
 type Manifest struct {
 	Name             string                     `yaml:"name" json:"name"`
+	Title            string                     `yaml:"title" json:"title"`
 	Description      string                     `yaml:"description" json:"description"`
 	Language         string                     `yaml:"language" json:"language"`
 	Version          string                     `yaml:"version" json:"version"`

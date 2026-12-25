@@ -1,17 +1,26 @@
 ---
 title: "worker capability"
-description: "Add a background worker pool to your Go service with a job interface and graceful shutdown support for async task processing."
+description: "Add a background worker pool to your Go service that runs each job in its own goroutine and stops them all on shutdown."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`worker` adds a background worker pool to your Go service for async job processing with graceful shutdown.
+`worker` adds a background worker pool to your Go service for long-running jobs, and stops them when the service shuts down. It is not a queue.
 
 ## What You Get
 
-- Worker pool
-- Job interface
-- Graceful shutdown support
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Pool`, which runs each `Job` you `Add` in a goroutine of its own
+- `Run`, which stops the jobs when the context is cancelled and returns the first error
+
+**TypeScript**
+
+- `createQueue` and `createWorker`, on `bullmq`, with typed `JobData`. Redis comes from `REDIS_HOST` and `REDIS_PORT`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -38,7 +47,7 @@ verikt add worker
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="graceful" href="/capabilities/graceful/">Ordered shutdown to let in-flight jobs complete.</Card>
-  <Card title="scheduler" href="/capabilities/scheduler/">Periodic scheduler for cron-style job triggering.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus metrics for the service. Jobs are not instrumented until you add that.</Card>
+  <Card title="graceful" href="/capabilities/graceful/">Go: Shutdown manager for services without the platform capability. TypeScript: SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit.</Card>
+  <Card title="scheduler" href="/capabilities/scheduler/">Go: Interval-based periodic task scheduler. TypeScript: Periodic tasks on cron expressions via node-cron.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

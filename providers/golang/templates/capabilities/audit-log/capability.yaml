@@ -1,5 +1,11 @@
 name: audit-log
-description: "Structured audit trail for compliance and debugging"
+title: Audit Log
+category: security
+description: "Structured audit trail written through slog"
+when_to_use: "Compliance, change tracking, security forensics"
+provides:
+  - "`Logger`, an interface with `Log`, and `NewSlogLogger`, which writes each entry through `slog`"
+  - "`Entry`, with the actor, the action and the resource, and `Record` to write one"
 requires: []
 suggests:
   - observability

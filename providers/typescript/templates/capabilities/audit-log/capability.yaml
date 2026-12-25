@@ -1,4 +1,9 @@
 name: audit-log
-description: "Append-only structured audit trail for compliance and forensics"
+title: Audit Log
+category: security
+description: "Structured audit trail as JSON lines on stdout"
+when_to_use: "Compliance, change tracking, security forensics"
+provides:
+  - "`AuditLogger`, an interface, and `StdoutAuditLogger`, which writes each `AuditEntry` as a JSON line on stdout"
 suggests:
   - platform

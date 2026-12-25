@@ -1,5 +1,11 @@
 name: email-gateway
+title: Email Gateway
+category: patterns
 description: "Email gateway adapter with locale-aware templates"
+when_to_use: "Transactional email sending"
+provides:
+  - "`Provider`, an interface with one method that sends an email, and `NewGateway`, which wraps the one you choose"
+  - "`Send`, which picks the template for the locale and renders it"
 requires: []
 suggests:
   - i18n

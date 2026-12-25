@@ -9,10 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Message catalog system (YAML per locale)
-- Locale middleware (Accept-Language + query param)
-- Context-based locale propagation
-- Fallback to default locale
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewBundle`, which loads one YAML file per locale from `messages`, and `T(ctx, key)`, which falls back to the default locale
+- `LocaleMiddleware`, which takes the locale from the `lang` parameter or the `Accept-Language` header and puts it in the request context
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -33,7 +37,7 @@ verikt add i18n
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="email-gateway" href="/capabilities/email-gateway/">Localized transactional emails using i18n message catalogs.</Card>
-  <Card title="templ" href="/capabilities/templ/">Server-rendered templates with localized copy.</Card>
-  <Card title="http-api" href="/capabilities/http-api/">HTTP API where locale middleware runs.</Card>
+  <Card title="email-gateway" href="/capabilities/email-gateway/">Go: Email gateway adapter with locale-aware templates. TypeScript: Abstract EmailGateway interface with nodemailer SMTP implementation.</Card>
+  <Card title="templ" href="/capabilities/templ/">Type-safe Go HTML templating with templ — server-rendered components.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
 </CardGrid>

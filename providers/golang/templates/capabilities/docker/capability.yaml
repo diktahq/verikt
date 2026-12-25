@@ -1,5 +1,14 @@
 name: docker
+title: Docker
+category: infrastructure
 description: "Multi-stage Dockerfile and Docker Compose for local development"
+when_to_use: "Containerized deployments, local dev with dependencies"
+provides:
+  - "A multi-stage `Dockerfile` that builds the service on every architecture"
+  - "`docker-compose.yml` with the app service and one container per selected backing capability: `mysql`, `postgres`, `redis`, `mongodb`, `kafka-consumer` (Kafka) and `mailpit`"
+  - "Every port published on `127.0.0.1` only, because these containers run with fixed development passwords or no authentication"
+  - "A `.dockerignore` that keeps `.env` and `.git` out of the build context"
+  - "`.env.example` with settings for running the service on your machine against these containers, under the names the `platform` config reads"
 requires: []
 suggests:
   - linting

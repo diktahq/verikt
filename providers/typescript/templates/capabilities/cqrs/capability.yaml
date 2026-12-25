@@ -1,2 +1,7 @@
 name: cqrs
+title: CQRS
+category: patterns
 description: "Typed CommandBus and QueryBus with handler registration — separates reads from writes"
+when_to_use: "Separate read/write models for complex query patterns"
+provides:
+  - "`CommandBus` and `QueryBus`, with typed `CommandHandler` and `QueryHandler`"

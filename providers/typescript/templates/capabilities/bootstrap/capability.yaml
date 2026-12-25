@@ -1,4 +1,9 @@
 name: bootstrap
-description: "Thin index.ts main() — platform config and logger, the HTTP server with http-api, shutdown hooks with graceful; no separate wiring layer"
+title: Composition Root
+category: platform
+description: "Thin index.ts that starts the server with the config and logger you selected"
+when_to_use: "One entry point that starts the service and stops it"
+provides:
+  - "An entry point that starts the server from `createServer`, with the `platform` config and logger when you select them, and shutdown hooks with `graceful`. There is no separate wiring layer"
 suggests:
   - platform

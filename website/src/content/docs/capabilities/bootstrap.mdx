@@ -9,11 +9,22 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Thin `main.go` that calls `bootstrap.Run(version)`
-- `internal/bootstrap/bootstrap.go` with all dependency wiring
-- Partial injection points
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `bootstrap.Run(version)`, the only call left in the `main` function of the service
+- `internal/bootstrap/bootstrap.go`, the one place where every dependency is constructed and handed on
+
+**TypeScript**
+
+- An entry point that starts the server from `createServer`, with the `platform` config and logger when you select them, and shutdown hooks with `graceful`. There is no separate wiring layer
+
+{/* end of the generated part */}
 
 ## When to Use
+
+The most common source of untestable Go services is dependency wiring scattered across `main.go` and `init()` calls. `bootstrap` moves all dependency wiring into `internal/bootstrap/bootstrap.go` — a single, explicit place where every dependency is constructed and injected. AI agents benefit most here: the guide makes the Composition Root wiring explicit, so agents add dependencies in the right place instead of reinventing initialization inline.
 
 Use `bootstrap` alongside `platform` in any service where you want testable dependency injection. The Composition Root pattern keeps wiring logic out of `main.go` and in a package that tests can import and override.
 
@@ -34,7 +45,7 @@ verikt add bootstrap
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="platform" href="/capabilities/platform/">Required platform capability for lifecycle and config.</Card>
-  <Card title="testing" href="/capabilities/testing/">Test utilities that pair with the bootstrap wiring pattern.</Card>
-  <Card title="observability" href="/capabilities/observability/">Wire observability providers in the bootstrap module.</Card>
+  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="testing" href="/capabilities/testing/">Go: Test helpers and an example service test file. TypeScript: Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

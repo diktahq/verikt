@@ -1,2 +1,7 @@
 name: encryption
+title: Encryption
+category: security
 description: "AES-256-GCM encryption helpers via Node crypto — no external dependencies"
+when_to_use: "Storing secrets or personal data encrypted"
+provides:
+  - "`encrypt` and `decrypt`, AES-256-GCM on Node's own crypto. `deriveKey` makes the key from a passphrase with `scryptSync`"

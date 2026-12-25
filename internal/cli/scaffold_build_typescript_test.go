@@ -109,9 +109,14 @@ it('gives a handler the id of its request', async () => {
 
 func allCapabilities(t *testing.T, language string) []string {
 	t.Helper()
+	return templateNames(t, language, "templates/capabilities/*/capability.yaml")
+}
+
+func templateNames(t *testing.T, language, pattern string) []string {
+	t.Helper()
 	p, err := provider.Get(language)
 	require.NoError(t, err)
-	manifests, err := fs.Glob(p.GetTemplateFS(), "templates/capabilities/*/capability.yaml")
+	manifests, err := fs.Glob(p.GetTemplateFS(), pattern)
 	require.NoError(t, err)
 	require.NotEmpty(t, manifests)
 	names := make([]string, 0, len(manifests))

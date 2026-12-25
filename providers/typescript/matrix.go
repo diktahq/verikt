@@ -8,106 +8,12 @@ import (
 	"time"
 
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/scaffold"
 )
-
-// capabilityMeta maps capability names to their categorized metadata for the matrix doc.
-var capabilityMeta = map[string]matrixEntry{
-	// Architecture
-	"hexagonal": {Category: "Architecture", Pattern: "Hexagonal (Ports & Adapters)", Description: "Domain-centric with strict dependency direction: domain → application → infrastructure → transport"},
-	"flat":      {Category: "Architecture", Pattern: "Flat", Description: "Single-directory structure for simple services and scripts"},
-
-	// Platform
-	"platform":  {Category: "Platform", Pattern: "Platform Layer", Description: "Env config validated with envalid, structured logging with pino"},
-	"bootstrap": {Category: "Platform", Pattern: "Bootstrap / Composition Root", Description: "Thin index.ts main(): platform config and logger, the HTTP server with http-api, shutdown hooks with graceful"},
-	"graceful":  {Category: "Platform", Pattern: "Graceful Shutdown", Description: "SIGTERM/SIGINT handler with registered shutdown hooks and 30s timeout"},
-
-	// Transport
-	"http-api":    {Category: "Transport", Pattern: "HTTP API", Description: "Express, Fastify, or Hono — server setup; error middleware ships for Express only"},
-	"http-client": {Category: "Transport", Pattern: "HTTP Client", Description: "Typed fetch wrapper with timeout and base URL — Node 20 built-in fetch"},
-
-	// Observability
-	"health":        {Category: "Observability", Pattern: "Health Endpoints", Description: "GET /healthz and GET /readyz endpoints for orchestrator probes"},
-	"request-id":    {Category: "Observability", Pattern: "Request ID", Description: "UUID per request via AsyncLocalStorage, propagated across the call chain"},
-	"observability": {Category: "Observability", Pattern: "OpenTelemetry", Description: "Distributed tracing via @opentelemetry/sdk-node, exported over OTLP/HTTP"},
-
-	// Data
-	"postgres":   {Category: "Data", Pattern: "PostgreSQL", Description: "Prisma or Drizzle — client singleton, schema, connect and disconnect helpers"},
-	"mysql":      {Category: "Data", Pattern: "MySQL", Description: "Prisma or Drizzle — client singleton, schema, connect and disconnect helpers"},
-	"mongodb":    {Category: "Data", Pattern: "MongoDB", Description: "Mongoose connect and disconnect helpers"},
-	"redis":      {Category: "Data", Pattern: "Redis", Description: "ioredis client with connection management"},
-	"sqlite":     {Category: "Data", Pattern: "SQLite", Description: "better-sqlite3 — synchronous, embedded, ideal for testing"},
-	"migrations": {Category: "Data", Pattern: "Database Migrations", Description: "Prisma migrate — versioned schema changes"},
-	"repository": {Category: "Data", Pattern: "Repository Pattern", Description: "TypeScript interface in domain, implementation in infrastructure"},
-	"uuid":       {Category: "Data", Pattern: "UUID v7", Description: "Time-sortable UUIDv7 primary keys via the uuid package"},
-
-	// Resilience
-	"circuit-breaker": {Category: "Resilience", Pattern: "Circuit Breaker", Description: "opossum — prevents cascade failures from slow external services"},
-	"retry":           {Category: "Resilience", Pattern: "Retry with Backoff", Description: "p-retry — exponential backoff for transient failures; no jitter by default"},
-	"timeout":         {Category: "Resilience", Pattern: "Timeout", Description: "Promise.race timeout wrapper for any async operation"},
-	"idempotency":     {Category: "Resilience", Pattern: "Idempotency Keys", Description: "Redis result cache by key — a later retry gets the stored result; concurrent duplicates both run"},
-
-	// Security
-	"rate-limiting": {Category: "Security", Pattern: "Rate Limiting", Description: "100 requests a minute per IP — express-rate-limit or @fastify/rate-limit, exported for you to mount"},
-	"auth-jwt":      {Category: "Security", Pattern: "JWT Authentication", Description: "jose — JWT sign and verify helpers; no HTTP middleware is shipped"},
-	"cors":          {Category: "Security", Pattern: "CORS", Description: "Cross-origin headers — framework-specific middleware"},
-	"audit-log":     {Category: "Security", Pattern: "Audit Log", Description: "Audit events as JSON lines on stdout; retention is up to your log pipeline"},
-	"encryption":    {Category: "Security", Pattern: "Encryption", Description: "AES-256-GCM via Node crypto — no external deps"},
-
-	// Patterns
-	"event-bus":     {Category: "Patterns", Pattern: "Event Bus", Description: "eventemitter3 — typed domain events with publish/subscribe"},
-	"worker":        {Category: "Patterns", Pattern: "Background Worker", Description: "bullmq on Redis for async job processing"},
-	"scheduler":     {Category: "Patterns", Pattern: "Scheduler", Description: "node-cron — periodic tasks with graceful shutdown integration"},
-	"outbox":        {Category: "Patterns", Pattern: "Transactional Outbox", Description: "Guaranteed event delivery — DB-first, then publish via polling processor"},
-	"cqrs":          {Category: "Patterns", Pattern: "CQRS", Description: "Typed CommandBus and QueryBus with handler registration"},
-	"email-gateway": {Category: "Patterns", Pattern: "Email Gateway", Description: "Abstract EmailGateway interface with nodemailer SMTP implementation"},
-
-	// Messaging
-	"kafka-consumer": {Category: "Messaging", Pattern: "Kafka Consumer", Description: "kafkajs consumer group with typed message handlers and a shutdown() for you to register"},
-
-	// Infrastructure / DevOps
-	"docker":       {Category: "DevOps", Pattern: "Docker", Description: "Multi-stage Dockerfile (build + production) with docker-compose for dev"},
-	"ci-github":    {Category: "DevOps", Pattern: "GitHub CI", Description: "GitHub Actions: install, typecheck, test, lint, build"},
-	"pre-commit":   {Category: "DevOps", Pattern: "Pre-commit Hooks", Description: "husky pre-commit hook that runs npx lint-staged"},
-	"devcontainer": {Category: "DevOps", Pattern: "Dev Container", Description: "VS Code Dev Container with Node 20 + ESLint + Prettier extensions"},
-	"makefile":     {Category: "DevOps", Pattern: "Makefile", Description: "Standard targets: build, test, lint, run, dev, clean"},
-
-	// Quality
-	"testing": {Category: "Quality", Pattern: "Vitest", Description: "TypeScript-native test runner with coverage — no config needed"},
-	"linting": {Category: "Quality", Pattern: "ESLint", Description: "ESLint with @typescript-eslint/recommended"},
-}
-
-type matrixEntry struct {
-	Category    string
-	Pattern     string
-	Description string
-}
 
 func generateProjectMatrix(outputDir, architecture string, capabilities []string, veriktCfg *config.VeriktConfig) (string, error) {
 	if err := os.MkdirAll(filepath.Join(outputDir, "docs"), 0o755); err != nil {
 		return "", fmt.Errorf("create docs dir: %w", err)
-	}
-
-	// Build ordered entries by category.
-	categoryOrder := []string{"Architecture", "Platform", "Language", "Transport", "Messaging", "Observability", "Data", "Security", "Resilience", "Patterns", "Quality", "DevOps"}
-	categories := map[string][]matrixEntry{}
-
-	// Add architecture.
-	if entry, ok := capabilityMeta[architecture]; ok {
-		categories[entry.Category] = append(categories[entry.Category], entry)
-	}
-
-	// Add language.
-	categories["Language"] = append(categories["Language"], matrixEntry{
-		Category:    "Language",
-		Pattern:     "TypeScript / Node.js",
-		Description: "Strict TypeScript (strict: true), Node 20 LTS, ES2022 target",
-	})
-
-	// Add capabilities.
-	for _, cap := range capabilities {
-		if entry, ok := capabilityMeta[cap]; ok {
-			categories[entry.Category] = append(categories[entry.Category], entry)
-		}
 	}
 
 	var sb strings.Builder
@@ -120,13 +26,8 @@ func generateProjectMatrix(outputDir, architecture string, capabilities []string
 	}
 
 	sb.WriteString("## Composition\n\n")
-	sb.WriteString("| Category | Pattern | Description |\n")
-	sb.WriteString("|----------|---------|-------------|\n")
-
-	for _, cat := range categoryOrder {
-		for _, entry := range categories[cat] {
-			fmt.Fprintf(&sb, "| %s | %s | %s |\n", entry.Category, entry.Pattern, entry.Description)
-		}
+	if err := scaffold.WriteCompositionTable(&sb, templatesFS, architecture, "TypeScript | Strict; the Node version is in `package.json`, the target in `tsconfig.json`", capabilities); err != nil {
+		return "", err
 	}
 
 	matrixPath := filepath.Join(outputDir, "docs", "PROJECT_ANATOMY.md")

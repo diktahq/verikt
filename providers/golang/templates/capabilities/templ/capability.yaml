@@ -1,5 +1,10 @@
 name: templ
+title: templ
+category: frontend
 description: "Type-safe Go HTML templating with templ — server-rendered components"
+when_to_use: "Server-rendered HTML that the compiler checks"
+provides:
+  - "`layout.templ`, `home.templ` and `header.templ`: a layout, a page and a component for [templ](https://templ.guide). You run the generator yourself"
 requires:
   - http-api
 suggests:

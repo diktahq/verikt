@@ -1,5 +1,11 @@
 name: rate-limiting
+title: Rate Limiting
+category: resilience
 description: "Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount"
+when_to_use: "Public APIs needing abuse prevention"
+provides:
+  - "`globalRateLimit`, 100 requests a minute per IP, and a stricter `authRateLimit`, for Express with `express-rate-limit`"
+  - "`registerRateLimit` for Fastify, with `@fastify/rate-limit`. Nothing mounts either, and there is no version for Hono"
 variables:
   - name: HttpFramework
     type: string

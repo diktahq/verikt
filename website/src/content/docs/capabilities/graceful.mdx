@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Signal handling
-- Cleanup functions run in reverse registration order on shutdown
-- Component registration
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewShutdownManager`, whose `Wait` returns on `SIGINT` or `SIGTERM`
+- `RegisterCleanup`, for functions that `Shutdown` runs in reverse order of registration
+
+**TypeScript**
+
+- `createShutdownManager`, which waits for `SIGTERM` or `SIGINT` and runs the hooks you `register`. It ends the process if they take more than 30 seconds
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -38,7 +47,7 @@ verikt add graceful
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="platform" href="/capabilities/platform/">Full application platform that includes graceful shutdown.</Card>
-  <Card title="worker" href="/capabilities/worker/">Background workers that need graceful drain on shutdown.</Card>
-  <Card title="kafka-consumer" href="/capabilities/kafka-consumer/">Kafka consumer with graceful shutdown to prevent rebalancing.</Card>
+  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="worker" href="/capabilities/worker/">Go: Pool that runs long-lived jobs in goroutines until shutdown. TypeScript: Background job processing via BullMQ (Redis-backed), with typed jobs.</Card>
+  <Card title="kafka-consumer" href="/capabilities/kafka-consumer/">Go: Kafka consumer group with a handler per topic. TypeScript: kafkajs consumer group — typed message handlers and a shutdown function.</Card>
 </CardGrid>

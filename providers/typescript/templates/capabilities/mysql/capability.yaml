@@ -1,5 +1,12 @@
 name: mysql
+title: MySQL
+category: data
 description: "MySQL via Prisma ORM or Drizzle — schema file and client singleton"
+when_to_use: "Relational data with SQL queries, transactional workloads"
+provides:
+  - "Prisma (the default): a shared `PrismaClient` with `connectDatabase()` and `disconnectDatabase()`"
+  - "Drizzle (`OrmLibrary=drizzle`): a client on a [mysql2](https://github.com/sidorares/node-mysql2) promise pool, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`. Drizzle's `connectDatabase()` does nothing: the mysql2 driver connects on the first query, so a wrong `DATABASE_URL` surfaces there, not at startup"
+  - "A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables"
 variables:
   - name: OrmLibrary
     type: string

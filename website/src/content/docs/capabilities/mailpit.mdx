@@ -9,8 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- SMTP provider implementing email gateway interface
-- SMTP (:1025) and Web UI (:8025) through the `docker` capability's Compose service
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewProvider`, an email `Provider` that sends over SMTP to [Mailpit](https://mailpit.axllent.org)
+- `MAILPIT_HOST`, `MAILPIT_PORT` and `MAILPIT_FROM` as settings. The container comes with `docker`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -31,7 +37,7 @@ verikt add mailpit
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="email-gateway" href="/capabilities/email-gateway/">The email interface that mailpit implements.</Card>
-  <Card title="docker" href="/capabilities/docker/">Docker Compose service definition for the Mailpit container.</Card>
-  <Card title="i18n" href="/capabilities/i18n/">Test localized email templates with Mailpit.</Card>
+  <Card title="email-gateway" href="/capabilities/email-gateway/">Go: Email gateway adapter with locale-aware templates. TypeScript: Abstract EmailGateway interface with nodemailer SMTP implementation.</Card>
+  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
+  <Card title="i18n" href="/capabilities/i18n/">Internationalization with message catalogs and locale middleware.</Card>
 </CardGrid>

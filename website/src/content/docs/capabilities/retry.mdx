@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Retry wrapper with exponential backoff
-- Jitter
-- Max attempts configuration
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Do(ctx, cfg, fn)`, exponential backoff with jitter. `DefaultConfig()` sets `MaxAttempts`, `InitialDelay` and `MaxDelay`
+- `DoWithCheck`, which stops at an error you mark as not worth a retry
+
+**TypeScript**
+
+- `withRetry(fn, options)`, exponential backoff on `p-retry`. There is no jitter by default
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -32,7 +41,7 @@ verikt add retry
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Stop retrying when the dependency is down hard.</Card>
-  <Card title="idempotency" href="/capabilities/idempotency/">Required when retrying state-mutating operations.</Card>
-  <Card title="http-client" href="/capabilities/http-client/">Resilient HTTP client with retry built in.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Go: Circuit breaker for calls that can fail. TypeScript: Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="idempotency" href="/capabilities/idempotency/">Go: Idempotency key middleware that replays the stored response on a retry. TypeScript: Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
+  <Card title="http-client" href="/capabilities/http-client/">Go: HTTP client with retry and timeout, and an opt-in circuit breaker. TypeScript: Typed fetch wrapper with a base URL, a timeout and error handling.</Card>
 </CardGrid>

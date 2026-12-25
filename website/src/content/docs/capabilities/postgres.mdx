@@ -17,19 +17,22 @@ PostgreSQL is the wrong tool for a handful of configuration values. For that, [R
 
 ## What You Get
 
-Go (`adapter/pgxrepo`):
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
 
 - `NewPool(ConnectionConfig{URL, MaxConns, MinConns, MaxConnLife}, logger)`, which returns a `*pgxpool.Pool` from [pgx](https://github.com/jackc/pgx) v5
 - Defaults of 25 max connections, 5 min connections, and a 30-minute maximum connection lifetime. `POSTGRES_MAX_CONNS` and `POSTGRES_MIN_CONNS` override the first two
-- A `Ping` with a 5-second timeout at startup
-- A shutdown hook that closes the pool. With `bootstrap` selected, the generated startup code opens the pool and registers the hook. Without it, `main` is a stub and the wiring is yours
-- The connection URL comes from `POSTGRES_URL`. It carries the password, so it is environment-only and cannot go in the YAML file
+- A `Ping` at startup with a 5-second timeout
+- With `bootstrap`, the startup code opens the pool and closes it on shutdown. Without it the wiring is yours. The URL comes from `POSTGRES_URL`, which is environment-only as it carries the password
 
-TypeScript (`src/infrastructure/database/`):
+**TypeScript**
 
 - Prisma (the default): a shared `PrismaClient` with `connectDatabase()` and `disconnectDatabase()`
 - Drizzle (`OrmLibrary=drizzle`): a client on the [postgres.js](https://github.com/porsager/postgres) driver, built from `DATABASE_URL`, with `connectDatabase()` and `disconnectDatabase()`. Drizzle's `connectDatabase()` does nothing: the postgres.js driver connects on the first query, so a wrong `DATABASE_URL` surfaces there, not at startup
 - A Drizzle `examples` table in `schema.ts`. The Prisma schema has a commented-out model and no tables
+
+{/* end of the generated part */}
 
 Not included: a repository layer and schema models for your domain. The readiness check comes from [`health`](/capabilities/health/): in Go, with `health` and `bootstrap` selected, `/readyz` runs `pool.Ping` against the pool. TypeScript has no readiness check for the database. The generated `main` does not call the TypeScript connect functions.
 
@@ -95,8 +98,8 @@ verikt add postgres
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="migrations" href="/capabilities/migrations/">Versioned schema migrations. The Go side uses golang-migrate.</Card>
-  <Card title="uuid" href="/capabilities/uuid/">UUIDv7 primary keys for index-friendly IDs.</Card>
-  <Card title="repository" href="/capabilities/repository/">Repository interfaces in the domain layer. The postgres capability does not implement them.</Card>
-  <Card title="docker" href="/capabilities/docker/">Local PostgreSQL instance via Docker Compose.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">Go: PostgreSQL migrations with golang-migrate. TypeScript: An empty migrations folder for Prisma or Drizzle.</Card>
+  <Card title="uuid" href="/capabilities/uuid/">Go: Time-sortable UUIDs (UUIDv7) for database-friendly primary keys. TypeScript: UUIDv7 primary key helper — time-sortable, index-friendly identifiers.</Card>
+  <Card title="repository" href="/capabilities/repository/">Go: Generic repository interfaces using Go generics. TypeScript: Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
+  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
 </CardGrid>

@@ -1,2 +1,7 @@
 name: testing
+title: Vitest
+category: quality
 description: "Vitest config with v8 coverage; no test helpers or example tests ship"
+when_to_use: "Unit tests with coverage"
+provides:
+  - "`vitest.config.ts`, with coverage by `@vitest/coverage-v8`. No example tests ship"

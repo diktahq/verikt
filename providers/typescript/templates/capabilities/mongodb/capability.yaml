@@ -1,5 +1,10 @@
 name: mongodb
+title: MongoDB
+category: data
 description: "MongoDB via Mongoose — connect and disconnect helpers"
+when_to_use: "Document-oriented data, flexible schemas, rapid prototyping"
+provides:
+  - "`connectDatabase` and `disconnectDatabase`, around a `mongoose` connection to `MONGODB_URI`. No schemas or models ship"
 suggests:
   - capability: docker
     reason: "docker-compose runs a local MongoDB"

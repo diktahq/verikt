@@ -1,5 +1,12 @@
 name: grpc
+title: gRPC
+category: transport
 description: "gRPC transport with buf tooling and interceptors"
+when_to_use: "Internal microservice communication, streaming, high-performance RPC"
+provides:
+  - "`proto/v1/service.proto`, with `buf.yaml` and `buf.gen.yaml` for linting and code generation"
+  - "`NewServer`, with logging and recovery interceptors for unary and stream calls, such as `RecoveryUnaryInterceptor`"
+  - "Reflection for development tools, turned on with `GRPC_REFLECTION`"
 requires: []
 suggests:
   - capability: health

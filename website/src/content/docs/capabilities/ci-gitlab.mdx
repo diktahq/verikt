@@ -9,8 +9,13 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- `.gitlab-ci.yml` with lint, test and build stages
-- With `docker`, a stage that builds the image and pushes it to the GitLab registry from `main`
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `.gitlab-ci.yml` with `lint`, `test` and `build` stages. With `docker` it adds a stage that builds the image and pushes it to the registry from `main`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -37,7 +42,7 @@ verikt add ci-gitlab
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="linting" href="/capabilities/linting/">golangci-lint running in the lint stage.</Card>
-  <Card title="testing" href="/capabilities/testing/">Test utilities for the test stage.</Card>
-  <Card title="docker" href="/capabilities/docker/">The Dockerfile that the pipeline's docker job builds.</Card>
+  <Card title="linting" href="/capabilities/linting/">Go: golangci-lint configuration with a curated set of linters. TypeScript: ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
+  <Card title="testing" href="/capabilities/testing/">Go: Test helpers and an example service test file. TypeScript: Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
 </CardGrid>

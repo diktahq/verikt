@@ -9,9 +9,19 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Idempotency middleware that replays a stored response only for the same caller, method, path and `Idempotency-Key`
-- In-memory key storage with expiry, an entry cap, and a 1 MiB cap on each stored response
-- Duplicate detection
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Idempotency(store, scope, logger)`, middleware that replays a stored response only for the same caller, method, path and `Idempotency-Key`
+- `NewMemoryIdempotencyStore()`, an in-memory store with expiry, an entry cap, and a 1 MiB cap on each stored response
+
+**TypeScript**
+
+- `withIdempotency`, which stores the result of an operation under a key, so that a later retry gets the stored result. Duplicates at the same time both run
+- `RedisIdempotencyStore`, and `IdempotencyStore` for a store of your own
+
+{/* end of the generated part */}
 
 `Idempotency(store, scope, logger)` takes a scope function that returns the verified principal for a request. A request with a key but no principal is refused with 401, so mount it after authentication. With `auth-jwt`, `IdempotencyScopeFromClaims` scopes keys to the verified JWT subject.
 
@@ -36,7 +46,7 @@ verikt add idempotency
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="retry" href="/capabilities/retry/">Retry with backoff — always pair with idempotency for mutations.</Card>
-  <Card title="redis" href="/capabilities/redis/">Redis as fast storage for idempotency keys.</Card>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
+  <Card title="retry" href="/capabilities/retry/">Go: Retry with exponential backoff and jitter. TypeScript: Exponential backoff via p-retry, for failures that pass.</Card>
+  <Card title="redis" href="/capabilities/redis/">Go: Redis client with go-redis and a startup ping. TypeScript: Redis via ioredis — typed client with connection management.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
 </CardGrid>

@@ -9,8 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Version routing
-- Header/path-based versioning strategies
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `APIVersion`, middleware that takes the version from the URL prefix or the `X-API-Version` header, falls back to `v1` and sets the header on the response
+- `GetAPIVersion(ctx)`, which returns the version of the current request
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -33,7 +39,7 @@ verikt add api-versioning
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
-  <Card title="cors" href="/capabilities/cors/">CORS support for browser clients across API versions.</Card>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication applied consistently across versions.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="cors" href="/capabilities/cors/">Go: CORS middleware with an allow-list of origins. TypeScript: CORS middleware for Express, Fastify or Hono.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
 </CardGrid>

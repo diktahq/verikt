@@ -1,5 +1,13 @@
 name: mysql
+title: MySQL
+category: data
 description: "MySQL connection pool with go-sql-driver/mysql and a startup ping"
+when_to_use: "Relational data with SQL queries, transactional workloads"
+provides:
+  - "`NewConnection(ConnectionConfig{DSN, MaxOpenConns, MaxIdleConns, ConnMaxLifetime}, logger)`, which returns a `*sql.DB` opened with the `mysql` driver from [go-sql-driver/mysql](https://github.com/go-sql-driver/mysql)"
+  - "Defaults of 25 open connections, 5 idle, and a 5-minute connection lifetime. `MYSQL_MAX_OPEN_CONNS`, `MYSQL_MAX_IDLE_CONNS`, and `MYSQL_CONN_MAX_LIFETIME` (in seconds) override them. Zero keeps the default, and a negative value stops the service at startup"
+  - "A `PingContext` at startup with a 5-second timeout"
+  - "With `bootstrap`, the startup code opens the pool and closes it on shutdown. Without it the wiring is yours. The DSN comes from `MYSQL_DSN`, which is environment-only as it carries the password"
 requires: []
 suggests:
   - capability: uuid

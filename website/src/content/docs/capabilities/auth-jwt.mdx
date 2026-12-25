@@ -17,17 +17,20 @@ The tradeoff is revocation. A JWT stays valid until it expires, so revoking one 
 
 ## What You Get
 
-Go (`adapter/httphandler`):
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
 
-- `JWTAuth(jwksURL, issuer, audience, logger)`, middleware that reads the `Authorization: Bearer` header and verifies the token signature against the JWKS keys, the issuer, and the audience
+**Go**
+
+- `JWTAuth(jwksURL, issuer, audience, logger)`, middleware that reads the `Authorization: Bearer` header and verifies the token signature against the JWKS keys, the issuer, and the audience; a missing header, a malformed header and a failed verification all answer the same 401
 - `GetUserClaims(ctx)`, which returns the token subject from the request context
-- Uniform 401 responses. A missing header, a malformed header, and a failed verification all return the same error
 
-TypeScript (`src/infrastructure/auth/jwt.ts`):
+**TypeScript**
 
 - `signToken(payload, expiresIn)`, which signs an HS256 token with the issuer set to the service name and a default expiry of one hour
 - `verifyToken(token)`, which returns the payload or throws the jose error
 - `extractBearerToken(authHeader)`, which returns the token or `null`
+
+{/* end of the generated part */}
 
 No HTTP middleware ships on the TypeScript side. You compose one from these helpers, as shown below.
 
@@ -124,6 +127,6 @@ verikt add auth-jwt
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="cors" href="/capabilities/cors/">CORS headers for browser clients that send bearer tokens.</Card>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Per-client rate limiting for authentication endpoints.</Card>
+  <Card title="cors" href="/capabilities/cors/">Go: CORS middleware with an allow-list of origins. TypeScript: CORS middleware for Express, Fastify or Hono.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Go: Token bucket rate limiting per client IP, as middleware for you to mount. TypeScript: Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
 </CardGrid>

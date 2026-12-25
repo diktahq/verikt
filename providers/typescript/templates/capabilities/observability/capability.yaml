@@ -1,5 +1,10 @@
 name: observability
+title: OpenTelemetry
+category: observability
 description: "OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP"
+when_to_use: "Following a request across services"
+provides:
+  - "`src/infrastructure/telemetry/tracing.ts`, which starts `@opentelemetry/sdk-node` with the automatic Node instrumentation and exports traces over OTLP/HTTP. There are no metrics"
 suggests:
   - platform
   - request-id

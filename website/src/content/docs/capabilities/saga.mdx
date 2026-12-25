@@ -9,10 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Saga definition
-- Step executor
-- Compensation logic
-- In-memory state: completed steps are lost if the process crashes
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Step`, an interface with `Execute` and `Compensate`
+- `NewOrchestrator(steps)`, whose `Execute` runs the steps in order and compensates the completed ones in reverse when one fails. The state is in memory, so it is lost if the process crashes
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -35,7 +39,7 @@ verikt add saga
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="event-bus" href="/capabilities/event-bus/">Required event bus for saga coordination.</Card>
-  <Card title="outbox" href="/capabilities/outbox/">Ensure saga events are reliably published.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus metrics for the service. Saga steps are not instrumented until you add that.</Card>
+  <Card title="event-bus" href="/capabilities/event-bus/">Go: In-process domain event bus with publish/subscribe pattern. TypeScript: Typed in-process event bus via eventemitter3 — publish/subscribe for domain events.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

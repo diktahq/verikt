@@ -1,5 +1,11 @@
 name: dynamodb
+title: DynamoDB
+category: data
 description: "AWS DynamoDB client built from a region, and a repository to put, get and query items in one table"
+when_to_use: "Serverless workloads, key-value at scale, AWS-native apps"
+provides:
+  - "`NewDynamoDBClient`, which loads the default AWS configuration with the region you pass and returns an SDK v2 client."
+  - "`DynamoRepository`, bound to one table name, with `PutItem`, `GetItem` and `Query`."
 requires: []
 suggests:
   - platform

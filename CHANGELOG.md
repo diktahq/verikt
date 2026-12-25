@@ -31,6 +31,10 @@ All notable changes to verikt are documented here. Format follows [Keep a Change
   - `npm install` failed on Node 24 with `sqlite`; it uses `better-sqlite3` 12.
   - The Docker image of a Prisma project had no generated client and failed on its first query.
   - On Hono, `getRequestId()` returned nothing inside a handler.
+- **What verikt says about a capability comes from its `capability.yaml`.** The same claims were typed into two Go tables, the guide's catalog, two matrix pages, the capabilities page and the cards of 65 website pages, and a wrong one had to be corrected in each. `capability.yaml` now holds `title`, `category`, `when_to_use` and `provides` beside `description`; `mise run capability-docs` writes the pages, and the tests fail while a page says something else. Every item under `provides` has to name code that a project has with the capability and does not have without it. It found:
+  - Go `docs/PROJECT.md` promised a repository for MySQL and Redis, runtime metrics, and a CI pipeline for `ci-github`, which ships issue templates.
+  - The website said that `pre-commit` runs golangci-lint, the tests and a commit message check in Go projects, whose hook list ships empty; that `ci-github` runs Actions there; that `health` serves `/health` and `/ready`; that HTMX ships as a static asset; and that TypeScript `worker` retries jobs.
+  - The guide recommended Go `oauth2` for client credentials, `feature-flags` for gradual rollouts and Go `scheduler` for cron schedules. None of them ships.
 - **`verikt add` works in a TypeScript project.** It stopped with `missing required variable "PackageName"` in every one. It reads the framework and the ORM from `package.json` and adds the npm packages the capability needs.
 - **A text rule reads every file in its scope or reports it.** A file that was not valid UTF-8 or could not be read was skipped, and the rules passed. Without an engine, files over 1 MB were skipped too.
 - A dependency rule with a path pattern that does not compile fails the check. The pattern was dropped.

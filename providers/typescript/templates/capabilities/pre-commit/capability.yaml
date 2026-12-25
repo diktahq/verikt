@@ -1,4 +1,9 @@
 name: pre-commit
+title: Pre-commit Hooks
+category: infrastructure
 description: "husky pre-commit hook running npx lint-staged; no lint-staged config ships, so you define the staged-file commands"
+when_to_use: "Checks that run on your machine before each commit"
+provides:
+  - "`.husky/pre-commit`, which runs `lint-staged`. Nothing installs the hook, and there is no `lint-staged` config yet"
 suggests:
   - linting

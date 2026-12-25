@@ -1,5 +1,11 @@
 name: i18n
+title: Internationalization
+category: patterns
 description: "Internationalization with message catalogs and locale middleware"
+when_to_use: "Internationalization and localization"
+provides:
+  - "`NewBundle`, which loads one YAML file per locale from `messages`, and `T(ctx, key)`, which falls back to the default locale"
+  - "`LocaleMiddleware`, which takes the locale from the `lang` parameter or the `Accept-Language` header and puts it in the request context"
 requires: []
 suggests:
   - http-api

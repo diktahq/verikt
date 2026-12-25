@@ -42,4 +42,7 @@
 #
 # 38 -> 37: paid down. injectPackageDependencies became AddPackages and packagesFor when
 # package.json started to keep the fields verikt does not know.
-37
+#
+# 37 -> 36: paid down. The TypeScript generateProjectMatrix came under the limit when the
+# summary table moved to WriteCompositionTable, which reads the manifests.
+36

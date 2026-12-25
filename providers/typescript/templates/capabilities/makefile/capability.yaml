@@ -1,2 +1,7 @@
 name: makefile
+title: Makefile
+category: infrastructure
 description: "Standard Makefile targets: build, test, lint, run, dev, clean"
+when_to_use: "One set of commands for building, testing and running"
+provides:
+  - "A `Makefile` with the targets `build`, `test`, `lint`, `typecheck`, `verify`, `run`, `dev` and `clean`"

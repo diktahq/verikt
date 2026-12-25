@@ -1,5 +1,12 @@
 name: kafka-consumer
+title: Kafka Consumer
+category: transport
 description: "kafkajs consumer group — typed message handlers and a shutdown function"
+when_to_use: "Event-driven architectures, async message processing"
+provides:
+  - "`createConsumer(groupId, topics)`, which connects through the [kafkajs](https://kafka.js.org) client, subscribes to the topics in the map, and starts the run loop before it returns"
+  - "One `MessageHandler` per topic. It gets the message as KafkaJS delivers it"
+  - "`shutdown()` on the result, which disconnects the consumer. Nothing calls it for you"
 suggests:
   - graceful
   - capability: platform

@@ -9,14 +9,26 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- YAML config loading with capability-aware struct fields
-- `lifecycle.App` with ordered startup/shutdown
-- Structured logging via `slog`
-- PII redaction log handler
-- `platform/observability/otel.go`: `InitProvider` sets up OpenTelemetry tracing and metrics with OTLP/gRPC export. [`bootstrap`](/capabilities/bootstrap/) calls it at startup and registers its shutdown; without `bootstrap`, call it from `main`
-- Live reload with `.air.toml`
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `config.Load`, with defaults, then a YAML file, then the environment
+- `lifecycle.App`, which starts what you `Register` and runs the `OnShutdown` hooks when the service stops
+- `NewLogger` on `slog`, with `RedactHandler`, which hides secrets and personal data in log output
+- `InitProvider`, OpenTelemetry with OTLP/gRPC export, started by `bootstrap`
+- `.air.toml` for live reload
+
+**TypeScript**
+
+- `config`, the environment checked with `envalid` at startup
+- `logger`, on `pino`, with `pino-pretty` outside production
+
+{/* end of the generated part */}
 
 ## When to Use
+
+Every service needs config loading, structured logging, lifecycle management, and graceful shutdown. Most services implement these ad-hoc, inconsistently, and with subtle gaps — the logger that doesn't redact PII, the shutdown that doesn't wait for in-flight requests. `platform` implements them correctly once, as a composable capability every service gets the same way.
 
 Add `platform` to any production service — it's the foundation everything else depends on. Transport capabilities (http-api, grpc, kafka-consumer) all need config, logging, and lifecycle management to be production-ready.
 
@@ -39,7 +51,7 @@ verikt add platform
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="bootstrap" href="/capabilities/bootstrap/">Composition Root pattern for testable dependency wiring.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request, latency and error metrics.</Card>
-  <Card title="health" href="/capabilities/health/">Health endpoints integrated with the platform lifecycle.</Card>
+  <Card title="bootstrap" href="/capabilities/bootstrap/">Go: Thin main.go, with all dependency wiring in internal/bootstrap. TypeScript: Thin index.ts that starts the server with the config and logger you selected.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
 </CardGrid>

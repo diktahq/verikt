@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Migration runner
-- Up/down migration files
-- Version tracking
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `migrate.Run`, which applies the pending migrations with [golang-migrate](https://github.com/golang-migrate/migrate). PostgreSQL only
+- `migrations/000001_init.up.sql` and its `down` file, to fill in
+
+**TypeScript**
+
+- An empty folder for the migrations of your ORM: `prisma/migrations/` or `drizzle/`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -32,6 +41,6 @@ verikt add migrations
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL — the most common pairing with migrations.</Card>
-  <Card title="mysql" href="/capabilities/mysql/">MySQL with versioned schema management.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="mysql" href="/capabilities/mysql/">Go: MySQL connection pool with go-sql-driver/mysql and a startup ping. TypeScript: MySQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
 </CardGrid>

@@ -1,2 +1,7 @@
 name: timeout
+title: Timeout
+category: resilience
 description: "Promise.race timeout wrapper — rejects with TimeoutError after a deadline; the underlying work is not cancelled"
+when_to_use: "Calls that could hang"
+provides:
+  - "`withTimeout(promise, ms)` and `withTimeoutFn(fn, ms)`, which reject with `TimeoutError` after the deadline. The work itself keeps running: `Promise.race` stops waiting for it"

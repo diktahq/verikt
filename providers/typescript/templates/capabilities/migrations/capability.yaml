@@ -1,5 +1,10 @@
 name: migrations
-description: "Prisma migrations folder for versioned schema changes via migrate dev/deploy; Drizzle gets an empty drizzle/ placeholder"
+title: Migrations
+category: data
+description: "An empty migrations folder for Prisma or Drizzle"
+when_to_use: "Versioned database schema changes, reproducible deployments"
+provides:
+  - "An empty folder for the migrations of your ORM: `prisma/migrations/` or `drizzle/`"
 suggests:
   - postgres
   - mysql

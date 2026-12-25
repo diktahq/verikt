@@ -1,2 +1,8 @@
 name: docker
+title: Docker
+category: infrastructure
 description: "Multi-stage Dockerfile (build + production) and docker-compose for local dev"
+when_to_use: "Containerized deployments, local dev with dependencies"
+provides:
+  - "A multi-stage `Dockerfile` that installs with `npm ci` and runs `dist/index.js` as a user without root rights"
+  - "`docker-compose.yml` with the app and one container for each of `postgres`, `mysql`, `redis`, `mongodb` and `kafka-consumer` you select, published on `127.0.0.1` only"

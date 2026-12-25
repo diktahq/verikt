@@ -1,5 +1,13 @@
 name: http-api
+title: REST API
+category: transport
 description: "HTTP API with Chi router, middleware, and OpenAPI spec"
+when_to_use: "REST APIs, webhooks, web applications"
+provides:
+  - "`NewRouter`, a [Chi](https://github.com/go-chi/chi) router with `Recoverer`, a request ID, OpenTelemetry, `NewRequestLogger` and `SecurityHeaders`. Forwarding headers are not trusted"
+  - "`ProblemDetail`, RFC 7807 error responses, and `MapError`, which turns domain errors into them"
+  - "`ParseOffsetParams` and `ParseCursorParams`, with `OffsetPage` and `CursorPage` for the responses"
+  - "`api/openapi.yaml`, an OpenAPI spec to extend"
 requires: []
 suggests:
   - capability: rate-limiting

@@ -1,4 +1,9 @@
 name: event-bus
+title: Event Bus
+category: patterns
 description: "Typed in-process event bus via eventemitter3 — publish/subscribe for domain events"
+when_to_use: "Decoupled components communicating via domain events"
+provides:
+  - "`EventBus`, a typed bus on `eventemitter3`. `publish` starts the handlers of an event together and rejects if one of them does"
 suggests:
   - outbox

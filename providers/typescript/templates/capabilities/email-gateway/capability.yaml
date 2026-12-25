@@ -1,2 +1,7 @@
 name: email-gateway
+title: Email Gateway
+category: patterns
 description: "Abstract EmailGateway interface with nodemailer SMTP implementation"
+when_to_use: "Transactional email sending"
+provides:
+  - "`EmailGateway`, an interface in the domain, and `SmtpEmailGateway`, which sends with `nodemailer`"

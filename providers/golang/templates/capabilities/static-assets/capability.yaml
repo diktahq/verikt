@@ -1,5 +1,11 @@
 name: static-assets
+title: Static Assets
+category: frontend
 description: "Static file serving with embedded assets and cache headers"
+when_to_use: "Serving CSS, JavaScript and images from the binary"
+provides:
+  - "`StaticHandler()`, an `http.Handler` that serves the embedded files with a one-year `Cache-Control: public, max-age=31536000, immutable` header"
+  - "`static/`, next to the HTTP handler code, with `css/style.css` to start from"
 requires:
   - http-api
 suggests:

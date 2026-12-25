@@ -1,5 +1,13 @@
 name: elasticsearch
+title: Elasticsearch
+category: data
 description: "Elasticsearch client with helpers to index, search and delete documents"
+when_to_use: "Full-text search, document indexing"
+provides:
+  - "`NewClient`, which builds the `go-elasticsearch` client from a list of addresses"
+  - "`Index`, which stores one document under an ID, marshalling your value to JSON."
+  - "`Search`, which takes a query as a `map[string]any`, wraps it in a `query` body and returns the `_source` of each hit."
+  - "`Delete`, which removes one document by ID."
 requires: []
 suggests:
   - observability

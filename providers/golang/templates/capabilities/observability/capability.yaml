@@ -1,5 +1,11 @@
 name: observability
+title: Prometheus
+category: observability
 description: "Prometheus metrics: request, latency and error collectors with a promhttp handler to mount"
+when_to_use: "Dashboards and alerts on request rates, latency and errors"
+provides:
+  - "`NewMetrics`, with the collectors `requests_total`, `request_duration_seconds` and `errors_total`"
+  - "`Handler`, a `promhttp` handler to mount for scraping. Tracing is set up by `platform`"
 requires: []
 suggests:
   - health

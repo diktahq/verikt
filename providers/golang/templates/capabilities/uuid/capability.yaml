@@ -1,5 +1,11 @@
 name: uuid
+title: UUIDv7
+category: quality
 description: "Time-sortable UUIDs (UUIDv7) for database-friendly primary keys"
+when_to_use: "Primary keys that sort by time and index well"
+provides:
+  - "`ID`, a UUIDv7 type, with `NewID` and `ParseID`"
+  - "`Time`, which returns when an ID was created. IDs sort by time, which keeps index pages full"
 requires: []
 suggests:
   - postgres

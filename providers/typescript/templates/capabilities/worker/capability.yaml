@@ -1,4 +1,9 @@
 name: worker
-description: "Background job processing via BullMQ (Redis-backed) — typed jobs with retries"
+title: Background Worker
+category: patterns
+description: "Background job processing via BullMQ (Redis-backed), with typed jobs"
+when_to_use: "Background job processing, async task queues"
+provides:
+  - "`createQueue` and `createWorker`, on `bullmq`, with typed `JobData`. Redis comes from `REDIS_HOST` and `REDIS_PORT`"
 suggests:
   - redis

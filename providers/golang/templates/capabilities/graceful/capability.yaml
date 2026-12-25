@@ -1,5 +1,11 @@
 name: graceful
-description: "Standalone graceful shutdown manager for services without platform capability"
+title: Graceful Shutdown
+category: infrastructure
+description: "Shutdown manager for services without the platform capability"
+when_to_use: "Services without platform that must finish their work before they stop"
+provides:
+  - "`NewShutdownManager`, whose `Wait` returns on `SIGINT` or `SIGTERM`"
+  - "`RegisterCleanup`, for functions that `Shutdown` runs in reverse order of registration"
 requires: []
 suggests:
   - health

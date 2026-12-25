@@ -1,5 +1,11 @@
 name: sse
-description: "Server-Sent Events for real-time streaming"
+title: Server-Sent Events
+category: transport
+description: "Server-Sent Events, one-way streaming to the browser"
+when_to_use: "Server-to-client streaming (live feeds, notifications)"
+provides:
+  - "`NewSSEHandler`, mounted on `/events`, outside the request timeout"
+  - "`EventWriter`, with `Send` for one event and `KeepAlive` for idle connections"
 requires:
   - http-api
 suggests:

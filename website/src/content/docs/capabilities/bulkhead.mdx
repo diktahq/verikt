@@ -9,9 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Semaphore-based concurrency limiter
-- Configurable max concurrent operations
-- Non-blocking acquire: returns `ErrBulkheadFull` at once when no slot is free
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewBulkhead(name, maxConcurrent)`, a limit on calls that run at the same time, one per dependency
+- `Execute(ctx, fn)`, which runs `fn` when a slot is free and returns `ErrBulkheadFull` at once when none is
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -32,7 +37,7 @@ verikt add bulkhead
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Circuit breaker for fast-failing when dependencies are down.</Card>
-  <Card title="observability" href="/capabilities/observability/">Track concurrency usage and saturation metrics.</Card>
-  <Card title="timeout" href="/capabilities/timeout/">Context timeouts to bound how long bulkhead slots are held.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Go: Circuit breaker for calls that can fail. TypeScript: Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="timeout" href="/capabilities/timeout/">Go: Context-based timeout middleware for HTTP handlers. TypeScript: Promise.race timeout wrapper — rejects with TimeoutError after a deadline; the underlying work is not cancelled.</Card>
 </CardGrid>

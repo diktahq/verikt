@@ -9,10 +9,13 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- gqlgen configuration
-- Schema definition
-- Resolver scaffolding
-- gqlgen config and `tools_gqlgen.go` for code generation
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `gqlgen.yml`, a schema and a `Resolver` stub for [gqlgen](https://gqlgen.com). You run the generator yourself
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -33,6 +36,6 @@ verikt add graphql
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication for securing GraphQL resolvers.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

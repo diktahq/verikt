@@ -15,9 +15,14 @@ sqlc is the wrong fit when your queries are built at runtime from user-chosen fi
 
 ## What You Get
 
-- `sqlc.yaml`, configured for `version: "2"`, with the `queries/` and `schema/` folders as inputs and `adapter/db` as the output package `db`
-- `queries/` and `schema/` folders. Each holds a placeholder file with a comment showing the annotation format and a sample `CREATE TABLE`. No real queries ship.
-- Engine selection from your architecture config: `postgresql` when `postgres` is present, `mysql` when only `mysql` is, and `postgresql` when neither is
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `sqlc.yaml`, with the `queries/` and `schema/` folders as inputs and `adapter/db` as the output. The engine follows `postgres` or `mysql`
+- `queries/` and `schema/`, each with a placeholder file that shows the format in a comment. No queries ship
+
+{/* end of the generated part */}
 
 verikt does not run `sqlc generate`. Install the sqlc CLI and run it yourself.
 
@@ -64,7 +69,7 @@ verikt add sqlc
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL connection pool that the generated code runs against.</Card>
-  <Card title="squirrel" href="/capabilities/squirrel/">Query builder for SQL that is assembled at runtime.</Card>
-  <Card title="migrations" href="/capabilities/migrations/">Versioned schema changes. Keep the sqlc schema folder in step with them.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="squirrel" href="/capabilities/squirrel/">Fluent SQL query builder — type-safe query construction without string concatenation.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">Go: PostgreSQL migrations with golang-migrate. TypeScript: An empty migrations folder for Prisma or Drizzle.</Card>
 </CardGrid>

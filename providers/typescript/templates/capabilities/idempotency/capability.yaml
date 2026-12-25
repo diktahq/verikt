@@ -1,5 +1,11 @@
 name: idempotency
-description: "Idempotency keys — Redis-backed store prevents duplicate side effects on retry"
+title: Idempotency Keys
+category: resilience
+description: "Idempotency keys: a later retry gets the stored result, kept in Redis"
+when_to_use: "Operations that must be safe to retry (payments, webhooks)"
+provides:
+  - "`withIdempotency`, which stores the result of an operation under a key, so that a later retry gets the stored result. Duplicates at the same time both run"
+  - "`RedisIdempotencyStore`, and `IdempotencyStore` for a store of your own"
 suggests:
   - redis
   - retry

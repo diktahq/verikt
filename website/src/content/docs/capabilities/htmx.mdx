@@ -9,9 +9,15 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- HTMX response helpers
-- Partial rendering patterns
-- `IsHTMXRequest`, `HTMXMiddleware` (sets `Vary: HX-Request`), `SetHTMXTrigger`, and `SetHTMXRedirect`
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `HTMXMiddleware` and `IsHTMXRequest(r)`, which tell an HTMX request from a page load
+- `SetHTMXTrigger` and `SetHTMXRedirect`, which set the response headers
+- `views/partials/counter.templ`, an example of a partial
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -34,7 +40,7 @@ verikt add htmx
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="templ" href="/capabilities/templ/">Type-safe templates that render HTMX-swappable fragments.</Card>
-  <Card title="static-assets" href="/capabilities/static-assets/">Serve the HTMX library and other static assets.</Card>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
+  <Card title="templ" href="/capabilities/templ/">Type-safe Go HTML templating with templ — server-rendered components.</Card>
+  <Card title="static-assets" href="/capabilities/static-assets/">Static file serving with embedded assets and cache headers.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
 </CardGrid>

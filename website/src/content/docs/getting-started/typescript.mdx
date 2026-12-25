@@ -56,14 +56,19 @@ src/transport/       # HTTP handlers
 
 39 capabilities are available for TypeScript, covering the most common production needs:
 
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+- **Platform:** bootstrap, platform
 - **Transport:** http-api, http-client, kafka-consumer
-- **Data:** postgres, mysql, mongodb, redis, sqlite, migrations, repository, uuid
-- **Resilience:** circuit-breaker, retry, timeout, rate-limiting, idempotency
-- **Security:** auth-jwt, cors, audit-log, encryption
-- **Patterns:** event-bus, worker, scheduler, outbox, cqrs, email-gateway
+- **Data:** migrations, mongodb, mysql, postgres, redis, repository, sqlite
+- **Resilience:** circuit-breaker, idempotency, rate-limiting, retry, timeout
+- **Patterns:** cqrs, email-gateway, event-bus, outbox, scheduler, worker
+- **Security:** audit-log, auth-jwt, cors, encryption
 - **Observability:** health, observability, request-id
-- **Infrastructure:** platform, bootstrap, docker, graceful, devcontainer, ci-github, pre-commit, makefile
-- **Quality:** testing, linting
+- **Quality:** linting, testing, uuid
+- **Infrastructure:** ci-github, devcontainer, docker, graceful, makefile, pre-commit
+
+{/* end of the generated part */}
 
 <Aside type="note">
   Some capabilities are Go-only in the current release: grpc, graphql, websocket, nats, ddd, saga, templ, and others. The [Capabilities Matrix](/reference/capabilities-matrix/) shows language availability for every capability.

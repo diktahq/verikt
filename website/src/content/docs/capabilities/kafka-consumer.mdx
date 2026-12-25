@@ -19,18 +19,21 @@ Where Kafka is the wrong tool: if your use case is simple task queuing with no o
 
 ## What You Get
 
-Go (`adapter/kafkahandler`):
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
 
 - `NewConsumer(ConsumerConfig, logger)`, a consumer on [franz-go](https://github.com/twmb/franz-go) bound to a consumer group and a set of topics
 - `RegisterHandler(topic, handler)`, which maps a topic to a `Handler` with one method, `Handle(ctx, *kgo.Record) error`
-- `Run(ctx)`, the poll loop. It returns when the context is cancelled. `Close()` shuts the client down
-- Offsets are committed by hand. A record's offset is marked only after its handler returns nil
+- `Run(ctx)`, the poll loop. It returns when the context is cancelled, and marks a record's offset only after its handler returns nil. `Close()` shuts the client down without draining
 
-TypeScript (`src/infrastructure/messaging/kafka.ts`):
+**TypeScript**
 
 - `createConsumer(groupId, topics)`, which connects through the [kafkajs](https://kafka.js.org) client, subscribes to the topics in the map, and starts the run loop before it returns
-- One `MessageHandler` per topic. The handler receives the KafkaJS payload
-- The returned object has a `shutdown()` method that disconnects the consumer
+- One `MessageHandler` per topic. It gets the message as KafkaJS delivers it
+- `shutdown()` on the result, which disconnects the consumer. Nothing calls it for you
+
+{/* end of the generated part */}
 
 Neither provider ships dead-letter routing or a retry limit. The scaffold never sets a failed message aside; whether it is retried is up to the client (see below). Brokers come from `KAFKA_BROKERS` in TypeScript and from the platform config in Go.
 
@@ -108,8 +111,8 @@ verikt add kafka-consumer
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="graceful" href="/capabilities/graceful/">Graceful shutdown to prevent rebalancing storms and message loss.</Card>
-  <Card title="outbox" href="/capabilities/outbox/">Transactional outbox for reliable event publishing from database writes.</Card>
-  <Card title="idempotency" href="/capabilities/idempotency/">Deduplicate redelivered messages for safe at-least-once processing.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus metrics for the service. The consumer is not instrumented, so message handling isn't measured until you add that.</Card>
+  <Card title="graceful" href="/capabilities/graceful/">Go: Shutdown manager for services without the platform capability. TypeScript: SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor.</Card>
+  <Card title="idempotency" href="/capabilities/idempotency/">Go: Idempotency key middleware that replays the stored response on a retry. TypeScript: Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

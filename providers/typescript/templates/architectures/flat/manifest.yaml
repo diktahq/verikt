@@ -1,4 +1,5 @@
 name: flat
+title: Flat
 description: "Flat structure for simple services and scripts"
 language: typescript
 variables:

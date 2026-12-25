@@ -1,17 +1,27 @@
 ---
 title: "request-id capability"
-description: "Add request ID propagation to your Go service with middleware, context propagation, and log correlation for end-to-end tracing."
+description: "Add request ID propagation to your Go service with middleware, context propagation, and the ID in every request log line."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`request-id` adds request ID middleware to your Go service so every request gets a unique ID that propagates through logs and downstream calls.
+`request-id` adds request ID middleware to your Go service so every request gets a unique ID that appears in the request log. `GetRequestID` gives it to your own code, to send along with downstream calls.
 
 ## What You Get
 
-- Request ID middleware
-- Context propagation
-- Log correlation
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `RequestID`, middleware that keeps the `X-Request-ID` of a request or creates one, and returns it in the response
+- `GetRequestID(ctx)`, for your logs and outbound calls
+
+**TypeScript**
+
+- `requestIdMiddleware`, or `requestIdHook` for Fastify, which keeps the `x-request-id` of a request or creates one
+- `getRequestId()`, which works anywhere in the call chain through `AsyncLocalStorage`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -34,7 +44,7 @@ verikt add request-id
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics; request IDs correlate the log lines behind them.</Card>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
-  <Card title="audit-log" href="/capabilities/audit-log/">Audit events enriched with request IDs.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="audit-log" href="/capabilities/audit-log/">Go: Structured audit trail written through slog. TypeScript: Structured audit trail as JSON lines on stdout.</Card>
 </CardGrid>

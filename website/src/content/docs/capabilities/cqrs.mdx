@@ -1,17 +1,26 @@
 ---
 title: "cqrs capability"
-description: "Add Command Query Responsibility Segregation to your Go service with a command/query bus, handler interfaces, and separated read/write models."
+description: "Add Command Query Responsibility Segregation to your Go service with a command bus, a query bus and typed handler interfaces."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`cqrs` adds CQRS scaffolding to your Go service with a command/query bus and separated read and write models.
+`cqrs` adds a command bus and a query bus to your Go service, so that writes and reads go through separate handlers. The read and write models are yours.
 
 ## What You Get
 
-- Command/query bus
-- Handler interfaces
-- Separation of read and write models
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `CommandBus` and `QueryBus`, which find a handler by the name of the command or query and fail with `ErrHandlerNotFound` when there is none
+- `CommandHandler` and `QueryHandler`, generic interfaces, with `Register`, `RegisterQuery`, `Dispatch` and `Ask` as typed entry points
+
+**TypeScript**
+
+- `CommandBus` and `QueryBus`, with typed `CommandHandler` and `QueryHandler`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -32,7 +41,7 @@ verikt add cqrs
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="ddd" href="/capabilities/ddd/">DDD building blocks that pair naturally with CQRS.</Card>
-  <Card title="event-bus" href="/capabilities/event-bus/">Domain events to propagate write model changes to read models.</Card>
-  <Card title="repository" href="/capabilities/repository/">Repository pattern for the write side of CQRS.</Card>
+  <Card title="ddd" href="/capabilities/ddd/">Domain-Driven Design building blocks — AggregateRoot and DomainEvent.</Card>
+  <Card title="event-bus" href="/capabilities/event-bus/">Go: In-process domain event bus with publish/subscribe pattern. TypeScript: Typed in-process event bus via eventemitter3 — publish/subscribe for domain events.</Card>
+  <Card title="repository" href="/capabilities/repository/">Go: Generic repository interfaces using Go generics. TypeScript: Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
 </CardGrid>

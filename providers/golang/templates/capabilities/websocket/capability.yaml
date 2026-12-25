@@ -1,5 +1,11 @@
 name: websocket
-description: "WebSocket handler with connection management"
+title: WebSocket
+category: transport
+description: "WebSocket hub that keeps track of connections and broadcasts to them"
+when_to_use: "Pushing live updates to every connected client"
+provides:
+  - "`NewWSHub`, with `Broadcast` to every connection and `Count`"
+  - "`HandleWS`, mounted on `/ws` outside the request timeout. It accepts requests from the same origin only, and drops the messages clients send until you handle them"
 requires:
   - http-api
 suggests:

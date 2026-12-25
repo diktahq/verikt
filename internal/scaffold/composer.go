@@ -14,7 +14,11 @@ import (
 // CapabilityManifest describes a composable capability module.
 type CapabilityManifest struct {
 	Name             string                     `yaml:"name" json:"name"`
+	Title            string                     `yaml:"title" json:"title"`
+	Category         string                     `yaml:"category" json:"category"`
 	Description      string                     `yaml:"description" json:"description"`
+	WhenToUse        string                     `yaml:"when_to_use" json:"when_to_use"`
+	Provides         []string                   `yaml:"provides" json:"provides"`
 	Variables        []VariableDefinition       `yaml:"variables,omitempty" json:"variables,omitempty"`
 	Requires         []string                   `yaml:"requires,omitempty" json:"requires,omitempty"`
 	Suggests         []SuggestedCapability      `yaml:"suggests,omitempty" json:"suggests,omitempty"`

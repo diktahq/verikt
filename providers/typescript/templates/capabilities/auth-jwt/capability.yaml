@@ -1,4 +1,11 @@
 name: auth-jwt
+title: JWT Authentication
+category: security
 description: "JWT sign and verify helpers via jose; no HTTP middleware is shipped"
+when_to_use: "JWT-based authentication for stateless APIs"
+provides:
+  - "`signToken(payload, expiresIn)`, which signs an HS256 token with the issuer set to the service name and a default expiry of one hour"
+  - "`verifyToken(token)`, which returns the payload or throws the jose error"
+  - "`extractBearerToken(authHeader)`, which returns the token or `null`"
 suggests:
   - http-api

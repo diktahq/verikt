@@ -9,9 +9,19 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Fixed-interval scheduler on `time.Ticker`; no cron expressions
-- Job registration
-- Configurable intervals
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Task`, with a name, an `Interval` and a function. There are no cron expressions
+- `Scheduler`, with `Add` and `Run`, which stops when the context is cancelled
+
+**TypeScript**
+
+- `scheduleJob`, which runs a `ScheduledJob` on a cron expression with `node-cron`
+- `stopAllJobs`, to register with your shutdown
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -38,7 +48,7 @@ verikt add scheduler
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="outbox" href="/capabilities/outbox/">Scheduler triggers the outbox relay worker periodically.</Card>
-  <Card title="worker" href="/capabilities/worker/">Background worker pool for executing scheduled jobs.</Card>
-  <Card title="graceful" href="/capabilities/graceful/">Graceful shutdown to let in-progress scheduled jobs complete.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor.</Card>
+  <Card title="worker" href="/capabilities/worker/">Go: Pool that runs long-lived jobs in goroutines until shutdown. TypeScript: Background job processing via BullMQ (Redis-backed), with typed jobs.</Card>
+  <Card title="graceful" href="/capabilities/graceful/">Go: Shutdown manager for services without the platform capability. TypeScript: SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit.</Card>
 </CardGrid>

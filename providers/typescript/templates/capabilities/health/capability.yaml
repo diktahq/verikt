@@ -1,4 +1,10 @@
 name: health
-description: "GET /healthz and GET /readyz endpoints for orchestrator readiness probes"
+title: Health Probes
+category: observability
+description: "Liveness and readiness endpoints, /healthz and /readyz"
+when_to_use: "Orchestrator readiness/liveness probes"
+provides:
+  - "`/healthz`, which answers 200 while the process runs"
+  - "`/readyz`, which answers 503 until you call `setReady(true)`"
 requires:
   - http-api

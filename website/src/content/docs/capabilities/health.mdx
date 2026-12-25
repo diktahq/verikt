@@ -9,9 +9,20 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
 - `/healthz`, which answers 200 while the process runs
 - `/readyz`, which runs every registered check and answers 503 when one fails
 - `HealthCheckFunc`, so a client's own ping registers as a check
+
+**TypeScript**
+
+- `/healthz`, which answers 200 while the process runs
+- `/readyz`, which answers 503 until you call `setReady(true)`
+
+{/* end of the generated part */}
 
 `main` creates the handler and passes it to the router, so it can register what readiness depends on:
 
@@ -53,7 +64,7 @@ verikt add health
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus metrics beside the health endpoints.</Card>
-  <Card title="platform" href="/capabilities/platform/">Platform lifecycle that integrates with health checks.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
 </CardGrid>

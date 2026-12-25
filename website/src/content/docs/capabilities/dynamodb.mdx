@@ -9,8 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
 - `NewDynamoDBClient`, which loads the default AWS configuration with the region you pass and returns an SDK v2 client.
 - `DynamoRepository`, bound to one table name, with `PutItem`, `GetItem` and `Query`.
+
+{/* end of the generated part */}
 
 `PutItem` and `GetItem` take SDK attribute-value maps. `Query` takes the SDK's `*dynamodb.QueryInput`, sets its table name and returns the items from the response.
 
@@ -41,6 +47,6 @@ verikt add dynamodb
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="platform" href="/capabilities/platform/">Config, logging and lifecycle for the service. It has no DynamoDB settings, so you pass the region to `NewDynamoDBClient` yourself.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The DynamoDB client is not instrumented, so its calls aren't measured until you add that.</Card>
+  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

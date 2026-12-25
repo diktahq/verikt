@@ -7,138 +7,23 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/diktahq/verikt/internal/scaffold"
 	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v3"
 )
 
-// TestWhenToUseKeysAreRealCapabilities asserts the hardcoded whenToUse map does not
-// describe capabilities that do not exist.
-//
-// The guide's catalog takes each capability's purpose from its capability.yaml but the
-// "when to consider" column from this map, so the two can drift. They had: the map told
-// agents ci-github was a "GitHub Actions CI/CD pipeline" while the capability ships issue
-// and PR templates and its capability.yaml says so. A stale entry here is worse than a
-// missing one — it is wrong information in the file agents read.
-func TestWhenToUseKeysAreRealCapabilities(t *testing.T) {
-	// The per-provider loop used to read
-	//   if !available[name] { continue }; require.Contains(t, available, name)
-	// which only reached the assertion once it was already true. Both subtests
-	// asserted nothing at all.
-	all := map[string]bool{}
-	for _, provider := range []string{"golang", "typescript"} {
-		for name := range providerCapabilities(t, provider) {
-			all[name] = true
-		}
-	}
-	require.NotEmpty(t, all, "no capabilities discovered — the test cannot check anything")
-
-	for name := range whenToUse {
-		require.Contains(t, all, name,
-			"whenToUse describes %q, which no provider ships — stale entries put wrong information in the generated guide", name)
-	}
-}
-
-// Every shipped capability needs guidance, or the generated catalog has a blank
-// where an agent expects a reason to choose it.
-func TestEveryCapabilityHasWhenToUseGuidance(t *testing.T) {
-	for _, provider := range []string{"golang", "typescript"} {
-		for name := range providerCapabilities(t, provider) {
-			require.Contains(t, whenToUse, name,
-				"%s ships capability %q with no whenToUse entry", provider, name)
-		}
-	}
-}
-
-// The guidance must not claim a capability does something its files do not.
-//
-// This is what the header of the test above always claimed to guard and never
-// did: it checked that keys named real capabilities, never that the text was
-// true. `ci-github` was described to agents as a "GitHub Actions CI/CD pipeline"
-// while it ships three markdown templates and its own capability.yaml says so —
-// a guide that is confidently wrong is worse than one that is silent.
-//
-// Claiming a pipeline is mechanically checkable: a pipeline capability has to
-// ship a CI configuration file, not documentation.
-func TestPipelineGuidanceRequiresAPipelineFile(t *testing.T) {
-	pipelineClaim := regexp.MustCompile(`(?i)\b(ci/cd|pipeline)\b`)
-
-	checked := 0
-	for _, provider := range []string{"golang", "typescript"} {
-		for name := range providerCapabilities(t, provider) {
-			guidance, ok := whenToUse[name]
-			if !ok || !pipelineClaim.MatchString(guidance) {
-				continue
-			}
-
-			checked++
-			files := capabilityFiles(t, provider, name)
-			require.NotEmpty(t, files, "%s/%s ships no files at all", provider, name)
-
-			hasConfig := false
-			for _, f := range files {
-				if strings.HasSuffix(f, ".yml.tmpl") || strings.HasSuffix(f, ".yaml.tmpl") {
-					hasConfig = true
-					break
-				}
-			}
-			require.True(t, hasConfig,
-				"whenToUse tells agents %q is %q, but it ships only %v — no CI configuration",
-				name, guidance, files)
-		}
-	}
-	require.NotZero(t, checked, "no whenToUse entry claims a pipeline; did the wording or the pattern change?")
-}
-
-// The description an agent reads must match the capability's own declaration.
-func TestGuidanceDoesNotContradictCapabilityDescription(t *testing.T) {
-	// ci-github is the case that drifted; pin it against its capability.yaml so
-	// the two cannot diverge again silently.
-	description := capabilityDescription(t, "golang", "ci-github")
-	require.Contains(t, strings.ToLower(description), "template",
-		"capability.yaml changed; update this guard deliberately")
-	require.Contains(t, strings.ToLower(whenToUse["ci-github"]), "template",
-		"whenToUse contradicts ci-github's own description (%q)", description)
-	require.NotRegexp(t, `(?i)\b(ci/cd|actions|pipeline)\b`, whenToUse["ci-github"],
-		"ci-github ships issue and PR templates, not a pipeline")
-}
-
-// capabilityFiles returns the template file paths a capability ships.
-func capabilityFiles(t *testing.T, provider, name string) []string {
-	t.Helper()
-	root := filepath.Join("..", "..", "providers", provider, "templates", "capabilities", name, "files")
-	var out []string
-	err := treewalk.Walk(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		// INV-002: skip symlinks, which are external to the capability.
-		if d.Type()&os.ModeSymlink != 0 {
-			return nil
-		}
-		if !d.IsDir() {
-			out = append(out, filepath.Base(path))
-		}
-		return nil
-	})
-	require.NoError(t, err)
-	return out
-}
-
-// capabilityDescription reads a capability's declared description.
-func capabilityDescription(t *testing.T, provider, name string) string {
+// manifestClaims returns what a capability.yaml says about its capability. The
+// wizard, the guide, the project summary and the docs all take it from there.
+func manifestClaims(t *testing.T, provider, name string) string {
 	t.Helper()
 	path := filepath.Join("..", "..", "providers", provider, "templates", "capabilities", name, "capability.yaml")
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
-
-	var manifest struct {
-		Description string `yaml:"description"`
-	}
-	require.NoError(t, yaml.Unmarshal(data, &manifest))
-	require.NotEmpty(t, manifest.Description, "%s has no description", path)
-	return manifest.Description
+	manifest, err := scaffold.ParseCapabilityManifest(data)
+	require.NoError(t, err)
+	return strings.Join(append(manifest.Provides, manifest.Description, manifest.WhenToUse), "\n")
 }
 
 // providerCapabilities returns the capability names a provider ships.
@@ -164,21 +49,35 @@ func providerCapabilities(t *testing.T, provider string) map[string]bool {
 
 // A description must not promise a feature the capability's templates don't ship.
 //
-// The same capability is described in several places: its capability.yaml (the
-// wizard and the guide's purpose column), the whenToUse map (the guide's "when
-// to consider" column), the website page's summary and "What You Get" list, and
-// the reference pages that repeat it (both capabilities matrices and the concepts
-// page). ddd advertised a ValueObject and nats advertised JetStream on all of them while
-// neither template contained either (#17).
+// The docs, the wizard and the guide take their texts from capability.yaml, and
+// TestCapabilitiesProvideWhatTheySay holds its "provides" list to the code. What
+// is left for these patterns is free text: the descriptions, the summaries on
+// the website pages, the reasons for a suggestion and the guide's fixed tables. ddd advertised a ValueObject and nats advertised JetStream while neither
+// template contained either (#17).
 //
-// Like TestPipelineGuidanceRequiresAPipelineFile, this checks evidence instead
-// of pinning wording: a claim is allowed once the templates contain the feature,
-// so shipping JetStream later only needs the code, not an edit here.
+// This checks evidence instead of pinning wording: a claim is allowed once the
+// templates contain the feature, so shipping JetStream later only needs the
+// code, not an edit here.
 var featureClaims = []struct {
 	feature  string
 	claim    *regexp.Regexp // a description that matches this promises the feature
 	evidence *regexp.Regexp // the capability's templates must then match this
 }{
+	{
+		feature:  "CI pipeline",
+		claim:    regexp.MustCompile(`(?i)\bci/cd\b|\bpipelines? config|github actions`),
+		evidence: regexp.MustCompile(`(?m)^(stages|jobs|pipelines):`),
+	},
+	{
+		feature:  "retries of a failed job",
+		claim:    regexp.MustCompile(`(?i)jobs? with retries|retries of a failed job`),
+		evidence: regexp.MustCompile(`\battempts\b`),
+	},
+	{
+		feature:  "client credentials grant",
+		claim:    regexp.MustCompile(`(?i)client[\s_-]*credentials`),
+		evidence: regexp.MustCompile(`client_credentials`),
+	},
 	{
 		feature:  "value objects",
 		claim:    regexp.MustCompile(`(?i)value[\s_-]*objects?|entity identity`),
@@ -229,7 +128,7 @@ var featureClaims = []struct {
 		claim:    regexp.MustCompile(`(?i)\bbulk[\s_-]*(?:operations?|indexing|index|ingest|load|api|writes?|requests?|inserts?)|batch[\s_-]*indexing`),
 		evidence: regexp.MustCompile(`(?i)\.Bulk\w*\(|BulkIndexer|\besutil\b|BatchWriteItem|InsertMany|CopyFrom`),
 	},
-	// whenToUse sent agents to elasticsearch for log analytics. Reading logs
+	// The guide sent agents to elasticsearch for log analytics. Reading logs
 	// back means aggregations, which Search does not return.
 	{
 		feature:  "log analytics",
@@ -319,23 +218,6 @@ func TestWebsiteClaimsBelongToTheGoProviderOnly(t *testing.T) {
 	}
 }
 
-// The matrix pages and the Go matrix.go describe the Go provider; the concepts
-// page puts each language's variant in its own tab. Each provider is held to
-// its own tab and its own matrix.go, never to the other language's text: Go's
-// mysql tab promises a repository scaffold TypeScript's does not.
-func TestReferenceClaimsAreReadPerProvider(t *testing.T) {
-	goClaims, ok := referenceCapabilityClaims(t, "golang", "mysql")
-	require.True(t, ok, "mysql is a Go capability with reference entries")
-	require.Contains(t, goClaims, "Uses `database/sql`")
-	require.NotContains(t, goClaims, "PrismaClient singleton", "the TypeScript tab")
-
-	tsClaims, ok := referenceCapabilityClaims(t, "typescript", "mysql")
-	require.True(t, ok, "mysql has a TypeScript tab on the concepts page")
-	require.Contains(t, tsClaims, "PrismaClient singleton")
-	require.NotContains(t, tsClaims, "Uses `database/sql`", "the Go tab")
-	require.NotContains(t, tsClaims, "| `mysql` |", "the matrix rows describe Go")
-}
-
 // A TypeScript reason is shown only to TypeScript projects, so it is held to
 // the TypeScript templates, not the Go ones.
 func TestSuggestionReasonsAreReadPerProvider(t *testing.T) {
@@ -349,18 +231,13 @@ func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
 		for name := range providerCapabilities(t, provider) {
 			sources := capabilitySources(t, provider, name)
 			surfaces := map[string]string{
-				"capability.yaml": capabilityDescription(t, provider, name),
-				// Shared text: every provider that ships the capability gets it.
-				"whenToUse":             whenToUse[name],
+				"capability.yaml":       manifestClaims(t, provider, name),
 				"guide's static tables": guideStaticClaims(name),
 				// A provider's wizard and guide read only its own manifests.
 				"suggestion reasons": suggestionReasonClaims(t, provider, name),
 			}
 			if page, ok := websiteCapabilityClaims(t, provider, name); ok {
 				surfaces["website page"] = page
-			}
-			if rows, ok := referenceCapabilityClaims(t, provider, name); ok {
-				surfaces["reference pages"] = rows
 			}
 			for surface, text := range surfaces {
 				if strings.TrimSpace(text) != "" {
@@ -377,7 +254,7 @@ func TestCapabilityDescriptionsOnlyClaimShippedFeatures(t *testing.T) {
 	}
 	// A surface whose format changed reads as empty for every capability and
 	// would pass unchecked; each must hold text for at least one capability.
-	for _, surface := range []string{"capability.yaml", "whenToUse", "guide's static tables", "suggestion reasons", "website page", "reference pages"} {
+	for _, surface := range []string{"capability.yaml", "guide's static tables", "suggestion reasons", "website page"} {
 		assert.NotZero(t, read[surface], "no capability has text on its %s; did the format change?", surface)
 	}
 }
@@ -394,6 +271,9 @@ func TestFeatureClaimPatternsCatchKnownWording(t *testing.T) {
 		"token bucket":                  {"Token bucket limiter, per-client-IP limits"},
 		"interval scheduling":           {"Interval-based scheduler", "Fixed-interval scheduler"},
 		"migration runner":              {"PostgreSQL via Prisma ORM or Drizzle — schema, client singleton, migrations", "Migration runner, version tracking"},
+		"CI pipeline":                   {"GitHub Actions CI/CD pipeline"},
+		"retries of a failed job":       {"Background job processing via BullMQ (Redis-backed) — typed jobs with retries"},
+		"client credentials grant":      {"OAuth2 client credentials and authorization code flow support"},
 		"value objects": {
 			"Domain-Driven Design building blocks (AggregateRoot, ValueObject, DomainEvent)",
 			"base types for aggregates, value objects, and domain events",
@@ -586,83 +466,12 @@ func TestTemplateEvidenceIgnoresCommentsAndTestTemplates(t *testing.T) {
 	require.Contains(t, got, `"https://prom"`, "a URL in a string is code, not a comment")
 }
 
-// referenceCapabilityClaims returns what the reference pages say a capability
-// ships: its row in the two capabilities matrices and its entry on the
-// concepts page. They repeat the capability's description, so a fix to the
-// capability's own page leaves them stale unless something checks them.
-func referenceCapabilityClaims(t *testing.T, provider, name string) (string, bool) {
-	t.Helper()
-	tabLabel := map[string]string{"golang": "Go", "typescript": "TypeScript"}[provider]
-	docs := filepath.Join("..", "..", "website", "src", "content", "docs")
-	var parts []string
-	if provider == "golang" {
-		for _, path := range []string{
-			filepath.Join("..", "..", "docs", "reference", "capabilities-matrix.md"),
-			filepath.Join(docs, "reference", "capabilities-matrix.mdx"),
-		} {
-			data, err := os.ReadFile(path)
-			require.NoError(t, err)
-			for _, line := range strings.Split(string(data), "\n") {
-				if strings.HasPrefix(line, "| `"+name+"` |") {
-					parts = append(parts, line)
-				}
-			}
-		}
-	}
-	data, err := os.ReadFile(filepath.Join(docs, "concepts", "capabilities.mdx"))
-	require.NoError(t, err)
-	parts = append(parts, conceptsEntry(string(data), name, tabLabel)...)
-
-	// The wizard and the guide read this description from matrix.go.
-	matrix, err := os.ReadFile(filepath.Join("..", "..", "providers", provider, "matrix.go"))
-	require.NoError(t, err)
-	for _, line := range strings.Split(string(matrix), "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), `"`+name+`":`) && strings.Contains(line, "Description:") {
-			parts = append(parts, line)
-		}
-	}
-	return strings.Join(parts, "\n"), len(parts) > 0
-}
-
-// conceptsEntry returns a capability's entry on the concepts page, up to the
-// next heading: the lines outside tabs, which every provider that ships the
-// capability must live up to, and the lines of the tab labelled tabLabel. An
-// entry whose providers differ belongs in tabs; untabbed text that holds for
-// Go but not TypeScript is what let a token bucket reach the TypeScript docs.
-func conceptsEntry(page, name, tabLabel string) []string {
-	lines := strings.Split(page, "\n")
-	var parts []string
-	for i, line := range lines {
-		if strings.TrimSpace(line) != "### `"+name+"`" {
-			continue
-		}
-		inTabs, inOwnTab := false, false
-		for _, next := range lines[i+1:] {
-			trimmed := strings.TrimSpace(next)
-			if strings.HasPrefix(next, "#") {
-				break
-			}
-			switch {
-			case strings.HasPrefix(trimmed, "<Tabs"):
-				inTabs = true
-			case strings.HasPrefix(trimmed, "</Tabs"):
-				inTabs = false
-			case strings.HasPrefix(trimmed, "<TabItem"):
-				inOwnTab = strings.Contains(trimmed, `label="`+tabLabel+`"`)
-			case strings.HasPrefix(trimmed, "</TabItem"):
-				inOwnTab = false
-			case trimmed == "":
-			case inTabs && inOwnTab, !inTabs:
-				parts = append(parts, next)
-			}
-		}
-	}
-	return parts
-}
+var generatedPart = regexp.MustCompile(`(?s)\{/\* generated from .*?end of the generated part \*/\}`)
 
 // websiteCapabilityClaims returns the parts of a capability's website page that
 // state what it ships: the frontmatter description, the opening paragraph and
-// the "What You Get" list, plus what any other page's card for it says. The
+// what is written by hand below the "What You Get" list, plus what any other
+// page's card for it says. The list itself comes from capability.yaml. The
 // rest of a page may name a feature to say the capability lacks it. The pages
 // describe the Go provider.
 func websiteCapabilityClaims(t *testing.T, provider, name string) (string, bool) {
@@ -679,7 +488,8 @@ func websiteCapabilityClaims(t *testing.T, provider, name string) (string, bool)
 
 	var parts []string
 	section, seenIntro := "", false
-	for _, line := range strings.Split(string(data), "\n") {
+	page := generatedPart.ReplaceAllString(string(data), "")
+	for _, line := range strings.Split(page, "\n") {
 		switch {
 		case strings.HasPrefix(line, "description:"):
 			parts = append(parts, line)
@@ -692,26 +502,7 @@ func websiteCapabilityClaims(t *testing.T, provider, name string) (string, bool)
 			seenIntro = true
 		}
 	}
-	parts = append(parts, websiteCards(t, dir, name)...)
 	return strings.Join(parts, "\n"), true
-}
-
-// websiteCards returns the text of every <Card title="name"> on the capability
-// pages: s3's page told readers observability traces S3 calls with OpenTelemetry.
-func websiteCards(t *testing.T, dir, name string) []string {
-	t.Helper()
-	pages, err := filepath.Glob(filepath.Join(dir, "*.mdx"))
-	require.NoError(t, err)
-	cardRE := regexp.MustCompile(`<Card title="` + regexp.QuoteMeta(name) + `"[^>]*>([^<]*)</Card>`)
-	var cards []string
-	for _, page := range pages {
-		data, err := os.ReadFile(page)
-		require.NoError(t, err)
-		for _, m := range cardRE.FindAllStringSubmatch(string(data), -1) {
-			cards = append(cards, filepath.Base(page)+": "+m[1])
-		}
-	}
-	return cards
 }
 
 // guideStaticClaims returns what the guide's fixed tables say about name: the

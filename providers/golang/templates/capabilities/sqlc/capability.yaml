@@ -1,5 +1,11 @@
 name: sqlc
+title: sqlc
+category: data
 description: "Compile SQL to type-safe Go — write .sql files, get generated Go code"
+when_to_use: "Type-safe Go generated from .sql files, no hand-written scanning"
+provides:
+  - "`sqlc.yaml`, with the `queries/` and `schema/` folders as inputs and `adapter/db` as the output. The engine follows `postgres` or `mysql`"
+  - "`queries/` and `schema/`, each with a placeholder file that shows the format in a comment. No queries ship"
 requires: []
 suggests:
   - postgres

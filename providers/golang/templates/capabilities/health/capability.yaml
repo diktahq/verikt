@@ -1,5 +1,12 @@
 name: health
-description: "Health check and readiness endpoints"
+title: Health Probes
+category: observability
+description: "Liveness and readiness endpoints, /healthz and /readyz"
+when_to_use: "Orchestrator readiness/liveness probes"
+provides:
+  - "`/healthz`, which answers 200 while the process runs"
+  - "`/readyz`, which runs every registered check and answers 503 when one fails"
+  - "`HealthCheckFunc`, so a client's own ping registers as a check"
 requires:
   - http-api
 suggests:
