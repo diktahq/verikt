@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/diktahq/verikt/internal/treewalk"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -256,7 +257,7 @@ func TestHealthRoutesAreRegisteredOnceWithOrWithoutBootstrap(t *testing.T) {
 func goFileMatchCount(t *testing.T, dir string, re *regexp.Regexp) int {
 	t.Helper()
 	n := 0
-	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+	err := treewalk.Walk(dir, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") {
 			return err
 		}
@@ -276,7 +277,7 @@ var healthcheckPathRE = regexp.MustCompile(`http://localhost:(?:8080|\$\{HTTP_PO
 func anyGoFileMatches(t *testing.T, dir string, re *regexp.Regexp) bool {
 	t.Helper()
 	found := false
-	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+	err := treewalk.Walk(dir, func(p string, d os.DirEntry, err error) error {
 		if err != nil || found || d.IsDir() || !strings.HasSuffix(p, ".go") {
 			return err
 		}
@@ -737,7 +738,7 @@ var configEnvKeyRE = regexp.MustCompile(`set\w*\(&cfg\.[\w.]+, "([A-Z0-9_]+)"`)
 func configEnvKeys(t *testing.T, svc string) map[string]bool {
 	t.Helper()
 	keys := map[string]bool{}
-	err := filepath.WalkDir(svc, func(p string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(svc, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") {
 			return err
 		}

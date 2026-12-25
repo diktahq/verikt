@@ -308,3 +308,35 @@ func TestValidateRule_RejectsAnInvalidScopeOrExcludePattern(t *testing.T) {
 		}
 	}
 }
+
+// A linked rule is not read (INV-002), so it did not run, so the check may not
+// pass. Leaving it out without a word would look the same as a rule that found
+// nothing.
+func TestLoadRulesReportsALinkedRuleAsInvalid(t *testing.T) {
+	project, outside := t.TempDir(), t.TempDir()
+	rulesDir := filepath.Join(project, ".verikt", "rules")
+	require.NoError(t, os.MkdirAll(rulesDir, 0o755))
+	shared := filepath.Join(outside, "shared.yaml")
+	require.NoError(t, os.WriteFile(shared,
+		[]byte("id: shared\nengine: grep\nseverity: error\npattern: x\nscope: [\"**\"]\n"), 0o644))
+	require.NoError(t, os.Symlink(shared, filepath.Join(rulesDir, "shared.yaml")))
+
+	loaded, statuses, err := LoadRules(rulesDir, project)
+
+	require.NoError(t, err)
+	assert.Empty(t, loaded)
+	require.Len(t, statuses, 1)
+	assert.Equal(t, "shared.yaml", statuses[0].Filename)
+	assert.Equal(t, "invalid", statuses[0].Status)
+	assert.Contains(t, statuses[0].Error, "is a symlink")
+}
+
+func TestLoadRulesRefusesALinkedRulesDirectory(t *testing.T) {
+	project := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(project, ".verikt"), 0o755))
+	require.NoError(t, os.Symlink(t.TempDir(), filepath.Join(project, ".verikt", "rules")))
+
+	_, _, err := LoadRules(filepath.Join(project, ".verikt", "rules"), project)
+
+	assert.ErrorContains(t, err, "is a symlink")
+}

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // embedFixture reads all files in dir and formats them as a prompt block.
@@ -29,7 +31,7 @@ func embedFixture(dir string) (block string, sha string, err error) {
 	}
 	var entries []entry
 
-	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, walkErr error) error {
+	err = treewalk.Walk(dir, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}

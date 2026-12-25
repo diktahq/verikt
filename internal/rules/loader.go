@@ -8,26 +8,29 @@ import (
 	"strings"
 
 	"github.com/diktahq/verikt/internal/pathglob"
+	"github.com/diktahq/verikt/internal/treewalk"
 	"go.yaml.in/yaml/v3"
 )
 
 // LoadRules reads all .yaml files from rulesDir, parses them, and validates each rule.
 // Returns the parsed rules and their validation statuses.
 func LoadRules(rulesDir, projectRoot string) ([]Rule, []RuleStatus, error) {
-	entries, err := os.ReadDir(rulesDir)
+	rel, err := filepath.Rel(projectRoot, rulesDir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read rules directory %s: %w", rulesDir, err)
+	}
+	entries, links, err := treewalk.ReadDir(projectRoot, rel)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read rules directory %s: %w", rulesDir, err)
 	}
 
 	allRules := make([]Rule, 0, len(entries))
-	statuses := make([]RuleStatus, 0, len(entries))
+	// A linked rule is not read, and a rule that does not run must not pass.
+	statuses := linkedRules(links)
 
 	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
 		name := entry.Name()
-		if !strings.HasSuffix(name, ".yaml") && !strings.HasSuffix(name, ".yml") {
+		if entry.IsDir() || !isRuleFile(name) {
 			continue
 		}
 
@@ -61,6 +64,25 @@ func LoadRules(rulesDir, projectRoot string) ([]Rule, []RuleStatus, error) {
 	}
 
 	return allRules, statuses, nil
+}
+
+func isRuleFile(name string) bool {
+	return strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml")
+}
+
+// linkedRules reports every rule file that is a symlink as invalid.
+func linkedRules(links []string) []RuleStatus {
+	var statuses []RuleStatus
+	for _, name := range links {
+		if isRuleFile(name) {
+			statuses = append(statuses, RuleStatus{
+				Filename: name,
+				Status:   "invalid",
+				Error:    "is a symlink, and verikt reads nothing outside the project: put the rule itself here",
+			})
+		}
+	}
+	return statuses
 }
 
 // ValidateRule checks a single rule for correctness and returns its status.

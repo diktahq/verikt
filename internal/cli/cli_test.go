@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/treewalk"
 	_ "github.com/diktahq/verikt/providers/golang"
 	"go.yaml.in/yaml/v3"
 )
@@ -826,7 +827,7 @@ func TestAddRefusesAnInvalidConfigBeforeWriting(t *testing.T) {
 func listFiles(t *testing.T, root string) []string {
 	t.Helper()
 	var files []string
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

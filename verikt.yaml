@@ -11,7 +11,8 @@ language: go
 architecture: layered
 
 components:
-  # The shared vocabulary: provider interfaces, config types, path validation.
+  # The shared vocabulary: provider interfaces, config types, path validation,
+  # the one folder walk.
   # Depends on nothing, so it can be imported from anywhere.
   - name: contracts
     in:
@@ -19,6 +20,7 @@ components:
       - internal/config/**
       - internal/security/**
       - internal/pathglob/**
+      - internal/treewalk/**
 
   # Reads existing code: package graphs, architecture detection, rule evaluation.
   # Reaches the engine because proxy rules execute there (internal/rules).

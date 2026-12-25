@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/stretchr/testify/require"
 )
 
@@ -43,7 +44,7 @@ func TestDocumentedDetectorCountMatchesImplementation(t *testing.T) {
 	}
 
 	var checked int
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

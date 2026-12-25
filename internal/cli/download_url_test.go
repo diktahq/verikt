@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v3"
 )
@@ -32,7 +33,7 @@ func TestDocumentedDownloadURLsMatchTheReleaseArchiveNames(t *testing.T) {
 	projectName, nameTemplate := goreleaserArchiveTemplate(t, root)
 
 	var checked int
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

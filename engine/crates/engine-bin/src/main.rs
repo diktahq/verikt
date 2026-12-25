@@ -7,6 +7,7 @@ mod grep;
 mod import_graph;
 mod metrics;
 mod typescript_imports;
+mod walk;
 
 use pb::{
     EngineRequest, EngineResponse, PingResult, engine_request::Command, engine_response::Payload,

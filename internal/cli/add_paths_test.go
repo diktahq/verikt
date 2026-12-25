@@ -10,6 +10,7 @@ import (
 
 	"github.com/diktahq/verikt/internal/checker"
 	"github.com/diktahq/verikt/internal/engineclient"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // addPathCase holds where each Go architecture puts the hexagonal directories
@@ -101,7 +102,7 @@ func shapeFindings(t *testing.T) []string {
 func emptyDirs(t *testing.T, dir string) map[string]bool {
 	t.Helper()
 	out := map[string]bool{}
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || !d.IsDir() {
 			return err
 		}

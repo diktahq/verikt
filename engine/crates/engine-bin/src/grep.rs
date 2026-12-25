@@ -3,6 +3,7 @@ use crate::pb::{
     self, CheckComplete, CheckRequest, EngineResponse, Finding, GrepSpec, RuleStatus,
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
+use crate::walk;
 use regex::Regex;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -252,14 +253,6 @@ fn compile_pattern(pattern: &str) -> Result<Option<Regex>, regex::Error> {
     Regex::new(pattern).map(Some)
 }
 
-/// True if the entry is itself a symbolic link, without following it.
-///
-/// Used to honour INV-002: a symlinked directory is not project-local code, and
-/// following one can escape the project or loop forever.
-pub(crate) fn is_symlink(entry: &fs::DirEntry) -> bool {
-    entry.file_type().map(|ft| ft.is_symlink()).unwrap_or(false)
-}
-
 fn walk_files(root: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     walk_dir(root, &mut files);
@@ -267,22 +260,8 @@ fn walk_files(root: &Path) -> Vec<PathBuf> {
 }
 
 fn walk_dir(dir: &Path, files: &mut Vec<PathBuf>) {
-    let entries = match fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(_) => return,
-    };
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-
-        // A symlink of any kind points outside the project boundary and is never
-        // project-local code (INV-002). Tested before the directory check because
-        // `is_dir()` follows symlinks.
-        if is_symlink(&entry) {
-            continue;
-        }
+    for entry in walk::entries(dir) {
+        let name = entry.name.as_str();
 
         // Skip hidden dirs, vendor, node_modules, target, .git, testdata.
         //
@@ -298,19 +277,16 @@ fn walk_dir(dir: &Path, files: &mut Vec<PathBuf>) {
         //
         // `_`-prefixed directories are ignored by the Go toolchain too, so code
         // there is not part of the build and should not be part of the check.
-        if path.is_dir() {
-            if name_str.starts_with('.')
-                || name_str.starts_with('_')
-                || name_str == "vendor"
-                || name_str == "node_modules"
-                || name_str == "target"
-                || name_str == "testdata"
+        if entry.is_dir {
+            if name.starts_with('.')
+                || name.starts_with('_')
+                || matches!(name, "vendor" | "node_modules" | "target" | "testdata")
             {
                 continue;
             }
-            walk_dir(&path, files);
+            walk_dir(&entry.path, files);
         } else {
-            files.push(path);
+            files.push(entry.path);
         }
     }
 }

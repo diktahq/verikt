@@ -11,6 +11,7 @@ import (
 	"github.com/diktahq/verikt/internal/analyzer/graph"
 	"github.com/diktahq/verikt/internal/config"
 	"github.com/diktahq/verikt/internal/pathglob"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // Violation represents a single rule violation.
@@ -350,11 +351,7 @@ func scanDirs(cfg *config.VeriktConfig, projectPath string) (source, all []strin
 	exts := sourceExtensions(cfg.Language)
 
 	var dirs []string
-	err := filepath.WalkDir(projectPath, func(path string, d fs.DirEntry, err error) error {
-		// Symlinks are never project-local code (INV-002). Tested before the
-		// directory filter, because WalkDir reports a symlink from Lstat: IsDir()
-		// is false even for a link to a directory.
-		//
+	err := treewalk.Walk(projectPath, func(path string, d fs.DirEntry, err error) error {
 		// An unreadable path is skipped here and reported by detectUnreadablePaths.
 		// What matters is that it is not fatal: returning the error aborted the
 		// walk, and one unreadable directory anywhere under the root turned
@@ -362,15 +359,12 @@ func scanDirs(cfg *config.VeriktConfig, projectPath string) (source, all []strin
 		if err != nil {
 			return filepath.SkipDir
 		}
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
-		}
 		if !d.IsDir() {
 			return nil
 		}
 
 		base := d.Name()
-		if base != "." && (strings.HasPrefix(base, ".") || base == "vendor" || base == "testdata") {
+		if path != projectPath && (strings.HasPrefix(base, ".") || base == "vendor" || base == "testdata") {
 			return filepath.SkipDir
 		}
 
@@ -397,7 +391,7 @@ func scanDirs(cfg *config.VeriktConfig, projectPath string) (source, all []strin
 
 		// An unreadable directory is skipped for the same reason as above: not
 		// reading it is not the same as finding nothing in it.
-		entries, err := os.ReadDir(path)
+		entries, _, err := treewalk.ReadDir(path, ".")
 		if err != nil {
 			return filepath.SkipDir // reported by detectUnreadablePaths
 		}
@@ -567,15 +561,12 @@ func detectUnreadablePaths(projectPath string, excludes []string) []Violation {
 		violations = append(violations, unreadablePathViolation(projectPath, path, cause))
 	}
 
-	err := filepath.WalkDir(projectPath, func(path string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(projectPath, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			// WalkDir reports an unreadable directory twice: once as an entry in
 			// its parent's listing, once when descending into it fails.
 			report(path, err)
 			return nil
-		}
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil // INV-002: symlinks are not project-local code
 		}
 		if !d.IsDir() {
 			if openErr := checkReadable(path); openErr != nil {

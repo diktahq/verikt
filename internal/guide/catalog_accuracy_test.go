@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v3"
@@ -108,7 +109,7 @@ func capabilityFiles(t *testing.T, provider, name string) []string {
 	t.Helper()
 	root := filepath.Join("..", "..", "providers", provider, "templates", "capabilities", name, "files")
 	var out []string
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -545,7 +546,7 @@ func isTestTemplate(name string) bool {
 func templateEvidence(t *testing.T, root string) string {
 	t.Helper()
 	var b strings.Builder
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

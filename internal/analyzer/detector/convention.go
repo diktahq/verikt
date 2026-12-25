@@ -4,13 +4,12 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/diktahq/verikt/internal/provider"
+	"github.com/diktahq/verikt/internal/treewalk"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -229,17 +228,11 @@ func scanTestFiles(dirs map[string]bool) testFileStats {
 	fset := token.NewFileSet()
 
 	for dir := range dirs {
-		entries, err := os.ReadDir(dir)
+		entries, _, err := treewalk.ReadDir(dir, ".")
 		if err != nil {
 			continue
 		}
 		for _, entry := range entries {
-			// A symlink points outside the project (INV-002): a linked _test.go is
-			// not this project's test code. ReadDir reports links from Lstat, so
-			// IsDir is false even for a link to a directory: test the type alone.
-			if entry.Type()&fs.ModeSymlink != 0 {
-				continue
-			}
 			if entry.IsDir() || !strings.HasSuffix(entry.Name(), "_test.go") {
 				continue
 			}

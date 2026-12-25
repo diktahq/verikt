@@ -25,6 +25,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/stretchr/testify/require"
 )
 
@@ -427,7 +428,7 @@ func generateGuideFromYAML(t *testing.T, bin, veriktYAML string) string {
 // copyDir copies src directory tree to dst.
 func copyDir(t *testing.T, src, dst string) {
 	t.Helper()
-	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

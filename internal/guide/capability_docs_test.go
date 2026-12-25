@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // The website pages under capabilities/ are the copy users read before they
@@ -76,7 +78,7 @@ var tier1CapDocs = []capDocExpectation{
 func readTree(t *testing.T, dir string) string {
 	t.Helper()
 	var b strings.Builder
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if os.IsNotExist(err) {
 				return nil

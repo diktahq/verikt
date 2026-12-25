@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/diktahq/verikt/internal/pathglob"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // skipDirs are non-hidden directories always excluded from scope expansion.
@@ -37,24 +38,11 @@ func ExpandScope(scope, exclude []string, projectRoot string, allowedFiles []str
 
 	matchSet := map[string]bool{}
 
-	err := filepath.WalkDir(projectRoot, func(path string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(projectRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			// WalkDir reports errors only for the root and for directories it
 			// cannot read: skip that subtree and keep matching the rest.
 			return filepath.SkipDir
-		}
-
-		// A symlink of any kind points outside the project boundary and is never
-		// project-local code (INV-002).
-		//
-		// The guard was `d.IsDir() && d.Type()&fs.ModeSymlink != 0`, which never
-		// fires: WalkDir does not follow symlinks, so it reports one from Lstat
-		// and IsDir() is false even for a link to a directory. Linked directories
-		// were therefore skipped by accident — WalkDir simply never descended —
-		// while linked *files* fell straight through and were grepped. Testing
-		// the type alone covers both, deliberately.
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
 		}
 
 		// Skip hidden directories (starting with ".") and known non-source dirs.

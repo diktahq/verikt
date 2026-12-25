@@ -183,23 +183,11 @@ fn is_in_testdata(path: &str) -> bool {
 }
 
 fn collect_ts_files_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
-    let entries = match std::fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(_) => return,
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-        // Any symlink is outside the project boundary (INV-002); tested before the
-        // directory check because `is_dir()` follows symlinks.
-        if crate::grep::is_symlink(&entry) {
-            continue;
-        }
-
-        if path.is_dir() {
+    for entry in crate::walk::entries(dir) {
+        let name = entry.name.as_str();
+        if entry.is_dir {
             if matches!(
-                name_str.as_ref(),
+                name,
                 "node_modules"
                     | "dist"
                     | "build"
@@ -208,13 +196,13 @@ fn collect_ts_files_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
                     | "testdata"
                     | "__tests__"
                     | "__mocks__"
-            ) || name_str.starts_with('.')
+            ) || name.starts_with('.')
             {
                 continue;
             }
-            collect_ts_files_recursive(&path, files);
-        } else if is_ts_source(&name_str) && !is_ts_test_path(&name_str) {
-            files.push(path);
+            collect_ts_files_recursive(&entry.path, files);
+        } else if is_ts_source(name) && !is_ts_test_path(name) {
+            files.push(entry.path);
         }
     }
 }

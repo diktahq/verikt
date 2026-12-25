@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // engineCacheKey derives the cache directory name from the engine binary's
@@ -263,7 +265,7 @@ func pruneStaleEngineCaches(root, current string) {
 	if info, err := os.Lstat(root); err != nil || !info.IsDir() {
 		return
 	}
-	entries, err := os.ReadDir(root)
+	entries, _, err := treewalk.ReadDir(root, ".")
 	if err != nil {
 		return
 	}

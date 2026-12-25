@@ -14,6 +14,7 @@ import (
 	"text/template"
 	"time"
 
+	"github.com/diktahq/verikt/internal/treewalk"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
@@ -514,12 +515,9 @@ func existingDirs(rootDir string) map[string]bool {
 	dirs := map[string]bool{}
 	// Best-effort, like the cleanup it feeds: an unreadable directory is
 	// skipped, and the cleanup then treats it as one the render made.
-	_ = filepath.WalkDir(rootDir, func(p string, d fs.DirEntry, err error) error {
+	_ = treewalk.Walk(rootDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return filepath.SkipDir
-		}
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
 		}
 		if d.IsDir() {
 			if d.Name() == ".git" {
@@ -541,17 +539,10 @@ func removeEmptyDirs(rootDir string, keep map[string]bool) {
 	var dirs []string
 	// Best-effort cleanup: walk errors are intentionally ignored because failing
 	// to remove empty directories is not a critical error.
-	_ = filepath.WalkDir(rootDir, func(p string, d fs.DirEntry, err error) error {
+	_ = treewalk.Walk(rootDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			// Unreadable directory: skip its subtree and keep cleaning the rest.
 			return filepath.SkipDir
-		}
-		// Skip every symlink, file or directory: it points outside the project
-		// boundary (INV-002). WalkDir reports entries from Lstat, so a link to a
-		// directory has IsDir() == false; the check must not sit behind one.
-		// Returning nil skips only this entry, not its siblings.
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
 		}
 		if d.IsDir() {
 			if d.Name() == ".git" {
@@ -565,8 +556,8 @@ func removeEmptyDirs(rootDir string, keep map[string]bool) {
 		if dirs[i] == rootDir || keep[dirs[i]] {
 			continue
 		}
-		entries, err := os.ReadDir(dirs[i])
-		if err == nil && len(entries) == 0 {
+		entries, links, err := treewalk.ReadDir(dirs[i], ".")
+		if err == nil && len(entries)+len(links) == 0 {
 			_ = os.Remove(dirs[i])
 		}
 	}

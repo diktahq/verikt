@@ -4,6 +4,7 @@ use crate::pb::{
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
 use crate::typescript_imports;
+use crate::walk;
 use globset::GlobSet;
 use petgraph::graph::{DiGraph, NodeIndex};
 use std::collections::HashMap;
@@ -378,45 +379,27 @@ fn is_in_testdata(rel: &str) -> bool {
 }
 
 fn collect_go_files_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
-    let entries = match fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(_) => return,
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-        // Any symlink is outside the project boundary (INV-002); tested before the
-        // directory check because `is_dir()` follows symlinks.
-        if crate::grep::is_symlink(&entry) {
-            continue;
-        }
-
-        if path.is_dir() {
+    for entry in walk::entries(dir) {
+        let name = entry.name.as_str();
+        if entry.is_dir {
             // testdata is excluded by the Go toolchain, so go/packages never
             // reports it and neither should the engine: fixtures deliberately
             // contain the anti-patterns and violations the detectors look for.
             // A fixture is still analysable by passing it as the project root.
-            if name_str.starts_with('.')
-                || name_str == "vendor"
-                || name_str == "target"
-                || name_str == "testdata"
-            {
+            if name.starts_with('.') || matches!(name, "vendor" | "target" | "testdata") {
                 continue;
             }
             // A directory with its own go.mod is a different module. Its packages
             // belong to that module's import path, so analysing them here reports
             // findings against a project the user did not ask about, under an
             // import path derived from the wrong module.
-            if path.join("go.mod").is_file() {
+            if entry.path.join("go.mod").is_file() {
                 continue;
             }
-            collect_go_files_recursive(&path, files);
-        } else if name_str.ends_with(".go")
-            && !name_str.ends_with("_test.go")
-            && !is_generated(&path)
+            collect_go_files_recursive(&entry.path, files);
+        } else if name.ends_with(".go") && !name.ends_with("_test.go") && !is_generated(&entry.path)
         {
-            files.push(path);
+            files.push(entry.path);
         }
     }
 }

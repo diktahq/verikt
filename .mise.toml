@@ -81,6 +81,9 @@ go mod tidy -diff
 go test ./...
 golangci-lint run
 
+echo '── the rules in .verikt/rules ──'
+go run ./cmd/verikt check --proxy-rules
+
 echo '── installer ──'
 shellcheck scripts/*.sh website/public/install.sh
 bash scripts/install_test.sh

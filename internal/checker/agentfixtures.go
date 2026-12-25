@@ -3,10 +3,11 @@ package checker
 import (
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // RuleLiveDotClaudeFixture is the rule, and severity_overrides key, for an
@@ -84,14 +85,9 @@ func detectLiveAgentFixtures(projectPath string, excludes []string) []Violation 
 	var violations []Violation
 	// Per-entry errors are skipped inside the callback; an unreadable path is
 	// reported by detectUnreadablePaths, and a failed walk has found nothing.
-	_ = filepath.WalkDir(projectPath, func(p string, d fs.DirEntry, err error) error {
+	_ = treewalk.Walk(projectPath, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return filepath.SkipDir
-		}
-		// Before the directory filter: WalkDir reports a symlink from Lstat, so
-		// IsDir() is false even for a link to a directory (INV-002).
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
 		}
 		rel, relErr := filepath.Rel(projectPath, p)
 		if relErr != nil || rel == "." {
@@ -163,7 +159,7 @@ func isFixtureMemoryFile(rel string) bool {
 // loads from a nested directory. An unreadable directory has shown no evidence, so it is not
 // reported (INV-005).
 func hasLiveMarker(dir string, agentDir agentConfigDir) bool {
-	entries, err := os.ReadDir(dir)
+	entries, _, err := treewalk.ReadDir(dir, ".")
 	if err != nil {
 		return false
 	}
