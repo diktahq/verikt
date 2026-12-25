@@ -80,7 +80,36 @@ func (c *Client) Check(ctx context.Context, projectPath string, rules []*pb.Rule
 	if result.Summary == nil {
 		return nil, fmt.Errorf("engine did not send CheckComplete")
 	}
+	if err := everyRuleRan(rules, result.Summary.RuleStatuses); err != nil {
+		return nil, err
+	}
 	return result, nil
+}
+
+// everyRuleRan returns an error unless the engine gave each rule a status. A rule
+// without one did not run, and no findings would read as a pass.
+//
+// An invalid grep rule is the user's to mend, and the proxy rules report it by
+// name. Every other rule is written by verikt, so an invalid one is a fault here.
+func everyRuleRan(rules []*pb.Rule, statuses []*pb.RuleStatus) error {
+	byRule := make(map[string]*pb.RuleStatus, len(statuses))
+	for _, s := range statuses {
+		// One ID can come back more than once, and a valid status must not hide an
+		// invalid one.
+		if byRule[s.RuleId] == nil || s.Status == pb.RuleStatus_INVALID {
+			byRule[s.RuleId] = s
+		}
+	}
+	for _, rule := range rules {
+		status, ran := byRule[rule.Id]
+		if !ran {
+			return fmt.Errorf("the engine did not run rule %q", rule.Id)
+		}
+		if status.Status == pb.RuleStatus_INVALID && rule.GetGrep() == nil {
+			return fmt.Errorf("the engine could not run rule %q: %s", rule.Id, status.Error)
+		}
+	}
+	return nil
 }
 
 // mergeCheckComplete combines one module's summary into the running total.
@@ -115,19 +144,25 @@ func mergeCheckComplete(into, next *pb.CheckComplete) *pb.CheckComplete {
 	into.FilesChecked = max(into.FilesChecked, next.FilesChecked)
 	into.RulesEvaluated = max(into.RulesEvaluated, next.RulesEvaluated)
 
-	// Each module reports statuses only for the rules it owns, so these do not
-	// overlap; guard against duplicates anyway rather than assume that holds.
-	seen := make(map[string]bool, len(into.RuleStatuses))
-	for _, s := range into.RuleStatuses {
-		seen[s.RuleId] = true
+	// Each module reports statuses only for the rules it owns, but one component
+	// sends a rule per path pattern under a single ID. One status per ID is kept,
+	// and an invalid one wins: the rule did not run in full.
+	seen := make(map[string]int, len(into.RuleStatuses))
+	for i, s := range into.RuleStatuses {
+		seen[s.RuleId] = i
 	}
 	for _, s := range next.RuleStatuses {
-		if !seen[s.RuleId] {
-			seen[s.RuleId] = true
+		i, dup := seen[s.RuleId]
+		switch {
+		case !dup:
+			seen[s.RuleId] = len(into.RuleStatuses)
 			into.RuleStatuses = append(into.RuleStatuses, s)
+		case s.Status == pb.RuleStatus_INVALID:
+			into.RuleStatuses[i] = s
 		}
 	}
 
+	into.FilesAnalysed = append(into.FilesAnalysed, next.FilesAnalysed...)
 	return into
 }
 

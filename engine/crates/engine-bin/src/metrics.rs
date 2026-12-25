@@ -3,7 +3,7 @@ use crate::pb::{
     self, CheckComplete, CheckRequest, EngineResponse, Finding, RuleStatus,
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
-use std::fs;
+use crate::walk::read_text;
 use std::path::PathBuf;
 use std::time::Instant;
 use tree_sitter::{Node, Parser};
@@ -32,7 +32,7 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
         return vec![];
     }
 
-    let go_files = collect_go_files(&project, &req.target_files);
+    let mut sources = collect_go_files(&project, &req.target_files);
 
     let mut responses: Vec<EngineResponse> = Vec::new();
     let mut findings_total = 0u32;
@@ -47,10 +47,9 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
             _ => continue,
         };
 
-        for file_path in &go_files {
-            let content = match fs::read_to_string(file_path) {
-                Ok(c) => c,
-                Err(_) => continue,
+        for file_path in &sources.files.clone() {
+            let Some(content) = read_text(file_path) else {
+                continue; // not marked as analysed, so the client reports it
             };
             let rel_file = file_path
                 .strip_prefix(&project)
@@ -169,13 +168,14 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
                     }
                 }
             }
+            sources.mark_analysed(file_path);
         }
 
         rule_statuses.push(RuleStatus {
             rule_id: rule.id.clone(),
             // Stale means the rule could not run — no files in scope. A run
             // that analysed files and found no over-long functions has passed.
-            status: if go_files.is_empty() {
+            status: if sources.files.is_empty() {
                 Status::Stale
             } else {
                 Status::Valid
@@ -189,7 +189,7 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
 
     responses.push(EngineResponse {
         payload: Some(Payload::CheckComplete(CheckComplete {
-            files_checked: go_files.len() as u32,
+            files_checked: sources.files.len() as u32,
             rules_evaluated: metric_rules.len() as u32,
             findings_total,
             findings_error,
@@ -197,6 +197,7 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
             findings_info,
             duration_ms,
             rule_statuses,
+            files_analysed: sources.analysed(),
         })),
     });
 

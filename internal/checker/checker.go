@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"strings"
 
@@ -120,19 +121,19 @@ func (r *CheckResult) Compliance() float64 {
 // AntiPatternClient is the interface used to run anti-pattern checks via the
 // Rust engine. Satisfied by *engineclient.Client; nil falls back to Go AST.
 type AntiPatternClient interface {
-	CheckAntiPatterns(projectPath string, detectors []string) ([]AntiPattern, error)
+	CheckAntiPatterns(projectPath string, detectors []string) (Analysis[AntiPattern], error)
 }
 
 // DependencyClient is the interface used to run component dependency checks via
 // the Rust engine. Nil falls back to the Go packages-based implementation.
 type DependencyClient interface {
-	CheckDependencies(projectPath string, components []config.Component) ([]Violation, error)
+	CheckDependencies(projectPath string, components []config.Component) (Analysis[Violation], error)
 }
 
 // MetricClient is the interface used to run function metric checks (max lines,
 // params, return values) via the Rust engine. Nil falls back to Go AST.
 type MetricClient interface {
-	CheckFunctionMetrics(projectPath string, rules config.FunctionRules) ([]Violation, error)
+	CheckFunctionMetrics(projectPath string, rules config.FunctionRules) (Analysis[Violation], error)
 }
 
 // ErrEngineRequired is returned when analysis is requested without an engine.
@@ -195,11 +196,13 @@ func checkTypeScript(cfg *config.VeriktConfig, projectPath string, result *Check
 	// language where the engine is optional, and therefore the one place
 	// ErrEngineRequired does not already cover.
 	var depErr error
-	violations, err := depClient.CheckDependencies(projectPath, cfg.Components)
+	deps, err := depClient.CheckDependencies(projectPath, cfg.Components)
 	if err != nil {
 		depErr = fmt.Errorf("dependency check: %w", err)
 	} else {
-		result.DependencyViolations = append(result.DependencyViolations, violations...)
+		result.DependencyViolations = append(result.DependencyViolations, deps.Findings...)
+		result.DependencyViolations = append(result.DependencyViolations,
+			detectNotAnalysed(cfg, projectPath, []coverage{covered("dependency rules", deps)})...)
 	}
 
 	applyExcludes(result, cfg.Check.Exclude)
@@ -210,9 +213,11 @@ func checkTypeScript(cfg *config.VeriktConfig, projectPath string, result *Check
 // checkWithEngineOnly runs all checks via the Rust engine, skipping go/packages.
 func checkWithEngineOnly(cfg *config.VeriktConfig, projectPath string, result *CheckResult, apClient AntiPatternClient, depClient DependencyClient, metricClient MetricClient) (*CheckResult, error) {
 	var errs []error
+	var looked []coverage
 
-	if violations, err := depClient.CheckDependencies(projectPath, cfg.Components); err == nil {
-		result.DependencyViolations = violations
+	if deps, err := depClient.CheckDependencies(projectPath, cfg.Components); err == nil {
+		result.DependencyViolations = deps.Findings
+		looked = append(looked, covered("dependency rules", deps))
 	} else {
 		errs = append(errs, fmt.Errorf("dependency check: %w", err))
 	}
@@ -224,17 +229,21 @@ func checkWithEngineOnly(cfg *config.VeriktConfig, projectPath string, result *C
 		detectArchitectureShape(cfg, projectPath)...)
 	result.StructureViolations, result.WaivedFindings = detectStructure(cfg, projectPath)
 
-	if violations, err := metricClient.CheckFunctionMetrics(projectPath, cfg.Rules.Functions); err == nil {
-		result.FunctionViolations = violations
+	if metrics, err := metricClient.CheckFunctionMetrics(projectPath, cfg.Rules.Functions); err == nil {
+		result.FunctionViolations = metrics.Findings
+		looked = append(looked, covered("function limits", metrics))
 	} else {
 		errs = append(errs, fmt.Errorf("function metric check: %w", err))
 	}
 
 	if antiPatterns, err := apClient.CheckAntiPatterns(projectPath, nil); err == nil {
-		result.AntiPatternViolations = antiPatterns
+		result.AntiPatternViolations = antiPatterns.Findings
+		looked = append(looked, covered("anti-patterns", antiPatterns))
 	} else {
 		errs = append(errs, fmt.Errorf("anti-pattern check: %w", err))
 	}
+	result.DependencyViolations = append(result.DependencyViolations,
+		detectNotAnalysed(cfg, projectPath, looked)...)
 
 	// Excludes and metrics are applied even when a check failed, so partial
 	// results a caller chooses to render still honour the configuration.
@@ -338,82 +347,98 @@ func detectMissingComponents(cfg *config.VeriktConfig, projectPath string) []Vio
 // on four repositories, where it failed the build with a finding whose only
 // remedy was to write a less expressive config.
 func sourceDirs(cfg *config.VeriktConfig, projectPath string) []string {
-	dirs, _ := scanDirs(cfg, projectPath)
-	return dirs
+	return scanProject(cfg, projectPath).source
 }
 
-// scanDirs walks the project once and returns the directories holding source for
-// the project's language, and every directory it visited.
-//
-// Both are needed to tell a component that is absent from one that is present in
-// another language. See componentCoverage.
-func scanDirs(cfg *config.VeriktConfig, projectPath string) (source, all []string) {
-	exts := sourceExtensions(cfg.Language)
+// projectScan is what one walk of the project found. Paths are relative to it.
+type projectScan struct {
+	source []string // directories that hold source in the project's language
+	all    []string // every directory: one with no source is not a missing one
+	files  []string // the source files the engine has to analyse
+}
 
-	var dirs []string
-	err := treewalk.Walk(projectPath, func(path string, d fs.DirEntry, err error) error {
-		// An unreadable path is skipped here and reported by detectUnreadablePaths.
-		// What matters is that it is not fatal: returning the error aborted the
-		// walk, and one unreadable directory anywhere under the root turned
-		// detection off entirely and reported a clean tree.
+// scanProject walks the project once.
+//
+// An unreadable path is skipped here and reported by detectUnreadablePaths. What
+// matters is that it is not fatal: returning the error aborted the walk, and one
+// unreadable directory anywhere under the root turned detection off entirely and
+// reported a clean tree.
+func scanProject(cfg *config.VeriktConfig, projectPath string) projectScan {
+	var scan projectScan
+	_ = treewalk.Walk(projectPath, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return filepath.SkipDir
 		}
 		if !d.IsDir() {
 			return nil
 		}
-
-		base := d.Name()
-		if path != projectPath && (strings.HasPrefix(base, ".") || base == "vendor" || base == "testdata") {
-			return filepath.SkipDir
-		}
-
-		// A directory with its own go.mod is a different module, and its packages
-		// belong to that module's import path, not this one. Config lookup already
-		// stops at this boundary; the analysis walked straight through it and
-		// reported a nested module as an orphan under a path that does not exist.
-		if path != projectPath && isModuleRoot(path) {
-			return filepath.SkipDir
-		}
-
 		rel, err := filepath.Rel(projectPath, path)
 		if err != nil {
 			return nil //nolint:nilerr // path is under projectPath; Rel cannot fail
 		}
-		relSlash := filepath.ToSlash(rel)
-
-		// The patterns are project-relative, so the path is matched before any
-		// module prefix is added — matching a full import path meant the module
-		// name was searched too.
-		if relSlash != "." && isExcluded(relSlash, cfg.Check.Exclude) {
+		rel = filepath.ToSlash(rel)
+		if rel != "." && (holdsNoSource(cfg.Language, path) || isExcluded(rel, cfg.Check.Exclude)) {
 			return filepath.SkipDir
 		}
-
-		// An unreadable directory is skipped for the same reason as above: not
-		// reading it is not the same as finding nothing in it.
 		entries, _, err := treewalk.ReadDir(path, ".")
 		if err != nil {
-			return filepath.SkipDir // reported by detectUnreadablePaths
+			return filepath.SkipDir
 		}
-		all = append(all, relSlash)
-		for _, e := range entries {
-			if e.IsDir() || isTestSourceFile(e.Name()) {
-				continue
-			}
-			if hasAnySuffix(e.Name(), exts) {
-				dirs = append(dirs, relSlash)
-				break
-			}
-		}
+		scan.add(cfg, rel, entries)
 		return nil
 	})
-	if err != nil {
-		// Per-entry errors are skipped inside the callback, so reaching here means
-		// the walk itself failed. detectUnreadablePaths reports it; what was
-		// gathered so far is still returned rather than discarded.
-		return dirs, all
+	return scan
+}
+
+// add records one directory and the source it holds.
+func (s *projectScan) add(cfg *config.VeriktConfig, dir string, entries []fs.DirEntry) {
+	s.all = append(s.all, dir)
+	hasSource := false
+	for _, e := range entries {
+		if e.IsDir() || isTestSourceFile(e.Name()) {
+			continue
+		}
+		hasSource = hasSource || hasAnySuffix(e.Name(), sourceExtensions(cfg.Language))
+		file := pathpkg.Join(dir, e.Name())
+		if hasAnySuffix(e.Name(), analysedExtensions(cfg.Language)) && !isExcluded(file, cfg.Check.Exclude) {
+			s.files = append(s.files, file)
+		}
 	}
-	return dirs, all
+	if hasSource {
+		s.source = append(s.source, dir)
+	}
+}
+
+// holdsNoSource reports whether a directory below the project holds nothing to
+// check: hidden and vendored code, fixtures, another module.
+//
+// A directory with its own go.mod is a different module, and its packages belong
+// to that module's import path, not this one. Config lookup already stops at this
+// boundary; the analysis walked straight through it and reported a nested module
+// as an orphan under a path that does not exist.
+func holdsNoSource(language, dir string) bool {
+	name := filepath.Base(dir)
+	if strings.HasPrefix(name, ".") || name == "vendor" || name == "testdata" || isModuleRoot(dir) {
+		return true
+	}
+	if !isTypeScript(language) {
+		return false
+	}
+	return name == "node_modules" || name == "__tests__" || name == "__mocks__" ||
+		treewalk.IsBuildOutput(filepath.Dir(dir), name)
+}
+
+func isTypeScript(language string) bool {
+	return strings.EqualFold(language, "typescript")
+}
+
+// analysedExtensions returns the extensions of the files the engine analyses. In
+// a TypeScript project it reads no .js, .jsx, .mts or .cts file.
+func analysedExtensions(language string) []string {
+	if isTypeScript(language) {
+		return []string{".ts", ".tsx"}
+	}
+	return []string{".go"}
 }
 
 // sourceExtensions returns the file extensions that count as source for a
@@ -451,18 +476,18 @@ func hasAnySuffix(name string, suffixes []string) bool {
 // uses — so a component that claims a package can never simultaneously be
 // reported as claiming nothing.
 func componentCoverage(cfg *config.VeriktConfig, projectPath string) []componentState {
-	source, all := scanDirs(cfg, projectPath)
+	scan := scanProject(cfg, projectPath)
 
 	states := make([]componentState, len(cfg.Components))
 	for i, comp := range cfg.Components {
 		states[i] = componentAbsent
-		for _, dir := range all {
+		for _, dir := range scan.all {
 			if graph.MatchesComponent(dir, comp) {
 				states[i] = componentNoSource
 				break
 			}
 		}
-		for _, dir := range source {
+		for _, dir := range scan.source {
 			if graph.MatchesComponent(dir, comp) {
 				states[i] = componentCovered
 				break

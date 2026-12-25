@@ -2,17 +2,13 @@ package rules
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode/utf8"
-)
-
-const (
-	maxFileSize = 1 << 20 // 1MB — skip larger files
 )
 
 // RunGrep executes a grep-engine rule against files matching its scope.
@@ -54,18 +50,12 @@ func RunGrep(rule Rule, projectRoot string, allowedFiles []string) ([]RuleViolat
 	for _, relPath := range files {
 		absPath := filepath.Join(projectRoot, relPath)
 
-		// Skip oversized files.
-		info, err := os.Stat(absPath)
-		if err != nil || info.Size() > maxFileSize {
-			continue
-		}
-
 		data, err := os.ReadFile(absPath)
 		if err != nil {
+			violations = append(violations, notChecked(rule, relPath))
 			continue
 		}
 
-		// Skip binary files (check first 512 bytes for null bytes).
 		if isBinary(data) {
 			continue
 		}
@@ -160,15 +150,25 @@ func scanLines(rule Rule, relPath string, data []byte, patternRe, mustContainRe,
 
 // isBinary checks if data appears to be a binary file by looking for null bytes
 // in the first 512 bytes.
+// isBinary reports whether a file is binary, by git's test: a zero byte near its
+// start. A byte that is not UTF-8 does not make it binary. That test skipped a
+// script with one accented letter in an old encoding, and any file with a
+// multi-byte character across the limit.
 func isBinary(data []byte) bool {
-	check := data
-	if len(check) > 512 {
-		check = check[:512]
+	return bytes.IndexByte(data[:min(len(data), 512)], 0) >= 0
+}
+
+// notChecked is the violation for a file in a rule's scope that the rule did not
+// read. Without it, such a file would look the same as one with nothing in it.
+func notChecked(rule Rule, file string) RuleViolation {
+	return RuleViolation{
+		RuleID:      rule.ID,
+		Engine:      "grep",
+		Description: "this file is in the rule's scope and was not checked: it could not be read",
+		Severity:    "error",
+		Ref:         rule.Ref,
+		File:        file,
 	}
-	if !utf8.Valid(check) {
-		return true
-	}
-	return slices.Contains(check, 0)
 }
 
 func severity(s string) string {

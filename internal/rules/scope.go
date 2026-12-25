@@ -14,6 +14,8 @@ import (
 // Hidden directories (starting with ".") and `_`-prefixed directories are skipped
 // unconditionally.
 //
+// A Rust or Maven build's target/ is skipped too, by treewalk.IsBuildOutput.
+//
 // This list must match the engine's grep walker (engine/crates/engine-bin/src/grep.rs).
 // It held only vendor and node_modules while the engine also skipped testdata,
 // target and `_`-prefixed directories, so the two implementations reported
@@ -23,7 +25,6 @@ import (
 var skipDirs = map[string]bool{
 	"vendor":       true,
 	"node_modules": true,
-	"target":       true,
 	"testdata":     true,
 }
 
@@ -56,7 +57,8 @@ func ExpandScope(scope, exclude []string, projectRoot string, allowedFiles []str
 			name := d.Name()
 			// `_`-prefixed directories are ignored by the Go toolchain, so code
 			// there is not part of the build and should not be part of the check.
-			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") || skipDirs[name] {
+			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") || skipDirs[name] ||
+				name == "target" && treewalk.IsBuildOutput(filepath.Dir(path), name) {
 				return filepath.SkipDir
 			}
 			return nil

@@ -5,7 +5,6 @@ use crate::pb::{
 };
 use crate::walk;
 use regex::Regex;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -29,6 +28,9 @@ pub fn handle_check(req: CheckRequest) -> Vec<EngineResponse> {
             }];
         }
     };
+
+    // The files that a rule in scope has read, binary ones included.
+    let mut sources = walk::Sources::new(&project);
 
     // Collect target files — either explicit list or walk project.
     // All paths are validated to stay within the project boundary.
@@ -95,10 +97,13 @@ pub fn handle_check(req: CheckRequest) -> Vec<EngineResponse> {
 
             files_in_scope += 1;
 
-            let content = match fs::read_to_string(file_path) {
-                Ok(c) => c,
-                Err(_) => continue, // skip binary/unreadable files
+            let Some(content) = walk::read_text(file_path) else {
+                continue; // not marked as analysed, so the client reports it
             };
+            sources.mark_analysed(file_path);
+            if is_binary(&content) {
+                continue;
+            }
 
             for (line, text) in matchers.violations(&content) {
                 findings_total += 1;
@@ -148,6 +153,7 @@ pub fn handle_check(req: CheckRequest) -> Vec<EngineResponse> {
             findings_info,
             duration_ms,
             rule_statuses,
+            files_analysed: sources.analysed(),
         })),
     });
 
@@ -229,6 +235,11 @@ impl<'a> Matchers<'a> {
     }
 }
 
+/// Whether a file is binary, by git's test: a zero byte near its start.
+fn is_binary(content: &str) -> bool {
+    content.bytes().take(512).any(|b| b == 0)
+}
+
 /// Longest source line a finding echoes, in bytes, as in the Go implementation.
 const MAX_MATCH_BYTES: usize = 120;
 
@@ -280,7 +291,8 @@ fn walk_dir(dir: &Path, files: &mut Vec<PathBuf>) {
         if entry.is_dir {
             if name.starts_with('.')
                 || name.starts_with('_')
-                || matches!(name, "vendor" | "node_modules" | "target" | "testdata")
+                || matches!(name, "vendor" | "node_modules" | "testdata")
+                || walk::is_build_output(dir, name) && name == "target"
             {
                 continue;
             }
@@ -295,6 +307,7 @@ fn walk_dir(dir: &Path, files: &mut Vec<PathBuf>) {
 mod tests {
     use super::*;
     use crate::pb::{GrepSpec, Rule, RuleScope};
+    use std::fs;
 
     fn fixture(name: &str, files: &[(&str, &str)]) -> PathBuf {
         let base = std::env::temp_dir().join(name);

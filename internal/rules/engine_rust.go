@@ -32,7 +32,36 @@ func runGrepViaRust(client *engineclient.Client, grepRules []Rule, projectRoot s
 		statuses[s.RuleId] = s.Status
 	}
 
-	return violations, statuses, nil
+	missed, err := filesNotRead(grepRules, statuses, result.Summary.FilesAnalysed, projectRoot, targetFiles)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append(violations, missed...), statuses, nil
+}
+
+// filesNotRead returns a violation for every file that Go puts in the scope of a
+// rule the engine ran and that the engine did not read.
+func filesNotRead(grepRules []Rule, statuses map[string]pb.RuleStatus_Status, analysed []string, projectRoot string, targetFiles []string) ([]RuleViolation, error) {
+	read := make(map[string]bool, len(analysed))
+	for _, f := range analysed {
+		read[f] = true
+	}
+	var missed []RuleViolation
+	for _, rule := range grepRules {
+		if statuses[rule.ID] != pb.RuleStatus_VALID {
+			continue // reported as stale or invalid
+		}
+		inScope, err := ExpandScope(rule.Scope, rule.Exclude, projectRoot, targetFiles)
+		if err != nil {
+			return nil, fmt.Errorf("expand scope for rule %s: %w", rule.ID, err)
+		}
+		for _, file := range inScope {
+			if !read[file] {
+				missed = append(missed, notChecked(rule, file))
+			}
+		}
+	}
+	return missed, nil
 }
 
 // ruleToProto converts a Rule to its protobuf representation.

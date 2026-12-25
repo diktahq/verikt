@@ -39,6 +39,26 @@ func Walk(root string, fn fs.WalkDirFunc) error {
 	})
 }
 
+// IsBuildOutput reports whether the folder name inside parent is where a build
+// puts its output.
+//
+// The name alone does not say so: target, build and dist are fine names for a
+// package, and skipping them by name left such a package unchecked. The build
+// file beside the folder says it. The engine's walk::is_build_output is the same.
+func IsBuildOutput(parent, name string) bool {
+	buildFiles := map[string][]string{
+		"target": {"Cargo.toml", "pom.xml"},
+		"build":  {"package.json"},
+		"dist":   {"package.json"},
+	}[name]
+	for _, file := range buildFiles {
+		if info, err := os.Stat(filepath.Join(parent, file)); err == nil && info.Mode().IsRegular() {
+			return true
+		}
+	}
+	return false
+}
+
 // ReadDir lists the folder rel inside root, which may be ".".
 //
 // Symlinks are not among the entries. Their names come back apart, so that a

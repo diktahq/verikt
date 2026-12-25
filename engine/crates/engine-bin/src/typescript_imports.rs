@@ -1,3 +1,4 @@
+use crate::walk::{Sources, entries, is_build_output};
 use std::path::{Component, Path, PathBuf};
 use tree_sitter::Parser;
 
@@ -131,27 +132,27 @@ pub fn is_internal_ts_import(to_pkg: &str) -> bool {
 }
 
 /// Walk all `.ts` and `.tsx` files under the project, respecting target_files filter.
-/// Skips `node_modules`, `dist`, `build`, and hidden directories.
+/// Skips `node_modules`, build output and hidden directories.
 ///
 /// Test files are excluded, as they are for Go (INV-004). A test legitimately
 /// reaches across layers to assemble a fixture, so counting its imports produced
 /// dependency violations for code that is not part of the architecture — the same
 /// 14-findings failure INV-004 was written about, which was only ever fixed on
 /// the Go side.
-pub fn collect_ts_files(project: &Path, target_files: &[String]) -> Vec<PathBuf> {
+pub(crate) fn collect_ts_files(project: &Path, target_files: &[String]) -> Sources {
+    let mut sources = Sources::new(project);
     if !target_files.is_empty() {
         // Both entry points must apply the same exclusions: `--staged` passes an
         // explicit list, and this branch applied none of them.
-        return target_files
+        sources.files = target_files
             .iter()
             .filter(|f| is_ts_source(f) && !is_ts_test_path(f) && !is_in_testdata(f))
             .map(|f| project.join(f))
             .collect();
+    } else {
+        collect_ts_files_recursive(project, &mut sources.files);
     }
-
-    let mut files = Vec::new();
-    collect_ts_files_recursive(project, &mut files);
-    files
+    sources
 }
 
 /// True if the path names a TypeScript source file.
@@ -183,20 +184,14 @@ fn is_in_testdata(path: &str) -> bool {
 }
 
 fn collect_ts_files_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
-    for entry in crate::walk::entries(dir) {
+    for entry in entries(dir) {
         let name = entry.name.as_str();
         if entry.is_dir {
             if matches!(
                 name,
-                "node_modules"
-                    | "dist"
-                    | "build"
-                    | "target"
-                    | ".git"
-                    | "testdata"
-                    | "__tests__"
-                    | "__mocks__"
+                "node_modules" | "testdata" | "__tests__" | "__mocks__"
             ) || name.starts_with('.')
+                || is_build_output(dir, name)
             {
                 continue;
             }
@@ -241,7 +236,7 @@ mod tests {
         std::fs::write(outside.join("external.ts"), "export const b = 2;\n").unwrap();
         symlink(&outside, project.join("linked")).unwrap();
 
-        let files = collect_ts_files(&project, &[]);
+        let files = collect_ts_files(&project, &[]).files;
 
         let names: Vec<String> = files
             .iter()
@@ -285,6 +280,7 @@ mod tests {
         .unwrap();
 
         let names: Vec<String> = collect_ts_files(&project, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -314,6 +310,7 @@ mod tests {
                 "README.md".to_string(),
             ],
         )
+        .files
         .iter()
         .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
         .collect();

@@ -120,7 +120,9 @@ scope:
 	files := map[string]string{
 		"internal/real.go":              "package p\n\nvar _ = Sprintf\n",
 		"internal/testdata/fixture.go":  "package q\n\nvar _ = Sprintf\n",
+		"Cargo.toml":                    "",
 		"target/generated.go":           "package r\n\nvar _ = Sprintf\n",
+		"internal/target/target.go":     "package r\n\nvar _ = Sprintf\n",
 		"_scratch/old.go":               "package s\n\nvar _ = Sprintf\n",
 		"vendor/dep/dep.go":             "package t\n\nvar _ = Sprintf\n",
 		"node_modules/pkg/index.go":     "package u\n\nvar _ = Sprintf\n",
@@ -130,8 +132,8 @@ scope:
 	goRun := runForParity(t, files, rule, nil)
 	engineRun := runForParity(t, files, rule, client)
 
-	assert.Equal(t, []string{"internal/real.go"}, goRun.findings,
-		"only real source is in scope on the Go path")
+	assert.Equal(t, []string{"internal/real.go", "internal/target/target.go"}, goRun.findings,
+		"only real source is in scope on the Go path, and a package named target is that")
 	assert.Equal(t, goRun.findings, engineRun.findings,
 		"the two walkers must agree on which files are project source")
 	assert.Equal(t, goRun.statuses, engineRun.statuses)

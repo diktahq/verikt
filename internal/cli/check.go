@@ -1202,18 +1202,23 @@ type engineDepAdapter struct {
 	language string // "go", "typescript", etc.
 }
 
-func (a *engineDepAdapter) CheckDependencies(projectPath string, components []config.Component) ([]checker.Violation, error) {
+func (a *engineDepAdapter) CheckDependencies(projectPath string, components []config.Component) (checker.Analysis[checker.Violation], error) {
+	var none checker.Analysis[checker.Violation]
 	rules := componentsToImportRules(components, a.language)
 	if len(rules) == 0 {
-		return nil, nil
+		none.NotNeeded = true
+		return none, nil
 	}
 
 	result, err := a.client.Check(context.Background(), projectPath, rules, nil)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 
-	return uniqueDependencyViolations(result.Findings), nil
+	return checker.Analysis[checker.Violation]{
+		Findings:      uniqueDependencyViolations(result.Findings),
+		FilesAnalysed: result.Summary.FilesAnalysed,
+	}, nil
 }
 
 // uniqueDependencyViolations maps engine findings to violations, keeping one per
@@ -1327,14 +1332,16 @@ func metricLimit(field string, v int) (int32, error) {
 	return int32(v), nil
 }
 
-func (a *engineMetricAdapter) CheckFunctionMetrics(projectPath string, rules config.FunctionRules) ([]checker.Violation, error) {
+func (a *engineMetricAdapter) CheckFunctionMetrics(projectPath string, rules config.FunctionRules) (checker.Analysis[checker.Violation], error) {
+	var none checker.Analysis[checker.Violation]
 	if rules.MaxLines == 0 && rules.MaxParams == 0 && rules.MaxReturnValues == 0 {
-		return nil, nil
+		none.NotNeeded = true
+		return none, nil
 	}
 
 	spec, err := functionMetricSpec(rules)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 
 	rule := &pb.Rule{
@@ -1347,7 +1354,7 @@ func (a *engineMetricAdapter) CheckFunctionMetrics(projectPath string, rules con
 
 	result, err := a.client.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 
 	out := make([]checker.Violation, 0, len(result.Findings))
@@ -1361,7 +1368,7 @@ func (a *engineMetricAdapter) CheckFunctionMetrics(projectPath string, rules con
 			Severity: "warning",
 		})
 	}
-	return out, nil
+	return checker.Analysis[checker.Violation]{Findings: out, FilesAnalysed: result.Summary.FilesAnalysed}, nil
 }
 
 // engineClientAdapter wraps *engineclient.Client to satisfy checker.AntiPatternClient.
@@ -1370,10 +1377,10 @@ type engineClientAdapter struct {
 	client *engineclient.Client
 }
 
-func (a *engineClientAdapter) CheckAntiPatterns(projectPath string, detectors []string) ([]checker.AntiPattern, error) {
-	results, err := a.client.CheckAntiPatterns(projectPath, detectors)
+func (a *engineClientAdapter) CheckAntiPatterns(projectPath string, detectors []string) (checker.Analysis[checker.AntiPattern], error) {
+	results, files, err := a.client.CheckAntiPatterns(projectPath, detectors)
 	if err != nil {
-		return nil, err
+		return checker.Analysis[checker.AntiPattern]{}, err
 	}
 	out := make([]checker.AntiPattern, 0, len(results))
 	for _, r := range results {
@@ -1386,5 +1393,5 @@ func (a *engineClientAdapter) CheckAntiPatterns(projectPath string, detectors []
 			Message:  r.Message,
 		})
 	}
-	return out, nil
+	return checker.Analysis[checker.AntiPattern]{Findings: out, FilesAnalysed: files}, nil
 }

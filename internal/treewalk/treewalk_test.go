@@ -77,3 +77,15 @@ func TestReadDirRefusesASymlinkOnTheWay(t *testing.T) {
 		assert.ErrorContains(t, err, "is a symlink", rel)
 	}
 }
+
+func TestIsBuildOutputAsksTheBuildFileBesideIt(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "Cargo.toml"), nil, 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "package.json"), nil, 0o644))
+
+	for _, name := range []string{"target", "build", "dist"} {
+		assert.True(t, IsBuildOutput(dir, name), name)
+		assert.False(t, IsBuildOutput(filepath.Join(dir, "internal"), name), name)
+	}
+	assert.False(t, IsBuildOutput(dir, "internal"))
+}

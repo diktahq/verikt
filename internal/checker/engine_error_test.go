@@ -16,26 +16,29 @@ var errEngineExploded = errors.New("engine crashed")
 
 type failingDependencyClient struct{}
 
-func (failingDependencyClient) CheckDependencies(string, []config.Component) ([]Violation, error) {
-	return nil, errEngineExploded
+func (failingDependencyClient) CheckDependencies(string, []config.Component) (Analysis[Violation], error) {
+	return Analysis[Violation]{}, errEngineExploded
 }
 
+// The stubs answer with findings and say that nothing was asked of the analysis,
+// so tests about something else are not told that their files went unchecked.
+// coverage_test.go is where that comparison is tested.
 type stubAntiPatternClient struct{ findings []AntiPattern }
 
-func (c stubAntiPatternClient) CheckAntiPatterns(string, []string) ([]AntiPattern, error) {
-	return c.findings, nil
+func (c stubAntiPatternClient) CheckAntiPatterns(string, []string) (Analysis[AntiPattern], error) {
+	return Analysis[AntiPattern]{Findings: c.findings, NotNeeded: true}, nil
 }
 
 type stubDependencyClient struct{ findings []Violation }
 
-func (c stubDependencyClient) CheckDependencies(string, []config.Component) ([]Violation, error) {
-	return c.findings, nil
+func (c stubDependencyClient) CheckDependencies(string, []config.Component) (Analysis[Violation], error) {
+	return Analysis[Violation]{Findings: c.findings, NotNeeded: true}, nil
 }
 
 type stubMetricClient struct{ findings []Violation }
 
-func (c stubMetricClient) CheckFunctionMetrics(string, config.FunctionRules) ([]Violation, error) {
-	return c.findings, nil
+func (c stubMetricClient) CheckFunctionMetrics(string, config.FunctionRules) (Analysis[Violation], error) {
+	return Analysis[Violation]{Findings: c.findings, NotNeeded: true}, nil
 }
 
 func antiPatternClientReturning(findings []AntiPattern) AntiPatternClient {

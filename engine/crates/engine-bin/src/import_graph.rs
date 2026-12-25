@@ -4,7 +4,7 @@ use crate::pb::{
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
 use crate::typescript_imports;
-use crate::walk;
+use crate::walk::{self, Sources, read_text};
 use globset::GlobSet;
 use petgraph::graph::{DiGraph, NodeIndex};
 use std::collections::HashMap;
@@ -60,33 +60,31 @@ pub fn handle_import_graph_check(req: &CheckRequest) -> Vec<EngineResponse> {
         });
 
     // Build import maps lazily — only if the language has rules.
-    let go_pkg_imports = if !go_rules.is_empty() {
-        let files = collect_go_files(&project, &req.target_files);
-        build_pkg_imports_go(&project, &files)
-    } else {
-        HashMap::new()
-    };
-
-    let (ts_pkg_imports, ts_file_count) = if !ts_rules.is_empty() {
-        let files = typescript_imports::collect_ts_files(&project, &req.target_files);
-        let count = files.len();
-        (build_pkg_imports_ts(&project, &files), count)
-    } else {
-        (HashMap::new(), 0)
-    };
+    let mut go_sources = Sources::default();
+    let mut go_pkg_imports = HashMap::new();
+    if !go_rules.is_empty() {
+        go_sources = collect_go_files(&project, &req.target_files);
+        go_pkg_imports = build_pkg_imports_go(&project, &mut go_sources);
+    }
+    let mut ts_sources = Sources::default();
+    let mut ts_pkg_imports = HashMap::new();
+    if !ts_rules.is_empty() {
+        ts_sources = typescript_imports::collect_ts_files(&project, &req.target_files);
+        ts_pkg_imports = build_pkg_imports_ts(&project, &mut ts_sources);
+    }
+    let files_checked = go_sources.files.len().max(ts_sources.files.len()) as u32;
+    let mut files_analysed = go_sources.analysed();
+    files_analysed.extend(ts_sources.analysed());
 
     let mut responses: Vec<EngineResponse> = Vec::new();
     let mut rule_statuses: Vec<RuleStatus> = Vec::new();
     let mut findings_total: u32 = 0;
     let mut findings_error: u32 = 0;
     let mut findings_warning: u32 = 0;
-    let mut files_checked: u32 = 0;
 
     // Evaluate Go rules.
     for rule in &go_rules {
-        files_checked =
-            (collect_go_files(&project, &req.target_files).len() as u32).max(files_checked);
-        let (matched, mut rule_findings) =
+        let (status, mut rule_findings) =
             evaluate_rule(rule, &go_pkg_imports, &req.project_path, false);
         findings_total += rule_findings.len() as u32;
         for f in &rule_findings {
@@ -99,22 +97,12 @@ pub fn handle_import_graph_check(req: &CheckRequest) -> Vec<EngineResponse> {
             }
         }
         responses.append(&mut rule_findings);
-        rule_statuses.push(RuleStatus {
-            rule_id: rule.id.clone(),
-            status: if matched {
-                Status::Valid
-            } else {
-                Status::Stale
-            }
-            .into(),
-            error: String::new(),
-        });
+        rule_statuses.push(status);
     }
 
     // Evaluate TypeScript rules.
     for rule in &ts_rules {
-        files_checked = (ts_file_count as u32).max(files_checked);
-        let (matched, mut rule_findings) =
+        let (status, mut rule_findings) =
             evaluate_rule(rule, &ts_pkg_imports, &req.project_path, true);
         findings_total += rule_findings.len() as u32;
         for f in &rule_findings {
@@ -127,16 +115,7 @@ pub fn handle_import_graph_check(req: &CheckRequest) -> Vec<EngineResponse> {
             }
         }
         responses.append(&mut rule_findings);
-        rule_statuses.push(RuleStatus {
-            rule_id: rule.id.clone(),
-            status: if matched {
-                Status::Valid
-            } else {
-                Status::Stale
-            }
-            .into(),
-            error: String::new(),
-        });
+        rule_statuses.push(status);
     }
 
     let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
@@ -151,6 +130,7 @@ pub fn handle_import_graph_check(req: &CheckRequest) -> Vec<EngineResponse> {
             findings_info: 0,
             duration_ms,
             rule_statuses,
+            files_analysed,
         })),
     });
 
@@ -158,7 +138,8 @@ pub fn handle_import_graph_check(req: &CheckRequest) -> Vec<EngineResponse> {
 }
 
 /// Evaluate a single import_graph rule against a package import map.
-/// Returns (rule_matched, findings).
+/// Returns how the rule ran, and its findings. A pattern that does not compile
+/// makes the rule invalid: leaving it out would allow what it forbids.
 ///
 /// `is_ts` controls how package paths are relativised:
 /// - Go: strip the Go module prefix (e.g. `github.com/diktahq/verikt/internal/cli` → `internal/cli`)
@@ -168,30 +149,28 @@ fn evaluate_rule(
     pkg_imports: &HashMap<String, Vec<(String, String)>>,
     project_path: &str,
     is_ts: bool,
-) -> (bool, Vec<EngineResponse>) {
+) -> (RuleStatus, Vec<EngineResponse>) {
+    let status = |status: Status, error: String| RuleStatus {
+        rule_id: rule.id.clone(),
+        status: status.into(),
+        error,
+    };
     let spec = match &rule.spec {
         Some(Spec::ImportGraph(s)) => s,
-        _ => return (false, vec![]),
+        _ => return (status(Status::Invalid, "no import rule".into()), vec![]),
+    };
+    let compiled = compile_glob(&spec.package_pattern).and_then(|package| {
+        let forbidden: Result<Vec<_>, _> = spec.forbidden.iter().map(compile_glob).collect();
+        let allowed: Result<Vec<_>, _> = spec.allowed_only.iter().map(compile_glob).collect();
+        Ok((package, forbidden?, allowed?))
+    });
+    let (pkg_glob, forbidden_globs, allowed_globs) = match compiled {
+        Ok(globs) => globs,
+        Err(e) => return (status(Status::Invalid, e), vec![]),
     };
 
-    let pkg_glob = match build_globset(std::slice::from_ref(&spec.package_pattern)) {
-        Some(g) => g,
-        None => return (false, vec![]),
-    };
-
-    let forbidden_globs: Vec<GlobSet> = spec
-        .forbidden
-        .iter()
-        .filter_map(|p| build_globset(std::slice::from_ref(p)))
-        .collect();
-
-    let allowed_globs: Vec<GlobSet> = spec
-        .allowed_only
-        .iter()
-        .filter_map(|p| build_globset(std::slice::from_ref(p)))
-        .collect();
-
-    let mut rule_matched = false;
+    // Stale means that the pattern matches no package, not that it found nothing.
+    let mut package_seen = false;
     let mut findings = Vec::new();
 
     for (pkg, pkg_imp_list) in pkg_imports {
@@ -204,6 +183,7 @@ fn evaluate_rule(
         if !pkg_glob.is_match(&pkg_rel) {
             continue;
         }
+        package_seen = true;
 
         for (from_file, to_pkg) in pkg_imp_list {
             let to_rel = if is_ts {
@@ -221,7 +201,6 @@ fn evaluate_rule(
                 let is_allowed =
                     !allowed_globs.is_empty() && allowed_globs.iter().any(|g| g.is_match(&to_rel));
                 if !is_allowed {
-                    rule_matched = true;
                     findings.push(EngineResponse {
                         payload: Some(Payload::Finding(Finding {
                             rule_id: rule.id.clone(),
@@ -248,7 +227,6 @@ fn evaluate_rule(
                 if is_internal {
                     let is_allowed = allowed_globs.iter().any(|g| g.is_match(&to_rel));
                     if !is_allowed && !is_forbidden {
-                        rule_matched = true;
                         findings.push(EngineResponse {
                             payload: Some(Payload::Finding(Finding {
                                 rule_id: rule.id.clone(),
@@ -270,7 +248,17 @@ fn evaluate_rule(
         }
     }
 
-    (rule_matched, findings)
+    let ran = if package_seen {
+        Status::Valid
+    } else {
+        Status::Stale
+    };
+    (status(ran, String::new()), findings)
+}
+
+fn compile_glob(pattern: &String) -> Result<GlobSet, String> {
+    build_globset(std::slice::from_ref(pattern))
+        .ok_or_else(|| format!("bad path pattern: {pattern:?}"))
 }
 
 /// Extract imports from a single Go file using tree-sitter.
@@ -326,22 +314,30 @@ pub(crate) fn file_to_package(file_path: &Path, project_root: &Path) -> String {
 /// disabled, so it never sees them; including them here made the engine report
 /// dependency violations for imports that exist only in tests — a test crossing
 /// a layer boundary to exercise it is not an architecture violation (INV-004).
-pub(crate) fn collect_go_files(project: &Path, target_files: &[String]) -> Vec<PathBuf> {
-    if !target_files.is_empty() {
-        return target_files
+pub(crate) fn collect_go_files(project: &Path, target_files: &[String]) -> Sources {
+    let mut sources = Sources::new(project);
+    let candidates = if !target_files.is_empty() {
+        target_files
             .iter()
             // Both entry points must apply the same exclusions. `--staged` passes an
             // explicit list, and a fixture path in that list was analysed while
             // recursive discovery skipped it.
             .filter(|f| f.ends_with(".go") && !f.ends_with("_test.go") && !is_in_testdata(f))
             .map(|f| project.join(f))
-            .filter(|p| !is_generated(p))
-            .collect();
+            .collect()
+    } else {
+        let mut files = Vec::new();
+        collect_go_files_recursive(project, &mut files);
+        files
+    };
+    for file in candidates {
+        if is_generated(&file) {
+            sources.mark_analysed(&file);
+        } else {
+            sources.files.push(file);
+        }
     }
-
-    let mut files = Vec::new();
-    collect_go_files_recursive(project, &mut files);
-    files
+    sources
 }
 
 /// True if the file carries Go's generated-code marker.
@@ -356,7 +352,7 @@ pub(crate) fn collect_go_files(project: &Path, target_files: &[String]) -> Vec<P
 /// Telling users to configure `check.exclude` for a language-wide convention
 /// puts the work on the wrong side (INV-005).
 fn is_generated(path: &Path) -> bool {
-    let Ok(content) = fs::read_to_string(path) else {
+    let Some(content) = read_text(path) else {
         return false;
     };
     for line in content.lines() {
@@ -386,7 +382,7 @@ fn collect_go_files_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
             // reports it and neither should the engine: fixtures deliberately
             // contain the anti-patterns and violations the detectors look for.
             // A fixture is still analysable by passing it as the project root.
-            if name.starts_with('.') || matches!(name, "vendor" | "target" | "testdata") {
+            if name.starts_with('.') || matches!(name, "vendor" | "testdata") {
                 continue;
             }
             // A directory with its own go.mod is a different module. Its packages
@@ -397,8 +393,7 @@ fn collect_go_files_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
                 continue;
             }
             collect_go_files_recursive(&entry.path, files);
-        } else if name.ends_with(".go") && !name.ends_with("_test.go") && !is_generated(&entry.path)
-        {
+        } else if name.ends_with(".go") && !name.ends_with("_test.go") {
             files.push(entry.path);
         }
     }
@@ -407,27 +402,22 @@ fn collect_go_files_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
 /// Build package→imports map for Go files.
 fn build_pkg_imports_go(
     project: &Path,
-    files: &[PathBuf],
+    sources: &mut Sources,
 ) -> HashMap<String, Vec<(String, String)>> {
     let mut pkg_imports: HashMap<String, Vec<(String, String)>> = HashMap::new();
-    for file_path in files {
-        let content = match fs::read_to_string(file_path) {
-            Ok(c) => c,
-            Err(_) => continue,
+    for file_path in &sources.files.clone() {
+        let Some(content) = read_text(file_path) else {
+            continue; // not marked as analysed, so the client reports it
         };
         let from_pkg = file_to_package(file_path, project);
-        let rel_file = file_path
-            .strip_prefix(project)
-            .unwrap_or(file_path)
-            .to_string_lossy()
-            .replace('\\', "/");
+        let rel_file = walk::relative(project, file_path);
 
+        // An entry even without imports: the package exists, so a rule about it ran.
+        let imports = pkg_imports.entry(from_pkg).or_default();
         for to_pkg in extract_imports_from_file(file_path, &content) {
-            pkg_imports
-                .entry(from_pkg.clone())
-                .or_default()
-                .push((rel_file.clone(), to_pkg));
+            imports.push((rel_file.clone(), to_pkg));
         }
+        sources.mark_analysed(file_path);
     }
     pkg_imports
 }
@@ -439,26 +429,21 @@ fn build_pkg_imports_go(
 /// (globset `/**` requires at least one additional path component).
 fn build_pkg_imports_ts(
     project: &Path,
-    files: &[PathBuf],
+    sources: &mut Sources,
 ) -> HashMap<String, Vec<(String, String)>> {
     let mut pkg_imports: HashMap<String, Vec<(String, String)>> = HashMap::new();
-    for file_path in files {
-        let content = match fs::read_to_string(file_path) {
-            Ok(c) => c,
-            Err(_) => continue,
+    for file_path in &sources.files.clone() {
+        let Some(content) = read_text(file_path) else {
+            continue; // not marked as analysed, so the client reports it
         };
-        let rel_file = file_path
-            .strip_prefix(project)
-            .unwrap_or(file_path)
-            .to_string_lossy()
-            .replace('\\', "/");
+        let rel_file = walk::relative(project, file_path);
 
+        // An entry even without imports: the file exists, so a rule about it ran.
+        let imports = pkg_imports.entry(rel_file.clone()).or_default();
         for to_pkg in typescript_imports::extract_ts_imports(file_path, &content, project) {
-            pkg_imports
-                .entry(rel_file.clone())
-                .or_default()
-                .push((rel_file.clone(), to_pkg));
+            imports.push((rel_file.clone(), to_pkg));
         }
+        sources.mark_analysed(file_path);
     }
     pkg_imports
 }
@@ -554,6 +539,7 @@ mod tests {
         .unwrap();
 
         let mut names: Vec<String> = collect_go_files(&project, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -572,6 +558,7 @@ mod tests {
                 "internal/mock.go".to_string(),
             ],
         )
+        .files
         .iter()
         .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
         .collect();
@@ -600,6 +587,7 @@ mod tests {
         fs::write(nested.join("main.go"), "package gen\n").unwrap();
 
         let names: Vec<String> = collect_go_files(&project, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -607,6 +595,7 @@ mod tests {
 
         // Passing the nested module as the root still analyses it.
         let direct: Vec<String> = collect_go_files(&nested, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -632,6 +621,7 @@ mod tests {
         fs::write(project.join("internal").join("real_test.go"), "package p\n").unwrap();
 
         let names: Vec<String> = collect_go_files(&project, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -645,6 +635,7 @@ mod tests {
                 "internal/real_test.go".to_string(),
             ],
         )
+        .files
         .iter()
         .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
         .collect();
@@ -666,7 +657,8 @@ mod tests {
                 "internal/testdata/fixture/bad.go".to_string(),
                 "testdata/top.go".to_string(),
             ],
-        );
+        )
+        .files;
         let names: Vec<String> = files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
@@ -692,6 +684,7 @@ mod tests {
         symlink(outside.join("external.go"), project.join("linked.go")).unwrap();
 
         let names: Vec<String> = collect_go_files(&project, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -723,6 +716,7 @@ mod tests {
         fs::write(fixture.join("bad.go"), "package fixture\n").unwrap();
 
         let names: Vec<String> = collect_go_files(&project, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -734,6 +728,7 @@ mod tests {
 
         // Passing the fixture itself as the project root still analyses it.
         let direct: Vec<String> = collect_go_files(&fixture, &[])
+            .files
             .iter()
             .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
             .collect();
@@ -765,7 +760,7 @@ mod tests {
         fs::write(outside.join("external.go"), "package outside\n").unwrap();
         symlink(&outside, project.join("linked")).unwrap();
 
-        let files = collect_go_files(&project, &[]);
+        let files = collect_go_files(&project, &[]).files;
 
         let names: Vec<String> = files
             .iter()
@@ -804,5 +799,74 @@ mod tests {
         let mut imports = extract_imports_from_file(Path::new("main.go"), src);
         imports.sort();
         assert_eq!(imports, vec!["github.com/lib/pq", "github.com/rs/zerolog"]);
+    }
+
+    fn dependency_check(project: &Path, forbidden: &str) -> pb::CheckComplete {
+        let request = CheckRequest {
+            project_path: project.to_string_lossy().into_owned(),
+            rules: vec![pb::Rule {
+                id: "layers".into(),
+                spec: Some(Spec::ImportGraph(pb::ImportGraphSpec {
+                    package_pattern: "internal/**".into(),
+                    forbidden: vec![forbidden.into()],
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        handle_import_graph_check(&request)
+            .into_iter()
+            .find_map(|r| match r.payload {
+                Some(Payload::CheckComplete(c)) => Some(c),
+                _ => None,
+            })
+            .expect("the check completes")
+    }
+
+    /// The client fails the check for a file that is not among these, so a file
+    /// nobody could read must be missing, and one left out on purpose must not.
+    #[test]
+    fn the_files_analysed_are_named_and_an_unreadable_one_is_not() {
+        let project = std::env::temp_dir().join("verikt-files-analysed");
+        let _ = fs::remove_dir_all(&project);
+        fs::create_dir_all(project.join("internal/target")).unwrap();
+        fs::write(project.join("go.mod"), "module example.com/a\n").unwrap();
+        fs::write(project.join("internal/target/a.go"), "package target\n").unwrap();
+        fs::write(
+            project.join("internal/gen.go"),
+            "// Code generated by x. DO NOT EDIT.\npackage internal\n",
+        )
+        .unwrap();
+        fs::write(project.join("internal/a_test.go"), "package internal\n").unwrap();
+        let locked = project.join("internal/locked.go");
+        fs::write(&locked, "package internal\n").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+
+        let complete = dependency_check(&project, "cmd/**");
+
+        assert_eq!(
+            complete.files_analysed,
+            vec!["internal/gen.go", "internal/target/a.go"]
+        );
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o644)).unwrap();
+        let _ = fs::remove_dir_all(&project);
+    }
+
+    /// A pattern that does not compile was dropped, and the rule passed without it.
+    #[test]
+    fn a_rule_with_a_broken_pattern_is_invalid() {
+        let project = std::env::temp_dir().join("verikt-broken-pattern");
+        let _ = fs::remove_dir_all(&project);
+        fs::create_dir_all(project.join("internal/a")).unwrap();
+        fs::write(project.join("go.mod"), "module example.com/a\n").unwrap();
+        fs::write(project.join("internal/a/a.go"), "package a\n").unwrap();
+
+        let status = |forbidden| dependency_check(&project, forbidden).rule_statuses[0].status;
+
+        assert_eq!(status("cmd/**"), i32::from(Status::Valid));
+        assert_eq!(status("cmd/[/**"), i32::from(Status::Invalid));
+        let _ = fs::remove_dir_all(&project);
     }
 }

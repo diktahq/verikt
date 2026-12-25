@@ -3,8 +3,8 @@ use crate::pb::{
     self, CheckComplete, CheckRequest, EngineResponse, Finding, RuleStatus,
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
+use crate::walk::read_text;
 use std::collections::HashMap;
-use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 use tree_sitter::{Node, Parser};
@@ -42,7 +42,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
         return vec![];
     }
 
-    let go_files = collect_go_files(&project, &req.target_files);
+    let mut sources = collect_go_files(&project, &req.target_files);
 
     let mut all_findings: Vec<DetFinding> = Vec::new();
     // god_packages: aggregate exported symbol counts per directory (dir_rel → count)
@@ -60,10 +60,9 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
     let mut global_candidates: Vec<GlobalCandidate> = Vec::new();
     let mut mutations = MutationIndex::default();
 
-    for file_path in &go_files {
-        let content = match fs::read_to_string(file_path) {
-            Ok(c) => c,
-            Err(_) => continue,
+    for file_path in &sources.files.clone() {
+        let Some(content) = read_text(file_path) else {
+            continue; // not marked as analysed, so the client reports it
         };
         let rel_file = file_path
             .strip_prefix(&project)
@@ -115,6 +114,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
         pkg_imports.entry(pkg_path.clone()).or_default().extend(
             crate::import_graph::extract_imports_from_file(file_path, &content),
         );
+        sources.mark_analysed(file_path);
     }
 
     // Cross-package layering detectors (post-pass: they need every package).
@@ -213,7 +213,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
         // engine came to fail every compliant repository.
         rule_statuses.push(RuleStatus {
             rule_id: rule.id.clone(),
-            status: if go_files.is_empty() {
+            status: if sources.files.is_empty() {
                 Status::Stale
             } else {
                 Status::Valid
@@ -227,7 +227,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
 
     responses.push(EngineResponse {
         payload: Some(Payload::CheckComplete(CheckComplete {
-            files_checked: go_files.len() as u32,
+            files_checked: sources.files.len() as u32,
             rules_evaluated: ap_rules.len() as u32,
             findings_total,
             findings_error,
@@ -235,6 +235,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
             findings_info,
             duration_ms,
             rule_statuses,
+            files_analysed: sources.analysed(),
         })),
     });
 

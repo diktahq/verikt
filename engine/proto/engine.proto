@@ -126,6 +126,10 @@ message CheckComplete {
   uint32 findings_info = 6;
   double duration_ms = 7;
   repeated RuleStatus rule_statuses = 8;
+  // Every file that was analysed, relative to the project, and every one that was
+  // read and left out as generated or binary. The client compares this with the
+  // files it asked about: a file missing here was not checked.
+  repeated string files_analysed = 9;
 }
 
 message RuleStatus {

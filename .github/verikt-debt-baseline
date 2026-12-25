@@ -36,4 +36,7 @@
 #
 # 40 -> 39: paid down. runGuide came under the limit when the --catalog-only
 # path moved into runGuideCatalogOnly, fixing the #36 review findings.
-39
+#
+# 39 -> 38: paid down. scanDirs became scanProject, projectScan.add and holdsNoSource
+# when check started to compare the project's files with those the engine analysed.
+38
