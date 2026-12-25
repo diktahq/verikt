@@ -17,6 +17,7 @@ import (
 	"github.com/diktahq/verikt/internal/config"
 	"github.com/diktahq/verikt/internal/engineclient"
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 	"github.com/diktahq/verikt/internal/rules"
 	"github.com/spf13/cobra"
 )
@@ -86,7 +87,7 @@ func newCheckCommand(opts *globalOptions) *cobra.Command {
   verikt check --path ./my-service
   verikt check --proxy-rules
   verikt check --staged
-  verikt check --rule cap-sql-parameterized
+  verikt check --rule no-println
   verikt check --decisions
   verikt check --strict`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -133,7 +134,8 @@ func runCheck(opts *globalOptions, flags *checkFlags) error {
 		return err
 	}
 
-	// Get staged files if --staged is set.
+	// code is where the checked code lies: the project, or what is staged of it.
+	code := projectPath
 	var stagedFiles []string
 	if flags.staged {
 		stagedFiles, err = getStagedFiles(projectPath)
@@ -144,6 +146,12 @@ func runCheck(opts *globalOptions, flags *checkFlags) error {
 			failOn, _ := resolveFailOn(cfg, flags.strict)
 			return reportNothingStaged(opts.Output, failOn)
 		}
+		staged, remove, err := stagedProject(projectPath)
+		if err != nil {
+			return fmt.Errorf("read what is staged: %w", err)
+		}
+		defer remove()
+		code = staged
 	}
 
 	var checkerResult *checker.CheckResult
@@ -171,10 +179,10 @@ func runCheck(opts *globalOptions, flags *checkFlags) error {
 		var metricClient checker.MetricClient
 		if engineClient != nil {
 			apClient = &engineClientAdapter{engineClient}
-			depClient = &engineDepAdapter{client: engineClient, language: cfg.Language}
+			depClient = &engineDepAdapter{engineClient}
 			metricClient = &engineMetricAdapter{engineClient}
 		}
-		checkerResult, err = checker.CheckWithEngine(cfg, projectPath, apClient, depClient, metricClient)
+		checkerResult, err = checker.CheckWithEngine(cfg, code, apClient, depClient, metricClient)
 		if err != nil {
 			return fmt.Errorf("check failed: %w", err)
 		}
@@ -183,7 +191,7 @@ func runCheck(opts *globalOptions, flags *checkFlags) error {
 	// Run proxy rules unless --detectors is set.
 	if !flags.detectors {
 		rulesDir := filepath.Join(projectPath, ".verikt", "rules")
-		ruleResult, err = rules.RunRules(rulesDir, projectPath, stagedFiles, engineClient)
+		ruleResult, err = rules.RunRules(rulesDir, code, stagedFiles, engineClient)
 		if err != nil {
 			return fmt.Errorf("proxy rules failed: %w", err)
 		}
@@ -251,6 +259,9 @@ func reportNothingStaged(output, failOn string) error {
 // validateCheckConfig rejects configuration that would make the run check
 // something other than what the user asked for.
 func validateCheckConfig(cfg *config.VeriktConfig, veriktPath string) error {
+	if err := config.CheckKeys(veriktPath); err != nil {
+		return err
+	}
 	if err := validateConfigCapabilities(cfg); err != nil {
 		return err
 	}
@@ -262,6 +273,10 @@ func validateCheckConfig(cfg *config.VeriktConfig, veriktPath string) error {
 	// Same for extra commands: a pipeline or quoted string could never match,
 	// so silent_ci_swallow would quietly check less than the user asked for.
 	errs := config.ValidateSilentCISwallow(cfg.Check.SilentCISwallow)
+	if _, known := project.Language(cfg.Language); !known {
+		errs = append(errs, fmt.Errorf("language %q is not one that verikt checks: use go or typescript", cfg.Language))
+	}
+	errs = append(errs, config.ValidateComponents(cfg.Components)...)
 	// An override check cannot read would change the verdict without a trace:
 	// `severity: info` passed an error under --strict and never reached WAIVED.
 	errs = append(errs, config.ValidateCheckOverrides(cfg.SeverityOverrides)...)
@@ -483,11 +498,11 @@ func reportCheck(outcome checkOutcome, cfg *config.VeriktConfig, flags *checkFla
 	return nil
 }
 
-// getStagedFiles returns the staged files, relative to projectPath. Renames
-// (R) and typechanges (T) are included: a staged move, or a symlink replaced by
-// a regular file, is a file the commit is about to change.
+// getStagedFiles returns the paths that the commit is about to change, relative to
+// projectPath. A deleted file is one of them, and a moved file is two: a folder that
+// lost its last file is what a finding can be about.
 func getStagedFiles(projectPath string) ([]string, error) {
-	return gitPaths(projectPath, "diff", "--cached", "--relative", "--name-only", "--diff-filter=ACMRT")
+	return gitPaths(projectPath, "diff", "--cached", "--relative", "--name-only", "--no-renames")
 }
 
 // gitPaths runs a git command that lists paths and returns them as written on
@@ -504,15 +519,12 @@ func getStagedFiles(projectPath string) ([]string, error) {
 // -z goes straight after the subcommand: anything after a "--" is a pathspec.
 func gitPaths(projectPath, subcommand string, args ...string) ([]string, error) {
 	full := append([]string{"-c", "core.quotepath=false", subcommand, "-z"}, args...)
-	// Every argument is a fixed git option or a hash printed by git itself.
-	cmd := exec.CommandContext(context.Background(), "git", full...) //nolint:gosec // G204: fixed git subcommand
-	cmd.Dir = projectPath
-	out, err := cmd.Output()
+	out, err := git(projectPath, full...)
 	if err != nil {
-		return nil, fmt.Errorf("git %s %s: %w", subcommand, strings.Join(args, " "), err)
+		return nil, err
 	}
 	var paths []string
-	for p := range strings.SplitSeq(string(out), "\x00") {
+	for p := range strings.SplitSeq(out, "\x00") {
 		if p != "" {
 			paths = append(paths, p)
 		}
@@ -547,11 +559,10 @@ func getDiffFiles(projectPath, ref string) ([]string, error) {
 		return nil, err
 	}
 
-	// ACMRT: deleted files cannot carry findings, but a renamed file can — ACM
-	// alone filtered away every finding in a file the branch had moved — and so
-	// can a symlink replaced by a regular file (T).
+	// Every kind of change counts, with a move as a deletion and a new file: a folder
+	// that lost its last file is what a finding can be about.
 	// The trailing "--" pins base as a revision; nothing after it is a pathspec.
-	changed, err := gitPaths(projectPath, "diff", "--relative", "--name-only", "--diff-filter=ACMRT", base, "--")
+	changed, err := gitPaths(projectPath, "diff", "--relative", "--name-only", "--no-renames", base, "--")
 	if err != nil {
 		return nil, err
 	}
@@ -602,104 +613,35 @@ func gitMergeBase(projectPath, ref string) (string, error) {
 	return base, nil
 }
 
-// fileInSet checks if a file path matches any entry in the set.
-// Handles both exact matches and prefix matches for paths that may be absolute or relative.
-func fileInSet(file string, set map[string]bool) bool {
-	if set[file] {
-		return true
-	}
-	// Violations may have absolute or module-prefixed paths; try the basename match.
-	base := filepath.Base(file)
-	for f := range set {
-		if filepath.Base(f) == base && strings.HasSuffix(file, f) {
-			return true
-		}
-	}
-	return false
-}
-
-// dirContainsAny reports whether any of files lies inside dir.
-//
-// Some structure findings name a directory rather than a file —
-// live_dot_claude_fixture reports the .claude/ directory once — while a diff
-// lists the files in it. Matching by file alone dropped the finding from the
-// one diff that introduced it.
-func dirContainsAny(dir string, files []string) bool {
-	if dir == "" {
-		return false
-	}
-	prefix := strings.TrimSuffix(dir, "/") + "/"
-	for _, f := range files {
-		if strings.HasPrefix(f, prefix) {
-			return true
-		}
-	}
-	return false
-}
-
-// filterCheckerResultByFiles returns a copy of the result with only violations in the given files.
+// filterCheckerResultByFiles returns a copy of the result with only what the changed
+// files have to do with. Waivers are kept by the same measure: a finding waived in a
+// changed file must still be listed, or the hook reports a clean edit.
 func filterCheckerResultByFiles(r *checker.CheckResult, files []string) *checker.CheckResult {
-	set := make(map[string]bool, len(files))
-	for _, f := range files {
-		set[f] = true
-	}
+	changed := newChangedFiles(files)
+	fileOf := func(v checker.Violation) string { return v.File }
 
 	filtered := &checker.CheckResult{
-		ComponentsCovered: r.ComponentsCovered,
-		ComponentsTotal:   r.ComponentsTotal,
-		RulesChecked:      r.RulesChecked,
-		RulesPassing:      r.RulesPassing,
-	}
-	for _, v := range r.DependencyViolations {
-		if fileInSet(v.File, set) {
-			filtered.DependencyViolations = append(filtered.DependencyViolations, v)
-		}
-	}
-	for _, v := range r.StructureViolations {
-		if fileInSet(v.File, set) || dirContainsAny(v.File, files) {
-			filtered.StructureViolations = append(filtered.StructureViolations, v)
-		}
-	}
-	for _, v := range r.FunctionViolations {
-		if fileInSet(v.File, set) {
-			filtered.FunctionViolations = append(filtered.FunctionViolations, v)
-		}
-	}
-	for _, v := range r.NamingViolations {
-		if fileInSet(v.File, set) {
-			filtered.NamingViolations = append(filtered.NamingViolations, v)
-		}
-	}
-	for _, v := range r.AntiPatternViolations {
-		if fileInSet(v.File, set) {
-			filtered.AntiPatternViolations = append(filtered.AntiPatternViolations, v)
-		}
-	}
-	// Waivers stay visible under --diff/--staged: a finding waived in a changed
-	// file must still be listed, or the hook reports a clean edit.
-	for _, w := range r.WaivedFindings {
-		if fileInSet(w.File, set) || dirContainsAny(w.File, files) {
-			filtered.WaivedFindings = append(filtered.WaivedFindings, w)
-		}
+		ComponentsCovered:     r.ComponentsCovered,
+		ComponentsTotal:       r.ComponentsTotal,
+		RulesChecked:          r.RulesChecked,
+		RulesPassing:          r.RulesPassing,
+		DependencyViolations:  touching(changed, r.DependencyViolations, fileOf),
+		StructureViolations:   touching(changed, r.StructureViolations, fileOf),
+		FunctionViolations:    touching(changed, r.FunctionViolations, fileOf),
+		NamingViolations:      touching(changed, r.NamingViolations, fileOf),
+		AntiPatternViolations: touching(changed, r.AntiPatternViolations, func(a checker.AntiPattern) string { return a.File }),
+		WaivedFindings:        touching(changed, r.WaivedFindings, func(w checker.WaivedFinding) string { return w.File }),
 	}
 	filtered.RecalculateMetrics()
 	return filtered
 }
 
-// filterRuleResultByFiles returns a copy of the result with only violations in the given files.
+// filterRuleResultByFiles returns a copy of the result with only violations in the
+// changed files.
 func filterRuleResultByFiles(r *rules.RunResult, files []string) *rules.RunResult {
-	set := make(map[string]bool, len(files))
-	for _, f := range files {
-		set[f] = true
-	}
-
-	filtered := &rules.RunResult{Duration: r.Duration, Statuses: r.Statuses}
-	for _, v := range r.Violations {
-		if fileInSet(v.File, set) {
-			filtered.Violations = append(filtered.Violations, v)
-		}
-	}
-	return filtered
+	filtered := *r
+	filtered.Violations = touching(newChangedFiles(files), r.Violations, func(v rules.RuleViolation) string { return v.File })
+	return &filtered
 }
 
 // applySeverityOverrides applies path-scoped severity overrides to checker and
@@ -1198,19 +1140,18 @@ func printCombinedJSON(outcome checkOutcome, verdict checkVerdict) error {
 // It converts verikt.yaml components into ImportGraphSpec rules and maps findings
 // back to checker.Violation.
 type engineDepAdapter struct {
-	client   *engineclient.Client
-	language string // "go", "typescript", etc.
+	client *engineclient.Client
 }
 
-func (a *engineDepAdapter) CheckDependencies(projectPath string, components []config.Component) (checker.Analysis[checker.Violation], error) {
+func (a *engineDepAdapter) CheckDependencies(p project.Project, components []config.Component) (checker.Analysis[checker.Violation], error) {
 	var none checker.Analysis[checker.Violation]
-	rules := componentsToImportRules(components, a.language)
+	rules := componentsToImportRules(components, p.Language)
 	if len(rules) == 0 {
 		none.NotNeeded = true
 		return none, nil
 	}
 
-	result, err := a.client.Check(context.Background(), projectPath, rules, nil)
+	result, err := a.client.Check(context.Background(), p, rules)
 	if err != nil {
 		return none, err
 	}
@@ -1218,7 +1159,16 @@ func (a *engineDepAdapter) CheckDependencies(projectPath string, components []co
 	return checker.Analysis[checker.Violation]{
 		Findings:      uniqueDependencyViolations(result.Findings),
 		FilesAnalysed: result.Summary.FilesAnalysed,
+		Imports:       ownImports(result.Summary.Imports),
 	}, nil
+}
+
+func ownImports(imports []*pb.Import) []checker.Import {
+	own := make([]checker.Import, 0, len(imports))
+	for _, i := range imports {
+		own = append(own, checker.Import{File: i.File, Target: i.Target, Unresolved: i.Unresolved})
+	}
+	return own
 }
 
 // uniqueDependencyViolations maps engine findings to violations, keeping one per
@@ -1274,14 +1224,14 @@ func componentsToImportRules(components []config.Component, language string) []*
 			if other.Name == comp.Name || allowedNames[other.Name] {
 				continue
 			}
-			forbidden = append(forbidden, other.In...)
+			forbidden = append(forbidden, other.Patterns(language)...)
 		}
 
 		if len(forbidden) == 0 {
 			continue // component has no restrictions
 		}
 
-		for _, pkgPattern := range comp.In {
+		for _, pkgPattern := range comp.Patterns(language) {
 			rules = append(rules, &pb.Rule{
 				Id:       "arch/" + comp.Name,
 				Severity: pb.Severity_ERROR,
@@ -1332,7 +1282,7 @@ func metricLimit(field string, v int) (int32, error) {
 	return int32(v), nil
 }
 
-func (a *engineMetricAdapter) CheckFunctionMetrics(projectPath string, rules config.FunctionRules) (checker.Analysis[checker.Violation], error) {
+func (a *engineMetricAdapter) CheckFunctionMetrics(p project.Project, rules config.FunctionRules) (checker.Analysis[checker.Violation], error) {
 	var none checker.Analysis[checker.Violation]
 	if rules.MaxLines == 0 && rules.MaxParams == 0 && rules.MaxReturnValues == 0 {
 		none.NotNeeded = true
@@ -1352,7 +1302,7 @@ func (a *engineMetricAdapter) CheckFunctionMetrics(projectPath string, rules con
 		Spec:     &pb.Rule_FunctionMetric{FunctionMetric: spec},
 	}
 
-	result, err := a.client.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := a.client.Check(context.Background(), p, []*pb.Rule{rule})
 	if err != nil {
 		return none, err
 	}
@@ -1377,8 +1327,8 @@ type engineClientAdapter struct {
 	client *engineclient.Client
 }
 
-func (a *engineClientAdapter) CheckAntiPatterns(projectPath string, detectors []string) (checker.Analysis[checker.AntiPattern], error) {
-	results, files, err := a.client.CheckAntiPatterns(projectPath, detectors)
+func (a *engineClientAdapter) CheckAntiPatterns(p project.Project, detectors []string) (checker.Analysis[checker.AntiPattern], error) {
+	results, files, err := a.client.CheckAntiPatterns(p, detectors)
 	if err != nil {
 		return checker.Analysis[checker.AntiPattern]{}, err
 	}

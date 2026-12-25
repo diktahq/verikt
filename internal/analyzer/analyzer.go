@@ -12,6 +12,7 @@ import (
 	"github.com/diktahq/verikt/internal/analyzer/detector"
 	"github.com/diktahq/verikt/internal/analyzer/graph"
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/project"
 	"github.com/diktahq/verikt/internal/provider"
 	"golang.org/x/tools/go/packages"
 )
@@ -100,8 +101,12 @@ func (a *Analyzer) Analyze(_ context.Context) (*provider.AnalyzeResponse, error)
 			if errs := config.ValidatePathPatterns(cfg); len(errs) > 0 {
 				return nil, fmt.Errorf("%s: %w", veriktPath, errors.Join(errs...))
 			}
-			result.Violations = graph.LayerViolations(depGraph, cfg.Components)
-			result.Violations = append(result.Violations, unclaimedPackageViolations(a.pkgs, a.path, cfg)...)
+			module, err := project.ModulePath(a.path)
+			if err != nil {
+				return nil, err
+			}
+			result.Violations = graph.LayerViolations(module, depGraph, cfg.Components)
+			result.Violations = append(result.Violations, unclaimedPackageViolations(module, a.pkgs, a.path, cfg)...)
 		}
 	}
 	return result, nil
@@ -111,9 +116,9 @@ func (a *Analyzer) Analyze(_ context.Context) (*provider.AnalyzeResponse, error)
 // claims. Their dependency rules cannot be enforced, so leaving them unreported
 // here made analyze look cleaner than the code was — checker reports the same
 // condition as an orphan_package error.
-func unclaimedPackageViolations(pkgs []*packages.Package, projectPath string, cfg *config.VeriktConfig) []provider.Violation {
-	localPaths := graph.ProjectLocalPackages(pkgs, projectPath, cfg.Check.Exclude)
-	unclaimed := graph.UnclaimedPackages(localPaths, cfg.Components)
+func unclaimedPackageViolations(module string, pkgs []*packages.Package, projectPath string, cfg *config.VeriktConfig) []provider.Violation {
+	localPaths := graph.ProjectLocalPackages(module, pkgs, projectPath, cfg.Check.Exclude)
+	unclaimed := graph.UnclaimedPackages(module, localPaths, cfg.Components)
 
 	violations := make([]provider.Violation, 0, len(unclaimed))
 	for _, pkgPath := range unclaimed {

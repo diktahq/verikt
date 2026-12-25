@@ -238,7 +238,7 @@ func TestCheckGetDiffFilesIncludesRenamedFiles(t *testing.T) {
 
 	files, err := getDiffFiles(repo, "main")
 	require.NoError(t, err)
-	assert.Equal(t, []string{"new.go"}, files)
+	assert.Equal(t, []string{"new.go", "old/name.go"}, files, "the folder a file left is part of the change")
 }
 
 // The same filter on --staged skipped a staged rename, so the pre-commit hook
@@ -249,7 +249,7 @@ func TestCheckGetStagedFilesIncludesRenamedFiles(t *testing.T) {
 
 	files, err := getStagedFiles(repo)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"new.go"}, files)
+	assert.Equal(t, []string{"new.go", "old/name.go"}, files, "the folder a file left is part of the change")
 }
 
 func gitIn(t *testing.T, dir string, args ...string) {

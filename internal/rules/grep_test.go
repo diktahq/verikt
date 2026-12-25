@@ -3,6 +3,7 @@ package rules
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,7 +32,7 @@ func main() {
 		Scope:       []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, violations, 1)
 	assert.Equal(t, "test-sql", violations[0].RuleID)
@@ -57,7 +58,7 @@ func main() {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
@@ -86,7 +87,7 @@ func GetOrder(id int) {
 		Scope:       []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, violations, 2) // both queries lack tenant_id
 }
@@ -112,7 +113,7 @@ func Handle() {
 		Scope:          []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, violations, 1) // only the password line
 	assert.Equal(t, 5, violations[0].Line)
@@ -145,7 +146,7 @@ func HandleSecure() {
 		Scope:           []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	require.Len(t, violations, 1)
 	assert.Equal(t, "handler.go", violations[0].File)
@@ -171,27 +172,31 @@ var cache = map[string]int{}
 		Exclude:  []string{"*_test.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, violations, 1)
 	assert.Equal(t, "main.go", violations[0].File)
 }
 
-func TestRunGrep_BinaryFileSkipped(t *testing.T) {
-	dir := t.TempDir()
-	// Create a binary file.
-	err := os.WriteFile(filepath.Join(dir, "binary.go"), []byte("package main\x00\x00\x00"), 0o644)
+// A zero byte in a comment hid the whole file from every rule. Go compiles such a file.
+func TestRunGrep_AZeroByteHidesNothing(t *testing.T) {
+	dir := setupTestProject(t, map[string]string{"zero.go": "// \x00\npackage main\n"})
+
+	violations, err := runGrepIn(Rule{ID: "test", Engine: "grep", Severity: "error", Pattern: "package",
+		Scope: []string{"**/*.go"}}, dir, nil)
+
 	require.NoError(t, err)
+	require.Len(t, violations, 1)
+	assert.Equal(t, 2, violations[0].Line)
+}
 
-	rule := Rule{
-		ID:       "test",
-		Engine:   "grep",
-		Severity: "error",
-		Pattern:  "package",
-		Scope:    []string{"**/*.go"},
-	}
+// A PDF holds text between its data, and a rule matched words in it.
+func TestRunGrep_BinaryFileSkipped(t *testing.T) {
+	dir := setupTestProject(t, map[string]string{"doc.pdf": "%PDF-1.4\npackage\n", "logo.png": "\x89PNG\r\n\x1a\n\x00\x00package\n"})
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(Rule{ID: "test", Engine: "grep", Severity: "error", Pattern: "package",
+		Scope: []string{"**"}}, dir, nil)
+
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
@@ -211,7 +216,7 @@ func TestRunGrep_AllowedFilesFilter(t *testing.T) {
 	}
 
 	// Only allow a.go (simulates --staged).
-	violations, err := RunGrep(rule, dir, []string{"a.go"})
+	violations, err := runGrepIn(rule, dir, []string{"a.go"})
 	require.NoError(t, err)
 	assert.Len(t, violations, 1)
 	assert.Equal(t, "a.go", violations[0].File)
@@ -245,7 +250,7 @@ func Worse() {
 		Scope:          []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	// Line 4: has tenant_id, no password → OK
 	// Line 8: no tenant_id → violation (must-contain fails)
@@ -266,7 +271,7 @@ func TestRunGrep_EmptyFile(t *testing.T) {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
@@ -284,33 +289,21 @@ func TestRunGrep_FileWithOnlyNewlines(t *testing.T) {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
 
-func TestRunGrep_BinaryDetectionAtBoundary(t *testing.T) {
-	dir := t.TempDir()
-	// Create a file with a null byte at position 511 (within the 512-byte check window).
-	data := make([]byte, 512)
-	for i := range data {
-		data[i] = 'a'
-	}
-	data[511] = 0
-	err := os.WriteFile(filepath.Join(dir, "boundary.go"), data, 0o644)
-	require.NoError(t, err)
+// A line of more than 64 KB ended the search, and the lines after it were not read.
+func TestRunGrep_ReadsWhatFollowsALongLine(t *testing.T) {
+	dir := setupTestProject(t, map[string]string{"a.js": strings.Repeat("x", 100_000) + "\nforbidden\n"})
 
-	rule := Rule{
-		ID:       "test",
-		Engine:   "grep",
-		Severity: "error",
-		Pattern:  "a",
-		Scope:    []string{"**/*.go"},
-	}
+	violations, err := runGrepIn(Rule{ID: "test", Engine: "grep", Severity: "error", Pattern: "forbidden",
+		Scope: []string{"**"}}, dir, nil)
 
-	violations, err := RunGrep(rule, dir, nil)
 	require.NoError(t, err)
-	assert.Empty(t, violations, "file with null byte at position 511 should be detected as binary")
+	require.Len(t, violations, 1)
+	assert.Equal(t, 2, violations[0].Line)
 }
 
 func TestRunGrep_EmptyScope(t *testing.T) {
@@ -326,7 +319,7 @@ func TestRunGrep_EmptyScope(t *testing.T) {
 		Scope:    []string{},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
@@ -344,7 +337,7 @@ func TestRunGrep_FileMustContainMissing(t *testing.T) {
 		Scope:           []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	require.Len(t, violations, 1)
 	assert.Equal(t, "handler.go", violations[0].File)
@@ -365,7 +358,7 @@ func TestRunGrep_FileMustContainPresent(t *testing.T) {
 		Scope:           []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
@@ -391,7 +384,7 @@ func Handle() {
 		Scope:          []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations, "line matching pattern but NOT matching must-not-contain should not violate")
 }
@@ -415,7 +408,7 @@ func Get() {
 		Scope:       []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	require.Len(t, violations, 1)
 	assert.Equal(t, 4, violations[0].Line)
@@ -439,7 +432,7 @@ func TestRunGrep_LongLineTruncation(t *testing.T) {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunGrep(rule, dir, nil)
+	violations, err := runGrepIn(rule, dir, nil)
 	require.NoError(t, err)
 	require.Len(t, violations, 1)
 	assert.True(t, len(violations[0].Match) <= 123, "match should be truncated to 120 chars + '...'")

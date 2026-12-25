@@ -2,6 +2,7 @@ package rules
 
 import (
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 
 	"testing"
 
@@ -73,7 +74,7 @@ func TestApplyEngineStatuses_NarrowedRunKeepsStaleWhenACheckedFileIsInScope(t *t
 	rule := Rule{ID: "r", Engine: "grep", Scope: []string{"**/*.go"}}
 	result := &RunResult{Statuses: []RuleStatus{{Rule: rule, Status: "valid"}}}
 
-	applyEngineStatuses(result, map[string]pb.RuleStatus_Status{"r": pb.RuleStatus_STALE}, dir, []string{"main.go"})
+	applyEngineStatuses(result, map[string]pb.RuleStatus_Status{"r": pb.RuleStatus_STALE}, narrowedTo(t, dir, "main.go"), true)
 
 	assert.Equal(t, "stale", result.Statuses[0].Status)
 }
@@ -83,7 +84,14 @@ func TestApplyEngineStatuses_NarrowedRunIgnoresStaleWhenNoCheckedFileIsInScope(t
 	rule := Rule{ID: "r", Engine: "grep", Scope: []string{"**/*.go"}}
 	result := &RunResult{Statuses: []RuleStatus{{Rule: rule, Status: "valid"}}}
 
-	applyEngineStatuses(result, map[string]pb.RuleStatus_Status{"r": pb.RuleStatus_STALE}, dir, []string{"README.md"})
+	applyEngineStatuses(result, map[string]pb.RuleStatus_Status{"r": pb.RuleStatus_STALE}, narrowedTo(t, dir, "README.md"), true)
 
 	assert.Equal(t, "valid", result.Statuses[0].Status)
+}
+
+func narrowedTo(t *testing.T, dir string, files ...string) project.Project {
+	t.Helper()
+	p, err := filesIn(dir, files)
+	require.NoError(t, err)
+	return p
 }

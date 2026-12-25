@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // lookedAt is an engine that analyses only the files it names.
@@ -17,15 +18,15 @@ type lookedAt struct {
 	notNeeded bool
 }
 
-func (l lookedAt) CheckDependencies(string, []config.Component) (Analysis[Violation], error) {
+func (l lookedAt) CheckDependencies(project.Project, []config.Component) (Analysis[Violation], error) {
 	return Analysis[Violation]{FilesAnalysed: l.files, NotNeeded: l.notNeeded}, nil
 }
 
-func (l lookedAt) CheckAntiPatterns(string, []string) (Analysis[AntiPattern], error) {
+func (l lookedAt) CheckAntiPatterns(project.Project, []string) (Analysis[AntiPattern], error) {
 	return Analysis[AntiPattern]{FilesAnalysed: l.files, NotNeeded: l.notNeeded}, nil
 }
 
-func (l lookedAt) CheckFunctionMetrics(string, config.FunctionRules) (Analysis[Violation], error) {
+func (l lookedAt) CheckFunctionMetrics(project.Project, config.FunctionRules) (Analysis[Violation], error) {
 	return Analysis[Violation]{FilesAnalysed: l.files, NotNeeded: l.notNeeded}, nil
 }
 
@@ -34,7 +35,11 @@ func projectWith(t *testing.T, files ...string) string {
 	dir := t.TempDir()
 	for _, f := range files {
 		require.NoError(t, os.MkdirAll(filepath.Join(dir, filepath.Dir(f)), 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(dir, f), []byte("package p\n"), 0o644))
+		content := "package p\n"
+		if filepath.Ext(f) == ".json" {
+			content = "{}"
+		}
+		require.NoError(t, os.WriteFile(filepath.Join(dir, f), []byte(content), 0o644))
 	}
 	return dir
 }

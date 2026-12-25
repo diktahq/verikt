@@ -1,12 +1,12 @@
 id: one-folder-listing
 engine: grep
-description: "List a folder with treewalk.ReadDir in Go or walk::entries in the engine, which leave symlinks out"
+description: "List a folder with treewalk.ReadDir, which leaves symlinks out. The engine lists none: it reads the files that Go names"
 severity: error
 ref: INV-002
-# The second half refuses a renamed import, which would hide the call from the first.
-pattern: 'os\.ReadDir|ioutil\.ReadDir|filepath\.Glob|read_dir|^\s*(import\s+)?[\w.]+\s+"os"'
+# The last part refuses a renamed import, which would hide the call from the first.
+pattern: 'os\.ReadDir|os\.DirFS|ioutil\.ReadDir|filepath\.Glob|\.ReadDir\((-?\d|n\))|\.Readdir(names)?\(|read_dir|^\s*(import\s+)?[\w.]+\s+"os"'
 # A comment may name the function, and a plain import on one line is no renaming.
 must-contain: '^\s*//|^import "'
 scope: ["cmd/**/*.go", "internal/**/*.go", "providers/**/*.go", "engine/**/*.rs"]
-# Tests list folders they made themselves.
-exclude: ["internal/treewalk/**", "engine/crates/engine-bin/src/walk.rs", "**/*_test.go"]
+# A test lists its own folders or the templates in this repository.
+exclude: ["internal/treewalk/**", "engine/crates/engine-bin/src/test_files.rs", "**/*_test.go"]

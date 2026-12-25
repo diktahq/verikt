@@ -24,6 +24,6 @@ func TestTheNamedRootIsWalkedWhateverItIs(t *testing.T) {
 	require.NoError(t, os.Symlink(hidden, link))
 
 	for _, root := range []string{hidden, link} {
-		assert.Equal(t, []string{"internal/domain"}, sourceDirs(&config.VeriktConfig{Language: "go"}, root), root)
+		assert.Equal(t, []string{"internal/domain"}, opened(t, &config.VeriktConfig{Language: "go"}, root).SourceDirs(), root)
 	}
 }

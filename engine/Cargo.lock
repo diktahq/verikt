@@ -66,7 +66,6 @@ name = "engine-bin"
 version = "0.1.0"
 dependencies = [
  "globset",
- "petgraph",
  "prost",
  "prost-build",
  "protoc-bin-vendored",

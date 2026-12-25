@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // Analysis is what one engine analysis found, and what it looked at.
@@ -17,6 +17,8 @@ type Analysis[T any] struct {
 	// FilesAnalysed names the source files the engine was done with, relative to
 	// the project. Generated files that it read and left out are among them.
 	FilesAnalysed []string
+	// Imports holds what the files import from the project itself.
+	Imports []Import
 	// NotNeeded says that the configuration asks nothing of this analysis.
 	NotNeeded bool
 }
@@ -44,29 +46,44 @@ func covered[T any](analysis string, a Analysis[T]) coverage {
 // No findings means two things: nothing is wrong, or nobody looked. The engine
 // used to answer both the same way, and a folder that it skipped, a file that it
 // could not read and a walk that ended early each passed the check. So the
-// checker lists the source files itself and holds the engine to that list.
+// checker holds the engine to the list of files it was given.
 //
 // A file that cannot be read is left to detectUnreadablePaths, which names the
 // cause.
-func detectNotAnalysed(cfg *config.VeriktConfig, projectPath string, looked []coverage) []Violation {
-	var violations []Violation
-	for _, file := range scanProject(cfg, projectPath).files {
+func detectNotAnalysed(p project.Project, looked []coverage) []Violation {
+	violations := make([]Violation, 0, len(p.Links))
+	for _, link := range p.Links {
+		violations = append(violations, unanalysed(link,
+			"%s was not checked: it is a symlink, and verikt reads nothing outside the project", link))
+	}
+	for _, broken := range p.Broken {
+		v := unanalysed(broken.File,
+			"%s does not parse, so verikt does not know where the imports it describes lead: %s", broken.File, broken.Why)
+		v.Severity = "warning"
+		violations = append(violations, v)
+	}
+	for _, file := range p.Files {
 		var missedBy []string
 		for _, c := range looked {
 			if c.files != nil && !c.files[file] {
 				missedBy = append(missedBy, c.analysis)
 			}
 		}
-		if len(missedBy) == 0 || checkReadable(filepath.Join(projectPath, file)) != nil {
+		if len(missedBy) == 0 || checkReadable(filepath.Join(p.Root, file)) != nil {
 			continue
 		}
-		violations = append(violations, Violation{
-			Category: "architecture",
-			File:     file,
-			Message:  fmt.Sprintf("%s was not checked for %s: the engine skipped it", file, strings.Join(missedBy, ", ")),
-			Rule:     "not_analysed",
-			Severity: "error",
-		})
+		violations = append(violations, unanalysed(file,
+			"%s was not checked for %s: the engine skipped it", file, strings.Join(missedBy, ", ")))
 	}
 	return violations
+}
+
+func unanalysed(file, message string, args ...any) Violation {
+	return Violation{
+		Category: "architecture",
+		File:     file,
+		Message:  fmt.Sprintf(message, args...),
+		Rule:     "not_analysed",
+		Severity: "error",
+	}
 }

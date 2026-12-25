@@ -3,7 +3,7 @@ next_manual_seq: 3
 schema_version: 3
 topic: analysis
 path: docs/invariants/INV-002-symlinks-are-external.md
-body_digest: 940893fad8a0e8f16a72e5a95c7dec06f64a193c739f6a850cd9ac905aaedece
+body_digest: 22293b1ff9f9edd291bbc577314034baf3b93d9bca87ba5c08fc7c6371656a37
 extractor_model: unrecorded
 extractor_contract: 2f507c57a379a7f4750315231ac9f7daa3cfe480018f3bebaf74e45c16b98264
 signals:
@@ -24,27 +24,27 @@ directives:
       - line_start: 3
         line_end: 3
         quote: When traversing a project directory, every symlink must be skipped — files as well as directories.
-      - line_start: 21
-        line_end: 22
+      - line_start: 22
+        line_end: 23
         quote: |-
           Every symlink, not only symlinked directories. A symlink to a regular file is equally
           not project-local code.
     intent: A symlink points outside the project boundary; following one classifies external code as part of the project's architecture, produces false orphan violations, and can loop forever on circular symlinks.
     falsifying_observation: verikt reports architecture findings, orphan violations or proxy-rule matches for a file reached through a symlink, to a regular file or a directory, that points outside the project tree.
   - id: INV-002.R2
-    text: '`detectOrphanPackagesFS`, `ExpandScope` and any future filesystem walkers MUST check `d.Type()&fs.ModeSymlink != 0` and skip the entry before any `d.IsDir()` filter, testing the type alone. (ref: INV-002)'
+    text: 'In Go, `internal/treewalk` MUST be the only code that lists or walks folders, and it MUST leave out every symlink by `d.Type()&fs.ModeSymlink != 0` before any `d.IsDir()` filter, testing the type alone. (ref: INV-002)'
     source_excerpts:
       - line_start: 7
         line_end: 7
-        quote: '- `detectOrphanPackagesFS`, `ExpandScope` and any future filesystem walkers must check `d.Type()&fs.ModeSymlink != 0` and skip the entry, before any `d.IsDir()` filter'
-      - line_start: 48
-        line_end: 50
+        quote: '- In Go, `internal/treewalk` is the only code that lists or walks folders. It leaves symlinks out by the type alone, before any `d.IsDir()` filter. The proxy rules `one-tree-walk` and `one-folder-listing` refuse a walk anywhere else'
+      - line_start: 50
+        line_end: 52
         quote: |-
           Worth knowing for anyone touching the Go side: `filepath.WalkDir` does not follow
           symlinks and reports them from `Lstat`, so `d.IsDir()` is false even for a link to
           a directory.
-      - line_start: 51
-        line_end: 51
+      - line_start: 53
+        line_end: 53
         quote: Test the type alone.
     verify: '! grep -rnE ''IsDir\(\) *&& *[A-Za-z_]+\.Type\(\) *& *fs\.ModeSymlink'' --include=''*.go'' internal cmd providers | grep -vE ''^[^:]+:[0-9]+:[[:space:]]*//'''
     verify_kind: structural
@@ -53,8 +53,8 @@ directives:
   - id: INV-002.R3
     text: 'A symlinked `vendor/` or `node_modules/` MUST NEVER produce orphan violations. (ref: INV-002)'
     source_excerpts:
-      - line_start: 9
-        line_end: 9
+      - line_start: 10
+        line_end: 10
         quote: '- A symlinked `vendor/` or `node_modules/` must never produce orphan violations'
     intent: A symlinked vendor/ or node_modules/ directory holds external code beyond the project boundary; reporting its packages as orphans is a false violation.
     falsifying_observation: '`verikt check` on a project whose `vendor/` or `node_modules/` is a symlink reports an orphan-package violation for a path under that symlink.'
@@ -70,13 +70,13 @@ scope:
   - review
 verification:
   - '[ ] `go test ./internal/rules/ -run ''TestExpandScopeSkipsSymlinked''` passes, covering `TestExpandScopeSkipsSymlinkedFiles` and `TestExpandScopeSkipsSymlinkedDirectories` (ref: INV-002)'
-  - '[ ] Rust tests `collect_go_files_skips_symlinked_dirs` and `collect_go_files_skips_symlinked_files` in engine/crates/engine-bin/src/import_graph.rs pass (ref: INV-002)'
-  - '[ ] Rust test `collect_ts_files_skips_symlinked_dirs` in engine/crates/engine-bin/src/typescript_imports.rs passes (ref: INV-002)'
-  - '[ ] No Go WalkDir callback in internal/rules/scope.go or elsewhere guards symlinks behind `d.IsDir()` — grep for `IsDir() && d.Type()&fs.ModeSymlink` returns nothing (ref: INV-002)'
+  - '[ ] Rust test `a_path_that_leaves_the_project_is_left_out` in engine/crates/engine-bin/src/sources.rs passes (ref: INV-002)'
+  - '[ ] `verikt check --proxy-rules` passes with the rules `one-tree-walk` and `one-folder-listing` (ref: INV-002)'
+  - '[ ] No Go WalkDir callback guards symlinks behind `d.IsDir()` — grep for `IsDir() && d.Type()&fs.ModeSymlink` returns nothing (ref: INV-002)'
 paths_approval:
   approved_at: "2026-12-17T17:19:03Z"
   globs_sha256: 3beba43aad31a16e6f9f606c7ac52df0b78c63457824850ad76595e13369ca34
 proposed_topic_description: 'Changing how verikt walks and analyzes a project: filesystem walkers, scope expansion, orphan-package and architecture detectors, in the Go CLI or the Rust engine.'
 manual_directives:
   - id: INV-002.M2
-    text: 'In the Rust engine, every walker MUST check `entry.file_type()?.is_symlink()` and skip the entry, because `path.is_dir()` follows symlinks and reads files outside the project. (ref: INV-002)'
+    text: 'The Rust engine MUST NOT list or walk a folder: it reads the files that Go names in `target_files`, and drops one that a symlink leads out of the project. (ref: INV-002)'

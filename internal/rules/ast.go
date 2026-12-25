@@ -7,6 +7,8 @@ import (
 	"go/token"
 	"path/filepath"
 	"strings"
+
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // detectorFunc is a per-file AST detector that returns violations.
@@ -14,21 +16,16 @@ type detectorFunc func(file *ast.File, fset *token.FileSet, relPath string) []Ru
 
 // RunAST executes an AST-engine rule by parsing Go files and running the
 // named detector against them.
-func RunAST(rule Rule, projectRoot string, allowedFiles []string) ([]RuleViolation, error) {
+func RunAST(rule Rule, p project.Project) ([]RuleViolation, error) {
 	fn, ok := detectorRegistry[rule.Detector]
 	if !ok {
 		return nil, fmt.Errorf("unknown detector %q for rule %s", rule.Detector, rule.ID)
 	}
 
-	files, err := ExpandScope(rule.Scope, rule.Exclude, projectRoot, allowedFiles)
-	if err != nil {
-		return nil, fmt.Errorf("expand scope for rule %s: %w", rule.ID, err)
-	}
-
 	var violations []RuleViolation
 	fset := token.NewFileSet()
 
-	for _, relPath := range files {
+	for _, relPath := range ExpandScope(rule.Scope, rule.Exclude, p.Files) {
 		if strings.HasSuffix(relPath, "_test.go") {
 			continue
 		}
@@ -36,10 +33,11 @@ func RunAST(rule Rule, projectRoot string, allowedFiles []string) ([]RuleViolati
 			continue
 		}
 
-		absPath := filepath.Join(projectRoot, relPath)
+		absPath := filepath.Join(p.Root, relPath)
 		file, err := parser.ParseFile(fset, absPath, nil, parser.AllErrors)
 		if err != nil {
-			continue // skip unparseable files
+			violations = append(violations, notChecked(rule, relPath, "it could not be parsed"))
+			continue
 		}
 
 		found := fn(file, fset, relPath)
@@ -67,13 +65,14 @@ var detectorRegistry = map[string]detectorFunc{
 	"sql-concatenation":             detectSQLConcatenationRule,
 	"uuid-v4-as-key":                detectUUIDv4Rule,
 	"fat-handler":                   detectFatHandlerRule,
-	"god-package":                   unsupportedCrossPackage,
-	"domain-imports-adapter":        unsupportedCrossPackage,
-	"mvc-in-hexagonal":              unsupportedCrossPackage,
 }
 
-func unsupportedCrossPackage(_ *ast.File, _ *token.FileSet, _ string) []RuleViolation {
-	return nil // cross-package detectors require full checker pipeline
+// builtInOnly holds the detectors that look at a whole project. `verikt check` runs
+// them itself. As a rule they did nothing, and the rule passed.
+var builtInOnly = map[string]bool{
+	"god-package":            true,
+	"domain-imports-adapter": true,
+	"mvc-in-hexagonal":       true,
 }
 
 // IsKnownDetector returns true if the detector name is recognized.

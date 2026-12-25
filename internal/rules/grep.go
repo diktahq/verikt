@@ -1,24 +1,19 @@
 package rules
 
 import (
-	"bufio"
-	"bytes"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/diktahq/verikt/internal/project"
 )
 
-// RunGrep executes a grep-engine rule against files matching its scope.
-func RunGrep(rule Rule, projectRoot string, allowedFiles []string) ([]RuleViolation, error) {
-	files, err := ExpandScope(rule.Scope, rule.Exclude, projectRoot, allowedFiles)
-	if err != nil {
-		return nil, fmt.Errorf("expand scope for rule %s: %w", rule.ID, err)
-	}
-
+// RunGrep executes a grep-engine rule against the files of p in its scope.
+func RunGrep(rule Rule, p project.Project) ([]RuleViolation, error) {
 	var patternRe, mustContainRe, mustNotContainRe, fileMustContainRe *regexp.Regexp
+	var err error
 
 	if rule.Pattern != "" {
 		patternRe, err = regexp.Compile(rule.Pattern)
@@ -47,16 +42,13 @@ func RunGrep(rule Rule, projectRoot string, allowedFiles []string) ([]RuleViolat
 
 	var violations []RuleViolation
 
-	for _, relPath := range files {
-		absPath := filepath.Join(projectRoot, relPath)
-
-		data, err := os.ReadFile(absPath)
+	for _, relPath := range ExpandScope(rule.Scope, rule.Exclude, p.Files) {
+		data, text, err := readText(filepath.Join(p.Root, relPath))
 		if err != nil {
-			violations = append(violations, notChecked(rule, relPath))
+			violations = append(violations, notChecked(rule, relPath, "it could not be read"))
 			continue
 		}
-
-		if isBinary(data) {
+		if !text {
 			continue
 		}
 
@@ -89,11 +81,10 @@ func RunGrep(rule Rule, projectRoot string, allowedFiles []string) ([]RuleViolat
 func scanLines(rule Rule, relPath string, data []byte, patternRe, mustContainRe, mustNotContainRe *regexp.Regexp) []RuleViolation {
 	var violations []RuleViolation
 
-	scanner := bufio.NewScanner(stringReader(data))
 	lineNum := 0
-	for scanner.Scan() {
+	for raw := range strings.Lines(string(data)) {
 		lineNum++
-		line := scanner.Text()
+		line := strings.TrimSuffix(strings.TrimSuffix(raw, "\n"), "\r")
 
 		if !patternRe.MatchString(line) {
 			continue
@@ -148,23 +139,13 @@ func scanLines(rule Rule, relPath string, data []byte, patternRe, mustContainRe,
 	return violations
 }
 
-// isBinary checks if data appears to be a binary file by looking for null bytes
-// in the first 512 bytes.
-// isBinary reports whether a file is binary, by git's test: a zero byte near its
-// start. A byte that is not UTF-8 does not make it binary. That test skipped a
-// script with one accented letter in an old encoding, and any file with a
-// multi-byte character across the limit.
-func isBinary(data []byte) bool {
-	return bytes.IndexByte(data[:min(len(data), 512)], 0) >= 0
-}
-
 // notChecked is the violation for a file in a rule's scope that the rule did not
 // read. Without it, such a file would look the same as one with nothing in it.
-func notChecked(rule Rule, file string) RuleViolation {
+func notChecked(rule Rule, file, why string) RuleViolation {
 	return RuleViolation{
 		RuleID:      rule.ID,
-		Engine:      "grep",
-		Description: "this file is in the rule's scope and was not checked: it could not be read",
+		Engine:      rule.Engine,
+		Description: "this file is in the rule's scope and was not checked: " + why,
 		Severity:    "error",
 		Ref:         rule.Ref,
 		File:        file,
@@ -197,22 +178,4 @@ func truncate(s string, maxLen int) string {
 		end--
 	}
 	return s[:end] + "..."
-}
-
-type byteReader struct {
-	data []byte
-	pos  int
-}
-
-func stringReader(data []byte) *byteReader {
-	return &byteReader{data: data}
-}
-
-func (r *byteReader) Read(p []byte) (n int, err error) {
-	if r.pos >= len(r.data) {
-		return 0, fmt.Errorf("EOF")
-	}
-	n = copy(p, r.data[r.pos:])
-	r.pos += n
-	return n, nil
 }

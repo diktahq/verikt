@@ -65,7 +65,7 @@ func TestCheckMergesEveryModuleSummary(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	result, err := client.Check(ctx, dir, rules, nil)
+	result, err := client.Check(ctx, opened(t, dir, "go"), rules)
 	require.NoError(t, err)
 	require.NotNil(t, result.Summary)
 

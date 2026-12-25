@@ -10,13 +10,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 var errEngineExploded = errors.New("engine crashed")
 
 type failingDependencyClient struct{}
 
-func (failingDependencyClient) CheckDependencies(string, []config.Component) (Analysis[Violation], error) {
+func (failingDependencyClient) CheckDependencies(project.Project, []config.Component) (Analysis[Violation], error) {
 	return Analysis[Violation]{}, errEngineExploded
 }
 
@@ -25,19 +26,19 @@ func (failingDependencyClient) CheckDependencies(string, []config.Component) (An
 // coverage_test.go is where that comparison is tested.
 type stubAntiPatternClient struct{ findings []AntiPattern }
 
-func (c stubAntiPatternClient) CheckAntiPatterns(string, []string) (Analysis[AntiPattern], error) {
+func (c stubAntiPatternClient) CheckAntiPatterns(project.Project, []string) (Analysis[AntiPattern], error) {
 	return Analysis[AntiPattern]{Findings: c.findings, NotNeeded: true}, nil
 }
 
 type stubDependencyClient struct{ findings []Violation }
 
-func (c stubDependencyClient) CheckDependencies(string, []config.Component) (Analysis[Violation], error) {
+func (c stubDependencyClient) CheckDependencies(project.Project, []config.Component) (Analysis[Violation], error) {
 	return Analysis[Violation]{Findings: c.findings, NotNeeded: true}, nil
 }
 
 type stubMetricClient struct{ findings []Violation }
 
-func (c stubMetricClient) CheckFunctionMetrics(string, config.FunctionRules) (Analysis[Violation], error) {
+func (c stubMetricClient) CheckFunctionMetrics(project.Project, config.FunctionRules) (Analysis[Violation], error) {
 	return Analysis[Violation]{Findings: c.findings, NotNeeded: true}, nil
 }
 

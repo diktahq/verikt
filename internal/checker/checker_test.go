@@ -171,13 +171,13 @@ func TestDetectOrphanPackages_FlagsUnmatchedPackage(t *testing.T) {
 			{Name: "port", In: []string{"port/**"}},
 		},
 	}
-	// A package directory matching no component. detectOrphanPackagesFS is the
+	// A package directory matching no component. detectOrphanPackages is the
 	// surviving implementation: the go/packages variant went with the Go analysis
 	// path (ADR-011).
 	dir := t.TempDir()
 	writeGoFile(t, dir, "go.mod", "module example.com/flatproject\n")
 	writeGoFile(t, dir, "handlers/handler.go", "package handlers\n")
-	violations := detectOrphanPackagesFS(cfg, dir)
+	violations := detectOrphanPackages(cfg, opened(t, cfg, dir))
 	if len(violations) != 1 {
 		t.Fatalf("expected 1 orphan violation, got %d", len(violations))
 	}
@@ -199,7 +199,7 @@ func TestDetectOrphanPackages_NoViolationWhenMatched(t *testing.T) {
 	dir := t.TempDir()
 	writeGoFile(t, dir, "go.mod", "module example.com/testproject\n")
 	writeGoFile(t, dir, "domain/order.go", "package domain\n")
-	violations := detectOrphanPackagesFS(cfg, dir)
+	violations := detectOrphanPackages(cfg, opened(t, cfg, dir))
 	if len(violations) != 0 {
 		t.Errorf("expected 0 violations, got %d: %v", len(violations), violations)
 	}
@@ -222,7 +222,7 @@ func TestDetectMissingComponents(t *testing.T) {
 			{Name: "port", In: []string{"port/**"}},
 		},
 	}
-	violations := detectMissingComponents(cfg, dir)
+	violations := detectMissingComponents(cfg, opened(t, cfg, dir))
 	if len(violations) != 1 {
 		t.Fatalf("expected 1 missing_component violation, got %d: %v", len(violations), violations)
 	}
@@ -248,7 +248,7 @@ func TestDetectMissingComponents_SkipsOptionalComponents(t *testing.T) {
 			{Name: "port", In: []string{"port/**"}},
 		},
 	}
-	violations := detectMissingComponents(cfg, dir)
+	violations := detectMissingComponents(cfg, opened(t, cfg, dir))
 	if len(violations) != 1 {
 		t.Fatalf("expected 1 missing_component violation (port), got %d: %v", len(violations), violations)
 	}
@@ -268,7 +268,7 @@ func TestDetectMissingComponents_SkipsOptionalComponentWithoutSource(t *testing.
 		Language:   "go",
 		Components: []config.Component{{Name: "platform", In: []string{"platform/**"}, Optional: true}},
 	}
-	if violations := detectMissingComponents(cfg, dir); len(violations) != 0 {
+	if violations := detectMissingComponents(cfg, opened(t, cfg, dir)); len(violations) != 0 {
 		t.Fatalf("expected no violations for an empty optional component, got %v", violations)
 	}
 }

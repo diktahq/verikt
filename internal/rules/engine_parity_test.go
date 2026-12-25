@@ -9,6 +9,7 @@ import (
 
 	"github.com/diktahq/verikt/internal/engineclient"
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // The Go grep path and the Rust grep path must agree on rule status. They did
@@ -190,7 +191,7 @@ func TestApplyEngineStatusesOverridesTheLoaderVerdict(t *testing.T) {
 		"reached-nothing": pb.RuleStatus_STALE,
 		"bad-pattern":     pb.RuleStatus_INVALID,
 		"agreed":          pb.RuleStatus_VALID,
-	}, "", nil)
+	}, project.Project{}, false)
 
 	byID := make(map[string]RuleStatus, len(result.Statuses))
 	for _, s := range result.Statuses {

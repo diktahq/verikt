@@ -9,6 +9,7 @@ import (
 	"os/exec"
 
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -50,13 +51,20 @@ func (c *Client) Ping(ctx context.Context) (*pb.PingResult, error) {
 	return nil, fmt.Errorf("no ping result in response")
 }
 
-// Check sends rules to the engine and returns findings.
-func (c *Client) Check(ctx context.Context, projectPath string, rules []*pb.Rule, targetFiles []string) (*CheckResult, error) {
+// Check runs rules over the files of a project and returns the findings. The engine
+// reads those files and no other.
+func (c *Client) Check(ctx context.Context, p project.Project, rules []*pb.Rule) (*CheckResult, error) {
+	aliases := make([]*pb.ImportAlias, 0, len(p.Aliases))
+	for _, a := range p.Aliases {
+		aliases = append(aliases, &pb.ImportAlias{Dir: a.Dir, Pattern: a.Pattern, Targets: a.Targets})
+	}
 	req := &pb.EngineRequest{
 		Command: &pb.EngineRequest_Check{Check: &pb.CheckRequest{
-			ProjectPath: projectPath,
+			ProjectPath: p.Root,
 			Rules:       rules,
-			TargetFiles: targetFiles,
+			TargetFiles: p.Files,
+			ModulePath:  p.Module,
+			Aliases:     aliases,
 		}},
 	}
 
@@ -163,6 +171,7 @@ func mergeCheckComplete(into, next *pb.CheckComplete) *pb.CheckComplete {
 	}
 
 	into.FilesAnalysed = append(into.FilesAnalysed, next.FilesAnalysed...)
+	into.Imports = append(into.Imports, next.Imports...)
 	return into
 }
 

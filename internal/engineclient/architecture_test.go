@@ -37,7 +37,7 @@ func TestArchitecture_ComponentDependencies(t *testing.T) {
 		},
 	}
 
-	result, err := client.Check(context.Background(), repoRoot, rules, nil)
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), rules)
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 
@@ -70,7 +70,7 @@ func TestArchitecture_CompliantComponent(t *testing.T) {
 		},
 	}
 
-	result, err := client.Check(context.Background(), repoRoot, rules, nil)
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), rules)
 	require.NoError(t, err)
 	assert.Empty(t, result.Findings, "domain must not import service — expected no violations")
 	t.Logf("files checked: %d", result.Summary.FilesChecked)

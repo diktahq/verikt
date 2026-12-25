@@ -44,7 +44,7 @@ func Walk(root string, fn fs.WalkDirFunc) error {
 //
 // The name alone does not say so: target, build and dist are fine names for a
 // package, and skipping them by name left such a package unchecked. The build
-// file beside the folder says it. The engine's walk::is_build_output is the same.
+// file beside the folder says it.
 func IsBuildOutput(parent, name string) bool {
 	buildFiles := map[string][]string{
 		"target": {"Cargo.toml", "pom.xml"},

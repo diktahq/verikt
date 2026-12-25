@@ -59,7 +59,7 @@ func TestUnreadableDirectoryIsReportedAndDoesNotDiscardFindings(t *testing.T) {
 
 	// The orphan walk must not abort or discard: it keeps finding orphans past
 	// the unreadable directory.
-	orphanViolations := detectOrphanPackagesFS(cfg, dir)
+	orphanViolations := detectOrphanPackages(cfg, opened(t, cfg, dir))
 
 	var orphans []Violation
 	for _, v := range orphanViolations {
@@ -98,7 +98,7 @@ func TestReadableTreeReportsNoUnreadablePaths(t *testing.T) {
 	}
 
 	assert.Empty(t, detectUnreadablePaths(dir, nil), "nothing here is unreadable")
-	for _, v := range detectOrphanPackagesFS(cfg, dir) {
+	for _, v := range detectOrphanPackages(cfg, opened(t, cfg, dir)) {
 		assert.NotEqual(t, "unreadable_path", v.Rule, "nothing is unreadable here: %+v", v)
 	}
 }
@@ -249,7 +249,7 @@ func TestNestedModulesAreNotAnalysed(t *testing.T) {
 		Components:   []config.Component{{Name: "app", In: []string{"internal/app/**"}}},
 	}
 
-	for _, v := range detectOrphanPackagesFS(cfg, dir) {
+	for _, v := range detectOrphanPackages(cfg, opened(t, cfg, dir)) {
 		assert.NotContains(t, v.File, "tools/gen",
 			"a nested module belongs to example.com/unrelated, not this project: %+v", v)
 	}
@@ -271,7 +271,7 @@ func TestParentModulePackagesAreStillAnalysed(t *testing.T) {
 	}
 
 	var found bool
-	for _, v := range detectOrphanPackagesFS(cfg, dir) {
+	for _, v := range detectOrphanPackages(cfg, opened(t, cfg, dir)) {
 		if v.Rule == "orphan_package" && v.File == "internal/stray" {
 			found = true
 		}

@@ -183,7 +183,7 @@ func (x RuleStatus_Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RuleStatus_Status.Descriptor instead.
 func (RuleStatus_Status) EnumDescriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{12, 0}
+	return file_engine_proto_rawDescGZIP(), []int{14, 0}
 }
 
 type EngineRequest struct {
@@ -305,10 +305,16 @@ func (*PingRequest) Descriptor() ([]byte, []int) {
 }
 
 type CheckRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProjectPath   string                 `protobuf:"bytes,1,opt,name=project_path,json=projectPath,proto3" json:"project_path,omitempty"`
-	Rules         []*Rule                `protobuf:"bytes,2,rep,name=rules,proto3" json:"rules,omitempty"`
-	TargetFiles   []string               `protobuf:"bytes,3,rep,name=target_files,json=targetFiles,proto3" json:"target_files,omitempty"` // empty = all files; non-empty = only these (--staged)
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	ProjectPath string                 `protobuf:"bytes,1,opt,name=project_path,json=projectPath,proto3" json:"project_path,omitempty"`
+	Rules       []*Rule                `protobuf:"bytes,2,rep,name=rules,proto3" json:"rules,omitempty"`
+	// The files to analyse, relative to the project. The engine lists none itself: a
+	// file it was not given is not checked, and an empty list means none.
+	TargetFiles []string `protobuf:"bytes,3,rep,name=target_files,json=targetFiles,proto3" json:"target_files,omitempty"`
+	// The Go module path, empty without a go.mod.
+	ModulePath string `protobuf:"bytes,4,opt,name=module_path,json=modulePath,proto3" json:"module_path,omitempty"`
+	// Where a TypeScript import that is no relative path leads.
+	Aliases       []*ImportAlias `protobuf:"bytes,5,rep,name=aliases,proto3" json:"aliases,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -364,6 +370,82 @@ func (x *CheckRequest) GetTargetFiles() []string {
 	return nil
 }
 
+func (x *CheckRequest) GetModulePath() string {
+	if x != nil {
+		return x.ModulePath
+	}
+	return ""
+}
+
+func (x *CheckRequest) GetAliases() []*ImportAlias {
+	if x != nil {
+		return x.Aliases
+	}
+	return nil
+}
+
+// ImportAlias maps imports in the files under dir. pattern and targets may hold one
+// "*". The first target that is one of target_files is meant.
+type ImportAlias struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Dir           string                 `protobuf:"bytes,1,opt,name=dir,proto3" json:"dir,omitempty"`
+	Pattern       string                 `protobuf:"bytes,2,opt,name=pattern,proto3" json:"pattern,omitempty"`
+	Targets       []string               `protobuf:"bytes,3,rep,name=targets,proto3" json:"targets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportAlias) Reset() {
+	*x = ImportAlias{}
+	mi := &file_engine_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportAlias) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportAlias) ProtoMessage() {}
+
+func (x *ImportAlias) ProtoReflect() protoreflect.Message {
+	mi := &file_engine_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportAlias.ProtoReflect.Descriptor instead.
+func (*ImportAlias) Descriptor() ([]byte, []int) {
+	return file_engine_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ImportAlias) GetDir() string {
+	if x != nil {
+		return x.Dir
+	}
+	return ""
+}
+
+func (x *ImportAlias) GetPattern() string {
+	if x != nil {
+		return x.Pattern
+	}
+	return ""
+}
+
+func (x *ImportAlias) GetTargets() []string {
+	if x != nil {
+		return x.Targets
+	}
+	return nil
+}
+
 type Rule struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -384,7 +466,7 @@ type Rule struct {
 
 func (x *Rule) Reset() {
 	*x = Rule{}
-	mi := &file_engine_proto_msgTypes[3]
+	mi := &file_engine_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +478,7 @@ func (x *Rule) String() string {
 func (*Rule) ProtoMessage() {}
 
 func (x *Rule) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[3]
+	mi := &file_engine_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +491,7 @@ func (x *Rule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rule.ProtoReflect.Descriptor instead.
 func (*Rule) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{3}
+	return file_engine_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Rule) GetId() string {
@@ -529,7 +611,7 @@ type RuleScope struct {
 
 func (x *RuleScope) Reset() {
 	*x = RuleScope{}
-	mi := &file_engine_proto_msgTypes[4]
+	mi := &file_engine_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -541,7 +623,7 @@ func (x *RuleScope) String() string {
 func (*RuleScope) ProtoMessage() {}
 
 func (x *RuleScope) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[4]
+	mi := &file_engine_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -554,7 +636,7 @@ func (x *RuleScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RuleScope.ProtoReflect.Descriptor instead.
 func (*RuleScope) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{4}
+	return file_engine_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RuleScope) GetLanguage() string {
@@ -590,7 +672,7 @@ type GrepSpec struct {
 
 func (x *GrepSpec) Reset() {
 	*x = GrepSpec{}
-	mi := &file_engine_proto_msgTypes[5]
+	mi := &file_engine_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +684,7 @@ func (x *GrepSpec) String() string {
 func (*GrepSpec) ProtoMessage() {}
 
 func (x *GrepSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[5]
+	mi := &file_engine_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +697,7 @@ func (x *GrepSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrepSpec.ProtoReflect.Descriptor instead.
 func (*GrepSpec) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{5}
+	return file_engine_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GrepSpec) GetPattern() string {
@@ -657,7 +739,7 @@ type ImportGraphSpec struct {
 
 func (x *ImportGraphSpec) Reset() {
 	*x = ImportGraphSpec{}
-	mi := &file_engine_proto_msgTypes[6]
+	mi := &file_engine_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +751,7 @@ func (x *ImportGraphSpec) String() string {
 func (*ImportGraphSpec) ProtoMessage() {}
 
 func (x *ImportGraphSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[6]
+	mi := &file_engine_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +764,7 @@ func (x *ImportGraphSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportGraphSpec.ProtoReflect.Descriptor instead.
 func (*ImportGraphSpec) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{6}
+	return file_engine_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ImportGraphSpec) GetPackagePattern() string {
@@ -720,7 +802,7 @@ type FunctionMetricSpec struct {
 
 func (x *FunctionMetricSpec) Reset() {
 	*x = FunctionMetricSpec{}
-	mi := &file_engine_proto_msgTypes[7]
+	mi := &file_engine_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -732,7 +814,7 @@ func (x *FunctionMetricSpec) String() string {
 func (*FunctionMetricSpec) ProtoMessage() {}
 
 func (x *FunctionMetricSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[7]
+	mi := &file_engine_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -745,7 +827,7 @@ func (x *FunctionMetricSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionMetricSpec.ProtoReflect.Descriptor instead.
 func (*FunctionMetricSpec) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{7}
+	return file_engine_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *FunctionMetricSpec) GetMaxLines() int32 {
@@ -783,7 +865,7 @@ type AntiPatternSpec struct {
 
 func (x *AntiPatternSpec) Reset() {
 	*x = AntiPatternSpec{}
-	mi := &file_engine_proto_msgTypes[8]
+	mi := &file_engine_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -795,7 +877,7 @@ func (x *AntiPatternSpec) String() string {
 func (*AntiPatternSpec) ProtoMessage() {}
 
 func (x *AntiPatternSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[8]
+	mi := &file_engine_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -808,7 +890,7 @@ func (x *AntiPatternSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AntiPatternSpec.ProtoReflect.Descriptor instead.
 func (*AntiPatternSpec) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{8}
+	return file_engine_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AntiPatternSpec) GetDetectors() []string {
@@ -833,7 +915,7 @@ type EngineResponse struct {
 
 func (x *EngineResponse) Reset() {
 	*x = EngineResponse{}
-	mi := &file_engine_proto_msgTypes[9]
+	mi := &file_engine_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -845,7 +927,7 @@ func (x *EngineResponse) String() string {
 func (*EngineResponse) ProtoMessage() {}
 
 func (x *EngineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[9]
+	mi := &file_engine_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -858,7 +940,7 @@ func (x *EngineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EngineResponse.ProtoReflect.Descriptor instead.
 func (*EngineResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{9}
+	return file_engine_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *EngineResponse) GetPayload() isEngineResponse_Payload {
@@ -948,7 +1030,7 @@ type Finding struct {
 
 func (x *Finding) Reset() {
 	*x = Finding{}
-	mi := &file_engine_proto_msgTypes[10]
+	mi := &file_engine_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -960,7 +1042,7 @@ func (x *Finding) String() string {
 func (*Finding) ProtoMessage() {}
 
 func (x *Finding) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[10]
+	mi := &file_engine_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -973,7 +1055,7 @@ func (x *Finding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Finding.ProtoReflect.Descriptor instead.
 func (*Finding) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{10}
+	return file_engine_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Finding) GetRuleId() string {
@@ -1046,13 +1128,16 @@ type CheckComplete struct {
 	// read and left out as generated or binary. The client compares this with the
 	// files it asked about: a file missing here was not checked.
 	FilesAnalysed []string `protobuf:"bytes,9,rep,name=files_analysed,json=filesAnalysed,proto3" json:"files_analysed,omitempty"`
+	// Every import of the project's own code that import_graph read, for the client to
+	// compare with the files that were checked.
+	Imports       []*Import `protobuf:"bytes,10,rep,name=imports,proto3" json:"imports,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CheckComplete) Reset() {
 	*x = CheckComplete{}
-	mi := &file_engine_proto_msgTypes[11]
+	mi := &file_engine_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1064,7 +1149,7 @@ func (x *CheckComplete) String() string {
 func (*CheckComplete) ProtoMessage() {}
 
 func (x *CheckComplete) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[11]
+	mi := &file_engine_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1077,7 +1162,7 @@ func (x *CheckComplete) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckComplete.ProtoReflect.Descriptor instead.
 func (*CheckComplete) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{11}
+	return file_engine_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CheckComplete) GetFilesChecked() uint32 {
@@ -1143,6 +1228,76 @@ func (x *CheckComplete) GetFilesAnalysed() []string {
 	return nil
 }
 
+func (x *CheckComplete) GetImports() []*Import {
+	if x != nil {
+		return x.Imports
+	}
+	return nil
+}
+
+type Import struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	File  string                 `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	// The Go package or the TypeScript module, relative to the project.
+	Target string `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
+	// True when the engine cannot tell where a TypeScript alias leads. target is then
+	// the import as written.
+	Unresolved    bool `protobuf:"varint,3,opt,name=unresolved,proto3" json:"unresolved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Import) Reset() {
+	*x = Import{}
+	mi := &file_engine_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Import) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Import) ProtoMessage() {}
+
+func (x *Import) ProtoReflect() protoreflect.Message {
+	mi := &file_engine_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Import.ProtoReflect.Descriptor instead.
+func (*Import) Descriptor() ([]byte, []int) {
+	return file_engine_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *Import) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+func (x *Import) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+func (x *Import) GetUnresolved() bool {
+	if x != nil {
+		return x.Unresolved
+	}
+	return false
+}
+
 type RuleStatus struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RuleId        string                 `protobuf:"bytes,1,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`
@@ -1154,7 +1309,7 @@ type RuleStatus struct {
 
 func (x *RuleStatus) Reset() {
 	*x = RuleStatus{}
-	mi := &file_engine_proto_msgTypes[12]
+	mi := &file_engine_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1166,7 +1321,7 @@ func (x *RuleStatus) String() string {
 func (*RuleStatus) ProtoMessage() {}
 
 func (x *RuleStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[12]
+	mi := &file_engine_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1179,7 +1334,7 @@ func (x *RuleStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RuleStatus.ProtoReflect.Descriptor instead.
 func (*RuleStatus) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{12}
+	return file_engine_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RuleStatus) GetRuleId() string {
@@ -1213,7 +1368,7 @@ type PingResult struct {
 
 func (x *PingResult) Reset() {
 	*x = PingResult{}
-	mi := &file_engine_proto_msgTypes[13]
+	mi := &file_engine_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1225,7 +1380,7 @@ func (x *PingResult) String() string {
 func (*PingResult) ProtoMessage() {}
 
 func (x *PingResult) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[13]
+	mi := &file_engine_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1238,7 +1393,7 @@ func (x *PingResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingResult.ProtoReflect.Descriptor instead.
 func (*PingResult) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{13}
+	return file_engine_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PingResult) GetVersion() string {
@@ -1265,7 +1420,7 @@ type EngineError struct {
 
 func (x *EngineError) Reset() {
 	*x = EngineError{}
-	mi := &file_engine_proto_msgTypes[14]
+	mi := &file_engine_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1277,7 +1432,7 @@ func (x *EngineError) String() string {
 func (*EngineError) ProtoMessage() {}
 
 func (x *EngineError) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[14]
+	mi := &file_engine_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1290,7 +1445,7 @@ func (x *EngineError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EngineError.ProtoReflect.Descriptor instead.
 func (*EngineError) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{14}
+	return file_engine_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *EngineError) GetMessage() string {
@@ -1316,11 +1471,18 @@ const file_engine_proto_rawDesc = "" +
 	"\x05check\x18\x01 \x01(\v2\x14.engine.CheckRequestH\x00R\x05check\x12)\n" +
 	"\x04ping\x18\x04 \x01(\v2\x13.engine.PingRequestH\x00R\x04pingB\t\n" +
 	"\acommand\"\r\n" +
-	"\vPingRequest\"x\n" +
+	"\vPingRequest\"\xc8\x01\n" +
 	"\fCheckRequest\x12!\n" +
 	"\fproject_path\x18\x01 \x01(\tR\vprojectPath\x12\"\n" +
 	"\x05rules\x18\x02 \x03(\v2\f.engine.RuleR\x05rules\x12!\n" +
-	"\ftarget_files\x18\x03 \x03(\tR\vtargetFiles\"\xa6\x03\n" +
+	"\ftarget_files\x18\x03 \x03(\tR\vtargetFiles\x12\x1f\n" +
+	"\vmodule_path\x18\x04 \x01(\tR\n" +
+	"modulePath\x12-\n" +
+	"\aaliases\x18\x05 \x03(\v2\x13.engine.ImportAliasR\aaliases\"S\n" +
+	"\vImportAlias\x12\x10\n" +
+	"\x03dir\x18\x01 \x01(\tR\x03dir\x12\x18\n" +
+	"\apattern\x18\x02 \x01(\tR\apattern\x12\x18\n" +
+	"\atargets\x18\x03 \x03(\tR\atargets\"\xa6\x03\n" +
 	"\x04Rule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12,\n" +
 	"\bseverity\x18\x02 \x01(\x0e2\x10.engine.SeverityR\bseverity\x12\x18\n" +
@@ -1370,7 +1532,7 @@ const file_engine_proto_rawDesc = "" +
 	"\x06column\x18\x05 \x01(\rR\x06column\x12\x18\n" +
 	"\amessage\x18\x06 \x01(\tR\amessage\x12\x14\n" +
 	"\x05match\x18\a \x01(\tR\x05match\x12\x16\n" +
-	"\x06engine\x18\b \x01(\tR\x06engine\"\xfc\x02\n" +
+	"\x06engine\x18\b \x01(\tR\x06engine\"\xa6\x03\n" +
 	"\rCheckComplete\x12#\n" +
 	"\rfiles_checked\x18\x01 \x01(\rR\ffilesChecked\x12'\n" +
 	"\x0frules_evaluated\x18\x02 \x01(\rR\x0erulesEvaluated\x12%\n" +
@@ -1381,7 +1543,15 @@ const file_engine_proto_rawDesc = "" +
 	"\vduration_ms\x18\a \x01(\x01R\n" +
 	"durationMs\x127\n" +
 	"\rrule_statuses\x18\b \x03(\v2\x12.engine.RuleStatusR\fruleStatuses\x12%\n" +
-	"\x0efiles_analysed\x18\t \x03(\tR\rfilesAnalysed\"\xb3\x01\n" +
+	"\x0efiles_analysed\x18\t \x03(\tR\rfilesAnalysed\x12(\n" +
+	"\aimports\x18\n" +
+	" \x03(\v2\x0e.engine.ImportR\aimports\"T\n" +
+	"\x06Import\x12\x12\n" +
+	"\x04file\x18\x01 \x01(\tR\x04file\x12\x16\n" +
+	"\x06target\x18\x02 \x01(\tR\x06target\x12\x1e\n" +
+	"\n" +
+	"unresolved\x18\x03 \x01(\bR\n" +
+	"unresolved\"\xb3\x01\n" +
 	"\n" +
 	"RuleStatus\x12\x17\n" +
 	"\arule_id\x18\x01 \x01(\tR\x06ruleId\x121\n" +
@@ -1428,7 +1598,7 @@ func file_engine_proto_rawDescGZIP() []byte {
 }
 
 var file_engine_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_engine_proto_goTypes = []any{
 	(Severity)(0),              // 0: engine.Severity
 	(EngineType)(0),            // 1: engine.EngineType
@@ -1436,42 +1606,46 @@ var file_engine_proto_goTypes = []any{
 	(*EngineRequest)(nil),      // 3: engine.EngineRequest
 	(*PingRequest)(nil),        // 4: engine.PingRequest
 	(*CheckRequest)(nil),       // 5: engine.CheckRequest
-	(*Rule)(nil),               // 6: engine.Rule
-	(*RuleScope)(nil),          // 7: engine.RuleScope
-	(*GrepSpec)(nil),           // 8: engine.GrepSpec
-	(*ImportGraphSpec)(nil),    // 9: engine.ImportGraphSpec
-	(*FunctionMetricSpec)(nil), // 10: engine.FunctionMetricSpec
-	(*AntiPatternSpec)(nil),    // 11: engine.AntiPatternSpec
-	(*EngineResponse)(nil),     // 12: engine.EngineResponse
-	(*Finding)(nil),            // 13: engine.Finding
-	(*CheckComplete)(nil),      // 14: engine.CheckComplete
-	(*RuleStatus)(nil),         // 15: engine.RuleStatus
-	(*PingResult)(nil),         // 16: engine.PingResult
-	(*EngineError)(nil),        // 17: engine.EngineError
+	(*ImportAlias)(nil),        // 6: engine.ImportAlias
+	(*Rule)(nil),               // 7: engine.Rule
+	(*RuleScope)(nil),          // 8: engine.RuleScope
+	(*GrepSpec)(nil),           // 9: engine.GrepSpec
+	(*ImportGraphSpec)(nil),    // 10: engine.ImportGraphSpec
+	(*FunctionMetricSpec)(nil), // 11: engine.FunctionMetricSpec
+	(*AntiPatternSpec)(nil),    // 12: engine.AntiPatternSpec
+	(*EngineResponse)(nil),     // 13: engine.EngineResponse
+	(*Finding)(nil),            // 14: engine.Finding
+	(*CheckComplete)(nil),      // 15: engine.CheckComplete
+	(*Import)(nil),             // 16: engine.Import
+	(*RuleStatus)(nil),         // 17: engine.RuleStatus
+	(*PingResult)(nil),         // 18: engine.PingResult
+	(*EngineError)(nil),        // 19: engine.EngineError
 }
 var file_engine_proto_depIdxs = []int32{
 	5,  // 0: engine.EngineRequest.check:type_name -> engine.CheckRequest
 	4,  // 1: engine.EngineRequest.ping:type_name -> engine.PingRequest
-	6,  // 2: engine.CheckRequest.rules:type_name -> engine.Rule
-	0,  // 3: engine.Rule.severity:type_name -> engine.Severity
-	1,  // 4: engine.Rule.engine:type_name -> engine.EngineType
-	7,  // 5: engine.Rule.scope:type_name -> engine.RuleScope
-	8,  // 6: engine.Rule.grep:type_name -> engine.GrepSpec
-	9,  // 7: engine.Rule.import_graph:type_name -> engine.ImportGraphSpec
-	11, // 8: engine.Rule.anti_pattern:type_name -> engine.AntiPatternSpec
-	10, // 9: engine.Rule.function_metric:type_name -> engine.FunctionMetricSpec
-	13, // 10: engine.EngineResponse.finding:type_name -> engine.Finding
-	14, // 11: engine.EngineResponse.check_complete:type_name -> engine.CheckComplete
-	16, // 12: engine.EngineResponse.ping_result:type_name -> engine.PingResult
-	17, // 13: engine.EngineResponse.error:type_name -> engine.EngineError
-	0,  // 14: engine.Finding.severity:type_name -> engine.Severity
-	15, // 15: engine.CheckComplete.rule_statuses:type_name -> engine.RuleStatus
-	2,  // 16: engine.RuleStatus.status:type_name -> engine.RuleStatus.Status
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	7,  // 2: engine.CheckRequest.rules:type_name -> engine.Rule
+	6,  // 3: engine.CheckRequest.aliases:type_name -> engine.ImportAlias
+	0,  // 4: engine.Rule.severity:type_name -> engine.Severity
+	1,  // 5: engine.Rule.engine:type_name -> engine.EngineType
+	8,  // 6: engine.Rule.scope:type_name -> engine.RuleScope
+	9,  // 7: engine.Rule.grep:type_name -> engine.GrepSpec
+	10, // 8: engine.Rule.import_graph:type_name -> engine.ImportGraphSpec
+	12, // 9: engine.Rule.anti_pattern:type_name -> engine.AntiPatternSpec
+	11, // 10: engine.Rule.function_metric:type_name -> engine.FunctionMetricSpec
+	14, // 11: engine.EngineResponse.finding:type_name -> engine.Finding
+	15, // 12: engine.EngineResponse.check_complete:type_name -> engine.CheckComplete
+	18, // 13: engine.EngineResponse.ping_result:type_name -> engine.PingResult
+	19, // 14: engine.EngineResponse.error:type_name -> engine.EngineError
+	0,  // 15: engine.Finding.severity:type_name -> engine.Severity
+	17, // 16: engine.CheckComplete.rule_statuses:type_name -> engine.RuleStatus
+	16, // 17: engine.CheckComplete.imports:type_name -> engine.Import
+	2,  // 18: engine.RuleStatus.status:type_name -> engine.RuleStatus.Status
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_engine_proto_init() }
@@ -1483,13 +1657,13 @@ func file_engine_proto_init() {
 		(*EngineRequest_Check)(nil),
 		(*EngineRequest_Ping)(nil),
 	}
-	file_engine_proto_msgTypes[3].OneofWrappers = []any{
+	file_engine_proto_msgTypes[4].OneofWrappers = []any{
 		(*Rule_Grep)(nil),
 		(*Rule_ImportGraph)(nil),
 		(*Rule_AntiPattern)(nil),
 		(*Rule_FunctionMetric)(nil),
 	}
-	file_engine_proto_msgTypes[9].OneofWrappers = []any{
+	file_engine_proto_msgTypes[10].OneofWrappers = []any{
 		(*EngineResponse_Finding)(nil),
 		(*EngineResponse_CheckComplete)(nil),
 		(*EngineResponse_PingResult)(nil),
@@ -1501,7 +1675,7 @@ func file_engine_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_engine_proto_rawDesc), len(file_engine_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

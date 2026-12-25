@@ -33,16 +33,18 @@ func TestBuildGraph(t *testing.T) {
 	}
 }
 
+const testModule = "example.com/app"
+
 func TestLayerViolations(t *testing.T) {
 	pkgs := loadPkgs(t, filepath.Join("..", "testdata", "hexagonal"))
 	g := BuildGraph(pkgs)
 	components := []config.Component{
-		{Name: "domain", In: []string{"domain/**"}, MayDependOn: []string{}},
-		{Name: "ports", In: []string{"port/**"}, MayDependOn: []string{"domain"}},
-		{Name: "adapters", In: []string{"adapter/**"}, MayDependOn: []string{"ports", "domain"}},
+		{Name: "domain", In: []string{"internal/domain/**"}, MayDependOn: []string{}},
+		{Name: "ports", In: []string{"internal/port/**"}, MayDependOn: []string{"domain"}},
+		{Name: "adapters", In: []string{"internal/adapter/**"}, MayDependOn: []string{"ports", "domain"}},
 	}
 	// The hexagonal fixture is compliant — no cross-layer imports to report.
-	assert.Empty(t, LayerViolations(g, components))
+	assert.Empty(t, LayerViolations("example.com/hexagonal", g, components))
 }
 
 // UnclaimedPackages is the single definition of "no component claims this
@@ -60,14 +62,14 @@ func TestUnclaimedPackages(t *testing.T) {
 		"example.com/app/cmd/server",
 	}
 
-	unclaimed := UnclaimedPackages(paths, components)
+	unclaimed := UnclaimedPackages(testModule, paths, components)
 
 	assert.Equal(t, []string{"example.com/app/internal/config", "example.com/app/cmd/server"}, unclaimed)
 }
 
 // With no components declared there is nothing to be unclaimed against.
 func TestUnclaimedPackages_NoComponents(t *testing.T) {
-	assert.Empty(t, UnclaimedPackages([]string{"example.com/app/foo"}, nil))
+	assert.Empty(t, UnclaimedPackages(testModule, []string{"example.com/app/foo"}, nil))
 }
 
 // Only packages whose sources live under the project are considered — stdlib and
@@ -77,7 +79,7 @@ func TestProjectLocalPackages_ExcludesDependenciesAndGlobs(t *testing.T) {
 	require.NoError(t, err)
 	pkgs := loadPkgs(t, dir)
 
-	local := ProjectLocalPackages(pkgs, dir, nil)
+	local := ProjectLocalPackages("example.com/hexagonal", pkgs, dir, nil)
 
 	require.NotEmpty(t, local)
 	for _, p := range local {
@@ -86,7 +88,7 @@ func TestProjectLocalPackages_ExcludesDependenciesAndGlobs(t *testing.T) {
 	assert.Contains(t, local, "example.com/hexagonal/internal/domain")
 
 	// Exclude globs use the same matching as component `in:` patterns.
-	excluded := ProjectLocalPackages(pkgs, dir, []string{"internal/domain/**"})
+	excluded := ProjectLocalPackages("example.com/hexagonal", pkgs, dir, []string{"internal/domain/**"})
 	assert.NotContains(t, excluded, "example.com/hexagonal/internal/domain")
 	assert.Contains(t, excluded, "example.com/hexagonal/internal/port")
 }
@@ -104,7 +106,7 @@ func TestProjectLocalPackages_RelativeProjectRoot(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chdir(wd) })
 	require.NoError(t, os.Chdir(dir))
 
-	assert.ElementsMatch(t, ProjectLocalPackages(pkgs, dir, nil), ProjectLocalPackages(pkgs, ".", nil))
+	assert.ElementsMatch(t, ProjectLocalPackages("example.com/hexagonal", pkgs, dir, nil), ProjectLocalPackages("example.com/hexagonal", pkgs, ".", nil))
 }
 
 // A sibling directory sharing a name prefix ("/tmp/app2" vs "/tmp/app") must not
@@ -115,7 +117,7 @@ func TestProjectLocalPackages_SiblingPrefixNotIncluded(t *testing.T) {
 		{PkgPath: "example.com/app2/outside", GoFiles: []string{filepath.Join("/tmp", "app2", "outside", "y.go")}},
 	}
 
-	local := ProjectLocalPackages(pkgs, filepath.Join("/tmp", "app"), nil)
+	local := ProjectLocalPackages(testModule, pkgs, filepath.Join("/tmp", "app"), nil)
 
 	assert.Equal(t, []string{"example.com/app/inside"}, local)
 }
@@ -186,7 +188,7 @@ func TestLayerViolations_DeclaredComponentNameWinsOverGuessedLayer(t *testing.T)
 				{Name: tt.componentName, In: []string{"adapter/**"}, MayDependOn: []string{"domain"}},
 			}
 
-			violations := LayerViolations(layerGraph(adapterPkg, servicePkg), components)
+			violations := LayerViolations(testModule, layerGraph(adapterPkg, servicePkg), components)
 
 			require.Len(t, violations, 1, "adapter imports service, which is not in may_depend_on")
 			assert.Equal(t, "dependency", violations[0].Rule)
@@ -222,7 +224,7 @@ func TestLayerViolations_InferredLayerDoesNotBorrowComponentRules(t *testing.T) 
 	// The unclaimed package imports an adapter. If it had borrowed the domain
 	// component's rules this would be reported as "domain must not depend on
 	// adapters" — a rule that was never declared for it.
-	violations := LayerViolations(layerGraph(unclaimed, "example.com/app/adapter/db"), components)
+	violations := LayerViolations(testModule, layerGraph(unclaimed, "example.com/app/adapter/db"), components)
 
 	assert.Empty(t, violations, "an unclaimed package must not be enforced as a component")
 }
@@ -230,7 +232,7 @@ func TestLayerViolations_InferredLayerDoesNotBorrowComponentRules(t *testing.T) 
 // With no components declared at all, guessLayer remains the only signal — that is
 // the analyze path, and it must keep working.
 func TestLayerViolations_InferredLayersStillUsedWithoutComponents(t *testing.T) {
-	layers := mapLayers(layerGraph("example.com/app/adapter/db", "example.com/app/domain/order"), nil)
+	layers := mapLayers(testModule, layerGraph("example.com/app/adapter/db", "example.com/app/domain/order"), nil)
 	assert.Equal(t, "adapters", layers["example.com/app/adapter/db"])
 	assert.Equal(t, "domain", layers["example.com/app/domain/order"])
 }
@@ -244,14 +246,14 @@ func TestLayerViolations_IgnoresPackagesNoComponentClaims(t *testing.T) {
 		{Name: "service", In: []string{"service/**"}, MayDependOn: []string{"domain"}},
 	}
 
-	violations := LayerViolations(layerGraph("example.com/app/adapter/httphandler", "example.com/app/service/order"), components)
+	violations := LayerViolations(testModule, layerGraph("example.com/app/adapter/httphandler", "example.com/app/service/order"), components)
 
 	assert.Empty(t, violations)
 }
 
 // With no components declared at all there are no rules to enforce.
 func TestLayerViolations_NoComponentsDeclared(t *testing.T) {
-	assert.Empty(t, LayerViolations(layerGraph("example.com/app/adapter/httphandler", "example.com/app/domain/order"), nil))
+	assert.Empty(t, LayerViolations(testModule, layerGraph("example.com/app/adapter/httphandler", "example.com/app/domain/order"), nil))
 }
 
 // A leading "./" means project-relative, as everywhere else verikt reads a
@@ -259,6 +261,13 @@ func TestLayerViolations_NoComponentsDeclared(t *testing.T) {
 // so a component written "./internal/domain/**" claimed nothing and every
 // package in it was reported as an orphan.
 func TestMatchesAnyRule_LeadingDotSlash(t *testing.T) {
-	assert.True(t, matchesAnyRule("example.com/app/internal/domain", []string{"./internal/domain/**"}))
-	assert.False(t, matchesAnyRule("example.com/app/internal/adapter", []string{"./internal/domain/**"}))
+	assert.True(t, matchesAny(testModule, "example.com/app/internal/domain", []string{"./internal/domain/**"}))
+	assert.False(t, matchesAny(testModule, "example.com/app/internal/adapter", []string{"./internal/domain/**"}))
+}
+
+// `verikt check` reads a pattern from the root of the project too.
+func TestAPatternDoesNotMatchDeeperInTheProject(t *testing.T) {
+	assert.True(t, matchesAny(testModule, testModule+"/billing/db", []string{"billing/**"}))
+	assert.False(t, matchesAny(testModule, testModule+"/internal/billing", []string{"billing/**"}))
+	assert.True(t, matchesAny(testModule, testModule, []string{"."}))
 }

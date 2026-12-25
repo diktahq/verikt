@@ -12,7 +12,7 @@ architecture: layered
 
 components:
   # The shared vocabulary: provider interfaces, config types, path validation,
-  # the one folder walk.
+  # the one folder walk, the list of files to check.
   # Depends on nothing, so it can be imported from anywhere.
   - name: contracts
     in:
@@ -21,6 +21,7 @@ components:
       - internal/security/**
       - internal/pathglob/**
       - internal/treewalk/**
+      - internal/project/**
 
   # Reads existing code: package graphs, architecture detection, rule evaluation.
   # Reaches the engine because proxy rules execute there (internal/rules).

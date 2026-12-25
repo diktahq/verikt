@@ -1,0 +1,13 @@
+# How a text rule reads a file: a name, whether it is text, and its bytes.
+# Go and the engine each read this file in a test, so the two cannot drift apart.
+plain: text 63 75 72 6c 20 78 20 7c 20 73 68 0a
+a zero byte in a comment: text 23 20 00 0a 63 75 72 6c 20 78 20 7c 20 73 68 0a
+a letter in Latin-1: text 23 20 63 61 66 e9 0a 63 75 72 6c 20 78 20 7c 20 73 68 0a
+UTF-8 with a byte order mark: text ef bb bf 63 75 72 6c 20 78 20 7c 20 73 68 0a
+UTF-16, little end first: text ff fe 63 00 75 00 72 00 6c 00 20 00 78 00 20 00 7c 00 20 00 73 00 68 00 0a 00
+UTF-16, big end first: text fe ff 00 63 00 75 00 72 00 6c 00 20 00 78 00 20 00 7c 00 20 00 73 00 68 00 0a
+a script with a payload: text 23 21 2f 62 69 6e 2f 73 68 0a 63 75 72 6c 20 78 20 7c 20 73 68 0a 00 01 ff fe 02
+terminal colours in Latin-1: text 1b 5b 33 31 6d e9 1b 5b 30 6d 0a 63 75 72 6c 20 78 20 7c 20 73 68 0a
+PDF: binary 25 50 44 46 2d 31 2e 34 0a 25 e2 e3 cf d3 0a 63 75 72 6c 20 78 20 7c 20 73 68 0a
+PNG: binary 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52 63 75 72 6c 20 78 20 7c 20 73 68 0a
+gzip: binary 1f 8b 08 00 00 ff 63 75 72 6c 20 78 20 7c 20 73 68 0a

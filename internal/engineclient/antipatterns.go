@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // AntiPattern mirrors checker.AntiPattern but lives here to avoid import cycles.
@@ -26,7 +27,7 @@ type AntiPatternResult struct {
 //
 // The checker.AntiPatternClient interface is satisfied by wrapping this in an adapter
 // so that the checker package does not import engineclient directly.
-func (c *Client) CheckAntiPatterns(projectPath string, detectors []string) (findings []AntiPatternResult, filesAnalysed []string, err error) {
+func (c *Client) CheckAntiPatterns(p project.Project, detectors []string) (findings []AntiPatternResult, filesAnalysed []string, err error) {
 	rule := &pb.Rule{
 		Id:       "anti-patterns",
 		Severity: pb.Severity_WARNING,
@@ -39,7 +40,7 @@ func (c *Client) CheckAntiPatterns(projectPath string, detectors []string) (find
 		},
 	}
 
-	result, err := c.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := c.Check(context.Background(), p, []*pb.Rule{rule})
 	if err != nil {
 		return nil, nil, fmt.Errorf("engine anti-pattern check: %w", err)
 	}

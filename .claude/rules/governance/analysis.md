@@ -21,10 +21,10 @@ _fingerprint: "1654f7d9cd89674b9b7a670520797f873935c6a669f66cf111999c031f8422f6"
 
 [edikt:directives:start]: #
 - A symlinked `vendor/` or `node_modules/` MUST NEVER produce orphan violations. (ref: INV-002)
-- `detectOrphanPackagesFS`, `ExpandScope` and any future filesystem walkers MUST check `d.Type()&fs.ModeSymlink != 0` and skip the entry before any `d.IsDir()` filter, testing the type alone. (ref: INV-002)
-- In the Rust engine, every walker MUST check `entry.file_type()?.is_symlink()` and skip the entry, because `path.is_dir()` follows symlinks and reads files outside the project. (ref: INV-002) *(manual)*
+- In Go, `internal/treewalk` MUST be the only code that lists or walks folders, and it MUST leave out every symlink by `d.Type()&fs.ModeSymlink != 0` before any `d.IsDir()` filter, testing the type alone. (ref: INV-002)
+- The Rust engine MUST NOT list or walk a folder: it reads the files that Go names in `target_files`, and drops one that a symlink leads out of the project. (ref: INV-002) *(manual)*
 [edikt:directives:end]: #
-[edikt:directives:sha256]: # 658f73cc12310eb19be579cf07794e7d65a8b47528d74559e0143fc12004f30a
+[edikt:directives:sha256]: # 1bc6e2115af3622cfa5249a96d65ea9bc85e0af9b846a3fef7649642eee7dfe2
 
 [edikt:prohibitions:start]: #
 ## Prohibitions
@@ -32,6 +32,6 @@ _fingerprint: "1654f7d9cd89674b9b7a670520797f873935c6a669f66cf111999c031f8422f6"
 [edikt:prohibitions:sha256]: # d1674c1aa2f4ae7fc34cf204ceb23231e28fd1079e0e67b5feb3c15769f40b24
 
 [edikt:manual:start]: #
-- In the Rust engine, every walker MUST check `entry.file_type()?.is_symlink()` and skip the entry, because `path.is_dir()` follows symlinks and reads files outside the project. (ref: INV-002)
+- The Rust engine MUST NOT list or walk a folder: it reads the files that Go names in `target_files`, and drops one that a symlink leads out of the project. (ref: INV-002)
 [edikt:manual:end]: #
-[edikt:manual:sha256]: # 52cced6f79caf2c71bf5772bb9e5c53d45aa542a9ee3dd6c39a0bf8c67b6ed6a
+[edikt:manual:sha256]: # dfc45709c38ffbd62cdd74c1124c48fcde4ad63ec9a24f45b4eed749704cb5f5

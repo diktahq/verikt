@@ -1,9 +1,9 @@
-use crate::import_graph::collect_go_files;
+use crate::import_graph::go_sources;
 use crate::pb::{
     self, CheckComplete, CheckRequest, EngineResponse, Finding, RuleStatus,
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
-use crate::walk::read_text;
+use crate::sources::read_code;
 use std::path::PathBuf;
 use std::time::Instant;
 use tree_sitter::{Node, Parser};
@@ -32,7 +32,7 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
         return vec![];
     }
 
-    let mut sources = collect_go_files(&project, &req.target_files);
+    let mut sources = go_sources(&project, &req.target_files);
 
     let mut responses: Vec<EngineResponse> = Vec::new();
     let mut findings_total = 0u32;
@@ -48,7 +48,7 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
         };
 
         for file_path in &sources.files.clone() {
-            let Some(content) = read_text(file_path) else {
+            let Some(content) = read_code(file_path) else {
                 continue; // not marked as analysed, so the client reports it
             };
             let rel_file = file_path
@@ -56,11 +56,6 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
                 .unwrap_or(file_path)
                 .to_string_lossy()
                 .replace('\\', "/");
-
-            // Skip test files.
-            if rel_file.ends_with("_test.go") {
-                continue;
-            }
 
             let source = content.as_bytes();
             let mut parser = Parser::new();
@@ -198,6 +193,7 @@ pub fn handle_metric_check(req: &CheckRequest) -> Vec<EngineResponse> {
             duration_ms,
             rule_statuses,
             files_analysed: sources.analysed(),
+            ..Default::default()
         })),
     });
 

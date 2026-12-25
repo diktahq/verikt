@@ -25,7 +25,7 @@ func TestExpandScope_SkipsSymlinks(t *testing.T) {
 	// Create symlink: root/linked -> external
 	require.NoError(t, os.Symlink(external, filepath.Join(root, "linked")))
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, root, nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, root, nil)
 	require.NoError(t, err)
 
 	// Should find src/main.go but NOT linked/external.go.

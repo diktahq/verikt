@@ -52,9 +52,9 @@ func TestDeclaredComponentsAreMatchedByGlobNotByDirectoryExistence(t *testing.T)
 				Components: []config.Component{{Name: "claimed", In: []string{pattern}}},
 			}
 
-			require.Empty(t, detectMissingComponents(cfg, root),
+			require.Empty(t, detectMissingComponents(cfg, opened(t, cfg, root)),
 				"pattern %q matches source directories, so the component is not missing", pattern)
-			require.Equal(t, 1, countCoveredComponents(cfg, root))
+			require.Equal(t, 1, countCoveredComponents(cfg, opened(t, cfg, root)))
 		})
 	}
 }
@@ -69,12 +69,12 @@ func TestComponentMatchingNoSourceDirectoryIsReported(t *testing.T) {
 		Components: []config.Component{{Name: "absent", In: []string{"internal/transport/**"}}},
 	}
 
-	violations := detectMissingComponents(cfg, root)
+	violations := detectMissingComponents(cfg, opened(t, cfg, root))
 	require.Len(t, violations, 1)
 	require.Equal(t, "missing_component", violations[0].Rule)
 	require.Equal(t, "error", violations[0].Severity,
 		"no directory matches the component at all — the shape is not implemented")
-	require.Equal(t, 0, countCoveredComponents(cfg, root))
+	require.Equal(t, 0, countCoveredComponents(cfg, opened(t, cfg, root)))
 }
 
 // A Go project with a TypeScript frontend under web/ declares a "web" component
@@ -98,20 +98,20 @@ func TestComponentWithADirectoryButNoSourceIsAWarning(t *testing.T) {
 		},
 	}
 
-	violations := detectMissingComponents(cfg, root)
+	violations := detectMissingComponents(cfg, opened(t, cfg, root))
 	require.Len(t, violations, 1)
 	require.Contains(t, violations[0].Message, `"web"`,
 		"the domain component has Go source, so web is the only one reported")
 	require.Equal(t, "warning", violations[0].Severity,
 		"the directory exists and the declaration is accurate; verikt just cannot enforce Go rules for it")
 	require.Contains(t, violations[0].Message, "holds no go source")
-	require.Equal(t, 1, countCoveredComponents(cfg, root),
+	require.Equal(t, 1, countCoveredComponents(cfg, opened(t, cfg, root)),
 		"only the component with Go source counts as covered")
 }
 
 // The defect was not that one matcher was wrong, but that two disagreed: the
 // same catch-all component claimed every package for orphan detection while
-// coverage saw it claim nothing. Both now use graph.MatchesComponent, so the
+// coverage saw it claim nothing. Both now use Component.Holds, so the
 // contradiction is unrepresentable — pinned here because it is the property
 // that matters, not either detector's answer in isolation.
 func TestCoverageAndOrphanDetectionAgree(t *testing.T) {
@@ -125,8 +125,8 @@ func TestCoverageAndOrphanDetectionAgree(t *testing.T) {
 				Components:   []config.Component{{Name: "claimed", In: []string{pattern}}},
 			}
 
-			claimsSomething := countCoveredComponents(cfg, root) > 0
-			orphans := detectOrphanPackagesFS(cfg, root)
+			claimsSomething := countCoveredComponents(cfg, opened(t, cfg, root)) > 0
+			orphans := detectOrphanPackages(cfg, opened(t, cfg, root))
 			claimsEverything := len(orphans) == 0
 
 			require.True(t, claimsSomething,
@@ -154,6 +154,6 @@ func TestDirectoryHoldingOnlyTestFilesIsNotCoverage(t *testing.T) {
 		Components: []config.Component{{Name: "transport", In: []string{"internal/transport/**"}}},
 	}
 
-	require.Len(t, detectMissingComponents(cfg, root), 1,
+	require.Len(t, detectMissingComponents(cfg, opened(t, cfg, root)), 1,
 		"a directory containing only _test.go files holds no source the detectors see")
 }
