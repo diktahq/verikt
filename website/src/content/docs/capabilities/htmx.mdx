@@ -13,7 +13,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 **Go**
 
-- `HTMXMiddleware` and `IsHTMXRequest(r)`, which tell an HTMX request from a page load
+- `IsHTMXRequest(r)`, which tells an HTMX request from a page load, and `HTMXMiddleware`, which has caches keep the two answers apart
 - `SetHTMXTrigger` and `SetHTMXRedirect`, which set the response headers
 - `views/partials/counter.templ`, an example of a partial
 
@@ -42,5 +42,5 @@ verikt add htmx
 <CardGrid>
   <Card title="templ" href="/capabilities/templ/">Type-safe Go HTML templating with templ — server-rendered components.</Card>
   <Card title="static-assets" href="/capabilities/static-assets/">Static file serving with embedded assets and cache headers.</Card>
-  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
 </CardGrid>

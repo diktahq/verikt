@@ -32,9 +32,13 @@ Use `rate-limiting` on any public-facing API to prevent abuse, brute-force attac
 
 ## Requirements & Suggestions
 
-**Requires:** in Go, [`http-api`](/capabilities/http-api/) and chi v5.5.0 or later for `middleware.GetClientIP`. A new project resolves a current chi; when you `verikt add rate-limiting` to a project that pins an older one, run `go get github.com/go-chi/chi/v5@latest` first. In TypeScript, Express or Fastify.
+**Requires in Go:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** none
+**Requires in TypeScript:** none
+
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`http-api`](/capabilities/http-api/)
 
 ## Add to Your Service
 
@@ -47,7 +51,7 @@ verikt add rate-limiting
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
-  <Card title="idempotency" href="/capabilities/idempotency/">Go: Idempotency key middleware that replays the stored response on a retry. TypeScript: Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="idempotency" href="/capabilities/idempotency/">**Go** Idempotency key middleware that replays the stored response on a retry.<br />**TypeScript** Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
 </CardGrid>

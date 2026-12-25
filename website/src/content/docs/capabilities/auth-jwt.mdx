@@ -108,9 +108,13 @@ For multi-tenant services, take the tenant ID from the verified token claims, no
 
 ## Requirements & Suggestions
 
-**Requires:** [`http-api`](/capabilities/http-api/) in Go. The TypeScript module has no requirements.
+**Requires in Go:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** none
+**Requires in TypeScript:** none
+
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`http-api`](/capabilities/http-api/)
 
 <Aside type="tip">
 Rate-limit your authentication and token-refresh endpoints. They're the primary target for credential stuffing attacks.
@@ -127,6 +131,6 @@ verikt add auth-jwt
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="cors" href="/capabilities/cors/">Go: CORS middleware with an allow-list of origins. TypeScript: CORS middleware for Express, Fastify or Hono.</Card>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Go: Token bucket rate limiting per client IP, as middleware for you to mount. TypeScript: Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
+  <Card title="cors" href="/capabilities/cors/">**Go** CORS middleware with an allow-list of origins.<br />**TypeScript** CORS middleware for Express, Fastify or Hono.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">**Go** Token bucket rate limiting per client IP, as middleware for you to mount.<br />**TypeScript** Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
 </CardGrid>

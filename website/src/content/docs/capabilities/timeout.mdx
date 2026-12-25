@@ -27,9 +27,13 @@ Without a deadline, a hung external call blocks a goroutine indefinitely. Under 
 
 ## Requirements & Suggestions
 
-**Requires:** [`http-api`](/capabilities/http-api/) in Go. The TypeScript wrapper has no requirements.
+**Requires in Go:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** [`observability`](/capabilities/observability/)
+**Requires in TypeScript:** none
+
+**Suggests in Go:** [`observability`](/capabilities/observability/)
+
+**Suggests in TypeScript:** none
 
 ## Add to Your Service
 
@@ -42,7 +46,7 @@ verikt add timeout
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Go: Circuit breaker for calls that can fail. TypeScript: Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
-  <Card title="retry" href="/capabilities/retry/">Go: Retry with exponential backoff and jitter. TypeScript: Exponential backoff via p-retry, for failures that pass.</Card>
-  <Card title="http-client" href="/capabilities/http-client/">Go: HTTP client with retry and timeout, and an opt-in circuit breaker. TypeScript: Typed fetch wrapper with a base URL, a timeout and error handling.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">**Go** Circuit breaker for calls that can fail.<br />**TypeScript** Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="retry" href="/capabilities/retry/">**Go** Retry with exponential backoff and jitter.<br />**TypeScript** Exponential backoff via p-retry, for failures that pass.</Card>
+  <Card title="http-client" href="/capabilities/http-client/">**Go** HTTP client with retry and timeout, and an opt-in circuit breaker.<br />**TypeScript** Typed fetch wrapper with a base URL, a timeout and error handling.</Card>
 </CardGrid>

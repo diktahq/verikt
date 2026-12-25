@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"bytes"
+	"cmp"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -57,11 +60,15 @@ func TestCapabilityPagesComeFromTheManifests(t *testing.T) {
 		require.NoError(t, err, "every capability needs a page on the website")
 		want, err := withGeneratedPart(string(current), generated)
 		require.NoError(t, err, page)
+		if name, isPage := strings.CutPrefix(page, websiteDocs+"capabilities/"); isPage {
+			want, err = withRelations(want, capabilityRelations(languages, strings.TrimSuffix(name, ".mdx")))
+			require.NoError(t, err, page)
+		}
 		want = withCardTexts(want, languages)
 		if want == string(current) {
 			continue
 		}
-		if os.Getenv(updateDocsWith) == "" {
+		if os.Getenv(updateDocsWith) != "1" {
 			t.Errorf("%s does not say what the capability.yaml files say: run `mise run capability-docs`", page)
 			continue
 		}
@@ -79,14 +86,115 @@ func withGeneratedPart(page, generated string) (string, error) {
 	return page[:at[3]] + "\n" + strings.TrimSpace(generated) + "\n\n" + page[at[4]:], nil
 }
 
-var capabilityCard = regexp.MustCompile(`(<Card title="[^"]*" href="/capabilities/([a-z0-9-]+)/">)[^<]*(</Card>)`)
+var relationsPart = regexp.MustCompile(`(?s)(\n## Requirements & Suggestions\n\n).*?(\n\n(?:## |<Aside))`)
+
+// withRelations writes what a capability requires and suggests under its heading, which
+// is typed by hand on the pages of the capabilities that have either.
+func withRelations(page, relations string) (string, error) {
+	at := relationsPart.FindStringSubmatchIndex(page)
+	switch {
+	case at == nil && relations == "":
+		return page, nil
+	case at == nil:
+		return "", errors.New("the page has no section Requirements & Suggestions")
+	case relations == "":
+		relations = "None."
+	}
+	return page[:at[3]] + relations + page[at[4]:], nil
+}
+
+// capabilityRelations returns the capabilities that name requires, suggests and refuses,
+// each with its reason if there is one.
+func capabilityRelations(languages []languageManifests, name string) string {
+	link := func(name string) string { return "[`" + name + "`](/capabilities/" + name + "/)" }
+	var lines, explained []string
+	reasons := map[string][]string{}
+	for _, relation := range capabilityRelationKinds {
+		var labels, texts []string
+		for _, language := range languages {
+			manifest, exists := language.manifests[name]
+			if !exists {
+				continue
+			}
+			var links []string
+			for _, other := range relation.of(manifest) {
+				links = append(links, link(other.Capability))
+				if other.Reason != "" {
+					if reasons[other.Capability] == nil {
+						explained = append(explained, other.Capability)
+					}
+					reasons[other.Capability] = append(reasons[other.Capability], " in "+language.label+": "+other.Reason)
+				}
+			}
+			labels, texts = append(labels, language.label), append(texts, cmp.Or(strings.Join(links, ", "), "none"))
+		}
+		if same := slices.Compact(slices.Clone(texts)); len(same) == 1 {
+			if same[0] != "none" {
+				lines = append(lines, "**"+relation.label+":** "+same[0])
+			}
+			continue
+		}
+		for i := range texts {
+			lines = append(lines, "**"+relation.label+" in "+labels[i]+":** "+texts[i])
+		}
+	}
+	var bullets []string
+	for _, other := range explained {
+		first, same := "", true
+		for i, reason := range reasons[other] {
+			_, text, _ := strings.Cut(reason, ": ")
+			if i == 0 {
+				first = text
+			}
+			same = same && text == first
+		}
+		if same {
+			reasons[other] = []string{": " + first}
+		}
+		for _, reason := range reasons[other] {
+			bullets = append(bullets, "- `"+other+"`"+reason)
+		}
+	}
+	if len(bullets) > 0 {
+		lines = append(lines, strings.Join(bullets, "\n"))
+	}
+	return strings.Join(lines, "\n\n")
+}
+
+var capabilityRelationKinds = []struct {
+	label string
+	of    func(*scaffold.CapabilityManifest) []scaffold.SuggestedCapability
+}{
+	{"Requires", func(m *scaffold.CapabilityManifest) []scaffold.SuggestedCapability { return withoutReason(m.Requires) }},
+	{"Suggests", func(m *scaffold.CapabilityManifest) []scaffold.SuggestedCapability { return m.Suggests }},
+	{"Conflicts with", func(m *scaffold.CapabilityManifest) []scaffold.SuggestedCapability { return withoutReason(m.Conflicts) }},
+}
+
+func withoutReason(names []string) []scaffold.SuggestedCapability {
+	all := make([]scaffold.SuggestedCapability, len(names))
+	for i, name := range names {
+		all[i].Capability = name
+	}
+	return all
+}
+
+var capabilityCard = regexp.MustCompile(`(<Card title="[^"]*" href="/capabilities/([a-z0-9-]+)/">)(?:[^<]|<br />)*(</Card>)`)
 
 // withCardTexts makes a card that links to a capability say what that capability
 // says of itself.
 func withCardTexts(page string, languages []languageManifests) string {
 	return capabilityCard.ReplaceAllStringFunc(page, func(card string) string {
 		parts := capabilityCard.FindStringSubmatch(card)
-		return parts[1] + perLanguage(languages, parts[2], descriptionOf) + "." + parts[3]
+		var lines []string
+		for _, language := range languages {
+			if manifest, exists := language.manifests[parts[2]]; exists {
+				lines = append(lines, "**"+language.label+"** "+manifest.Description+".")
+			}
+		}
+		if text := perLanguage(languages, parts[2], descriptionOf); !strings.HasPrefix(text, languages[0].label+": ") {
+			lines = []string{text + "."}
+		}
+		return parts[1] + strings.Join(lines, "<br />") + parts[3]
 	})
 }
 
@@ -162,35 +270,21 @@ func capabilityTables(languages []languageManifests) string {
 }
 
 func capabilityEntries(languages []languageManifests) string {
-	list := func(names []string) string {
-		quoted := make([]string, len(names))
-		for i, name := range names {
-			quoted[i] = "`" + name + "`"
-		}
-		return strings.Join(quoted, ", ")
-	}
-	relations := []struct {
-		label string
-		text  func(*scaffold.CapabilityManifest) string
-	}{
-		{"When to use it", whenToUseOf},
-		{"Requires", func(m *scaffold.CapabilityManifest) string { return list(m.Requires) }},
-		{"Suggests", func(m *scaffold.CapabilityManifest) string {
-			names := make([]string, len(m.Suggests))
-			for i, suggestion := range m.Suggests {
-				names[i] = suggestion.Capability
-			}
-			return list(names)
-		}},
-		{"Conflicts with", func(m *scaffold.CapabilityManifest) string { return list(m.Conflicts) }},
-	}
 	var b strings.Builder
 	for _, category := range scaffold.CapabilityCategories {
 		fmt.Fprintf(&b, "## %s\n\n", titleOf(category))
 		for _, name := range capabilityNamesIn(languages, category) {
 			fmt.Fprintf(&b, "### `%s`\n\n%s.\n\n", name, perLanguage(languages, name, descriptionOf))
-			for _, relation := range relations {
-				if text := perLanguage(languages, name, relation.text); text != "" {
+			fmt.Fprintf(&b, "**When to use it:** %s\n\n", perLanguage(languages, name, whenToUseOf))
+			for _, relation := range capabilityRelationKinds {
+				text := perLanguage(languages, name, func(m *scaffold.CapabilityManifest) string {
+					var quoted []string
+					for _, other := range relation.of(m) {
+						quoted = append(quoted, "`"+other.Capability+"`")
+					}
+					return strings.Join(quoted, ", ")
+				})
+				if text != "" {
 					fmt.Fprintf(&b, "**%s:** %s\n\n", relation.label, text)
 				}
 			}
@@ -238,13 +332,30 @@ func TestDocsStateTheRealTotals(t *testing.T) {
 	} {
 		data, err := os.ReadFile(filepath.Join(docsRoot, filepath.FromSlash(page)))
 		require.NoError(t, err)
-		stated := statedTotal.FindAllStringSubmatch(string(data), -1)
+		stated := statedTotal.FindAllStringSubmatchIndex(string(data), -1)
 		require.NotEmpty(t, stated, "%s states no total: take it off this list", page)
-		for _, total := range stated {
-			number, err := strconv.Atoi(total[1])
+		for _, at := range stated {
+			text := string(data[at[0]:at[1]])
+			number, err := strconv.Atoi(string(data[at[2]:at[3]]))
 			require.NoError(t, err)
-			assert.Contains(t, totals[total[2]], number, "%s says %q", page, total[0])
+			perLanguage := totals[string(data[at[4]:at[5]])]
+			// The total is that of the language the line named last, and Go where it names none. In
+			// a table the second column is TypeScript.
+			line := string(data[bytes.LastIndexByte(data[:at[0]], '\n')+1 : at[0]])
+			want := perLanguage[0]
+			if strings.HasSuffix(page, "typescript.mdx") || strings.LastIndex(line, "TypeScript") > strings.LastIndex(line, "Go") || strings.Count(line, "✅") == 2 {
+				want = perLanguage[len(perLanguage)-1]
+			}
+			assert.Equal(t, want, number, "%s says %q", page, text)
 		}
+	}
+}
+
+func TestTheSidebarListsEveryCapability(t *testing.T) {
+	sidebar, err := os.ReadFile(filepath.Join(docsRoot, "website", "astro.config.mjs"))
+	require.NoError(t, err)
+	for _, name := range capabilityNamesIn(documentedLanguages(t), "") {
+		assert.Contains(t, string(sidebar), "slug: 'capabilities/"+name+"'", "no reader finds the page of %s", name)
 	}
 }
 

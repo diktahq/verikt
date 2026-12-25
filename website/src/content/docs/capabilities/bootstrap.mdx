@@ -30,9 +30,13 @@ Use `bootstrap` alongside `platform` in any service where you want testable depe
 
 ## Requirements & Suggestions
 
-**Requires:** [`platform`](/capabilities/platform/)
+**Requires in Go:** [`platform`](/capabilities/platform/)
 
-**Suggests:** none
+**Requires in TypeScript:** none
+
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`platform`](/capabilities/platform/)
 
 ## Add to Your Service
 
@@ -45,7 +49,7 @@ verikt add bootstrap
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
-  <Card title="testing" href="/capabilities/testing/">Go: Test helpers and an example service test file. TypeScript: Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
-  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

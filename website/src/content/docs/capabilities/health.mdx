@@ -51,7 +51,9 @@ Any production service behind a load balancer or in Kubernetes needs health endp
 
 **Requires:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** [`observability`](/capabilities/observability/)
+**Suggests in Go:** [`observability`](/capabilities/observability/)
+
+**Suggests in TypeScript:** none
 
 ## Add to Your Service
 
@@ -64,7 +66,7 @@ verikt add health
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
-  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
-  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
 </CardGrid>

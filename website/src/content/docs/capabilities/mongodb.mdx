@@ -34,7 +34,11 @@ Use `mongodb` for document-oriented data, flexible schemas, or rapid prototyping
 
 ## Requirements & Suggestions
 
-**Suggests:** [`docker`](/capabilities/docker/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`docker`](/capabilities/docker/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** [`docker`](/capabilities/docker/)
+
+- `docker`: docker-compose runs a local MongoDB
 
 ## Add to Your Service
 
@@ -47,7 +51,7 @@ verikt add mongodb
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
+  <Card title="docker" href="/capabilities/docker/">**Go** Multi-stage Dockerfile and Docker Compose for local development.<br />**TypeScript** Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
   <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
-  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

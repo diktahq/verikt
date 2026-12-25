@@ -15,7 +15,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 - `config.Load`, with defaults, then a YAML file, then the environment
 - `lifecycle.App`, which starts what you `Register` and runs the `OnShutdown` hooks when the service stops
-- `NewLogger` on `slog`, with `RedactHandler`, which hides secrets and personal data in log output
+- `NewLogger` on `slog`, with `RedactHandler`, which hides the values of fields with exactly these names: `api_key`, `password`, `secret`, `token`, `authorization`, `cookie`, `session`, `email`, `phone`, `card_number`, `ssn` and `tax_id`. Add your own to `RedactConfig`
 - `InitProvider`, OpenTelemetry with OTLP/gRPC export, started by `bootstrap`
 - `.air.toml` for live reload
 
@@ -34,7 +34,9 @@ Add `platform` to any production service — it's the foundation everything else
 
 ## Requirements & Suggestions
 
-**Suggests:** [`bootstrap`](/capabilities/bootstrap/)
+**Suggests in Go:** [`bootstrap`](/capabilities/bootstrap/)
+
+**Suggests in TypeScript:** [`bootstrap`](/capabilities/bootstrap/), [`observability`](/capabilities/observability/)
 
 <Aside type="caution">
 Do not combine `platform` with `graceful`. `graceful` declares the conflict, and `platform` includes its own shutdown manager.
@@ -51,7 +53,7 @@ verikt add platform
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="bootstrap" href="/capabilities/bootstrap/">Go: Thin main.go, with all dependency wiring in internal/bootstrap. TypeScript: Thin index.ts that starts the server with the config and logger you selected.</Card>
-  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="bootstrap" href="/capabilities/bootstrap/">**Go** Thin main.go, with all dependency wiring in internal/bootstrap.<br />**TypeScript** Thin index.ts that starts the server with the config and logger you selected.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
   <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
 </CardGrid>

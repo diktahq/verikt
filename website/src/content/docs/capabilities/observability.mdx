@@ -18,7 +18,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 **TypeScript**
 
-- `src/infrastructure/telemetry/tracing.ts`, which starts `@opentelemetry/sdk-node` with the automatic Node instrumentation and exports traces over OTLP/HTTP. There are no metrics
+- `src/infrastructure/telemetry/tracing.ts`, which starts `@opentelemetry/sdk-node` with the automatic Node instrumentation and exports traces over OTLP/HTTP. The scripts `start` and `dev`, and the image of `docker`, load it before the service with `node --import`. There are no metrics
 
 {/* end of the generated part */}
 
@@ -34,7 +34,9 @@ Logs tell you what happened to one request. Add `observability` when you need re
 
 ## Requirements & Suggestions
 
-**Suggests:** [`health`](/capabilities/health/)
+**Suggests in Go:** [`health`](/capabilities/health/)
+
+**Suggests in TypeScript:** [`platform`](/capabilities/platform/), [`request-id`](/capabilities/request-id/)
 
 ## Add to Your Service
 
@@ -47,7 +49,7 @@ verikt add observability
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="request-id" href="/capabilities/request-id/">Go: Request ID middleware with context propagation. TypeScript: UUID per request via AsyncLocalStorage — propagated across the full call chain.</Card>
+  <Card title="request-id" href="/capabilities/request-id/">**Go** Request ID middleware with context propagation.<br />**TypeScript** UUID per request via AsyncLocalStorage — propagated across the full call chain.</Card>
   <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
-  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
 </CardGrid>

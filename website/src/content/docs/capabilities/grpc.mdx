@@ -27,6 +27,10 @@ Use `grpc` for internal microservice communication where you need strong typing,
 
 **Suggests:** [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/), [`linting`](/capabilities/linting/), [`docker`](/capabilities/docker/)
 
+- `health`: Load balancers and orchestrators probe health endpoints before routing traffic
+- `platform`: Production services need config loading, structured logging and graceful shutdown
+- `docker`: Builds the service from a Dockerfile and runs it with docker-compose on localhost:9090
+
 ## Add to Your Service
 
 ```bash
@@ -38,7 +42,7 @@ verikt add grpc
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
-  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
   <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
 </CardGrid>

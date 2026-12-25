@@ -157,6 +157,8 @@ export default defineConfig({
 								{ label: 's3', slug: 'capabilities/s3' },
 								{ label: 'migrations', slug: 'capabilities/migrations' },
 								{ label: 'repository', slug: 'capabilities/repository' },
+								{ label: 'sqlc', slug: 'capabilities/sqlc' },
+								{ label: 'squirrel', slug: 'capabilities/squirrel' },
 							],
 						},
 						{

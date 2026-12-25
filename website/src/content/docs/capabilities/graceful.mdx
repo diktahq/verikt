@@ -32,9 +32,13 @@ Use `graceful` when you need controlled shutdown without the full `platform` cap
 
 ## Requirements & Suggestions
 
-**Suggests:** [`health`](/capabilities/health/)
+**Suggests in Go:** [`health`](/capabilities/health/)
 
-**Conflicts with:** [`platform`](/capabilities/platform/)
+**Suggests in TypeScript:** [`http-api`](/capabilities/http-api/)
+
+**Conflicts with in Go:** [`platform`](/capabilities/platform/)
+
+**Conflicts with in TypeScript:** none
 
 ## Add to Your Service
 
@@ -47,7 +51,7 @@ verikt add graceful
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="platform" href="/capabilities/platform/">Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino.</Card>
-  <Card title="worker" href="/capabilities/worker/">Go: Pool that runs long-lived jobs in goroutines until shutdown. TypeScript: Background job processing via BullMQ (Redis-backed), with typed jobs.</Card>
-  <Card title="kafka-consumer" href="/capabilities/kafka-consumer/">Go: Kafka consumer group with a handler per topic. TypeScript: kafkajs consumer group — typed message handlers and a shutdown function.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="worker" href="/capabilities/worker/">**Go** Pool that runs long-lived jobs in goroutines until shutdown.<br />**TypeScript** Background job processing via BullMQ (Redis-backed), with typed jobs.</Card>
+  <Card title="kafka-consumer" href="/capabilities/kafka-consumer/">**Go** Kafka consumer group with a handler per topic.<br />**TypeScript** kafkajs consumer group — typed message handlers and a shutdown function.</Card>
 </CardGrid>

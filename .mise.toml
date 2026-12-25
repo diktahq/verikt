@@ -71,12 +71,6 @@ run = ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings", "cargo 
 # The self-check lives in release-check because it needs a freshly built engine: a debt
 # baseline measured against a stale embedded engine was once 4 findings short, and the
 # run still passed, so nothing signalled the gap.
-# The texts about a capability live in its capability.yaml. This writes them into the
-# pages that repeat them; `verify` fails while a page says something else.
-[tasks.capability-docs]
-description = "Write the capability pages from the capability.yaml files"
-run = "VERIKT_UPDATE_DOCS=1 go test -count=1 -run TestCapabilityPagesComeFromTheManifests ./internal/cli"
-
 [tasks.verify]
 description = "Fast gates for development (pre-push): build, vet, format, tidy, tests, lint, installer"
 run = """
@@ -87,7 +81,7 @@ go build ./...
 go vet ./...
 test -z "$(gofmt -l internal cmd providers | grep -v experiment/testdata || true)"
 go mod tidy -diff
-go test ./...
+env -u VERIKT_UPDATE_DOCS go test ./...
 golangci-lint run
 
 echo '── the rules in .verikt/rules ──'
@@ -99,6 +93,12 @@ bash scripts/install_test.sh
 
 echo '── fast gates passed (run `mise run release-check` before a release) ──'
 """
+
+# The texts about a capability live in its capability.yaml. This writes them into the
+# pages that repeat them; `verify` fails while one of those parts says something else.
+[tasks.capability-docs]
+description = "Write the capability pages from the capability.yaml files"
+run = "VERIKT_UPDATE_DOCS=1 go test -count=1 -run TestCapabilityPagesComeFromTheManifests ./internal/cli"
 
 # The full suite, run before tagging a release. It rebuilds the engine, runs the
 # race detector, compiles 44 freshly scaffolded Go projects, builds, lints and

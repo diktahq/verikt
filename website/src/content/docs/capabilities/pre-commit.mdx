@@ -25,6 +25,12 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 Use `pre-commit` to catch issues before they reach the pull request. Fast local feedback is cheaper than CI feedback — pre-commit runs in seconds and blocks commits that would fail CI anyway.
 
+## Requirements & Suggestions
+
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`linting`](/capabilities/linting/)
+
 ## Add to Your Service
 
 ```bash
@@ -36,7 +42,7 @@ verikt add pre-commit
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="linting" href="/capabilities/linting/">Go: golangci-lint configuration with a curated set of linters. TypeScript: ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
-  <Card title="testing" href="/capabilities/testing/">Go: Test helpers and an example service test file. TypeScript: Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
-  <Card title="ci-github" href="/capabilities/ci-github/">Go: GitHub issue templates and pull request template. TypeScript: GitHub Actions workflow with type check, tests, lint and build.</Card>
+  <Card title="linting" href="/capabilities/linting/">**Go** golangci-lint configuration with a curated set of linters.<br />**TypeScript** ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="ci-github" href="/capabilities/ci-github/">**Go** GitHub issue templates and pull request template.<br />**TypeScript** GitHub Actions workflow with type check, tests, lint and build.</Card>
 </CardGrid>

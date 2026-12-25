@@ -28,7 +28,13 @@ Use `sqlite` for embedded databases, single-binary deployments, testing, or scen
 
 ## Requirements & Suggestions
 
-**Suggests:** [`migrations`](/capabilities/migrations/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`migrations`](/capabilities/migrations/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** none
+
+**Conflicts with in Go:** none
+
+**Conflicts with in TypeScript:** [`postgres`](/capabilities/postgres/), [`mysql`](/capabilities/mysql/)
 
 ## Add to Your Service
 
@@ -41,7 +47,7 @@ verikt add sqlite
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="migrations" href="/capabilities/migrations/">Go: PostgreSQL migrations with golang-migrate. TypeScript: An empty migrations folder for Prisma or Drizzle.</Card>
-  <Card title="repository" href="/capabilities/repository/">Go: Generic repository interfaces using Go generics. TypeScript: Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
-  <Card title="testing" href="/capabilities/testing/">Go: Test helpers and an example service test file. TypeScript: Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">**Go** PostgreSQL migrations with golang-migrate.<br />**TypeScript** An empty migrations folder for Prisma or Drizzle.</Card>
+  <Card title="repository" href="/capabilities/repository/">**Go** Generic repository interfaces using Go generics.<br />**TypeScript** Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
 </CardGrid>

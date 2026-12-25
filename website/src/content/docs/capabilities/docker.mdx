@@ -17,7 +17,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 - `docker-compose.yml` with the app service and one container per selected backing capability: `mysql`, `postgres`, `redis`, `mongodb`, `kafka-consumer` (Kafka) and `mailpit`
 - Every port published on `127.0.0.1` only, because these containers run with fixed development passwords or no authentication
 - A `.dockerignore` that keeps `.env` and `.git` out of the build context
-- `.env.example` with settings for running the service on your machine against these containers, under the names the `platform` config reads
+- `.env.example`, which with `bootstrap` lists the settings for running the service on your machine against these containers, under the names the `platform` config reads. Without `bootstrap` the service reads none
 
 **TypeScript**
 
@@ -36,7 +36,9 @@ Use `docker` whenever your service depends on external infrastructure — databa
 
 ## Requirements & Suggestions
 
-**Suggests:** [`linting`](/capabilities/linting/)
+**Suggests in Go:** [`linting`](/capabilities/linting/)
+
+**Suggests in TypeScript:** none
 
 ## Add to Your Service
 
@@ -49,8 +51,8 @@ verikt add docker
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
-  <Card title="redis" href="/capabilities/redis/">Go: Redis client with go-redis and a startup ping. TypeScript: Redis via ioredis — typed client with connection management.</Card>
-  <Card title="mongodb" href="/capabilities/mongodb/">Go: MongoDB connection and repository pattern using official Go driver. TypeScript: MongoDB via Mongoose — connect and disconnect helpers.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">**Go** PostgreSQL connection pool with pgx v5 and a startup ping.<br />**TypeScript** PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="redis" href="/capabilities/redis/">**Go** Redis client with go-redis and a startup ping.<br />**TypeScript** Redis via ioredis — typed client with connection management.</Card>
+  <Card title="mongodb" href="/capabilities/mongodb/">**Go** MongoDB connection and repository pattern using official Go driver.<br />**TypeScript** MongoDB via Mongoose — connect and disconnect helpers.</Card>
   <Card title="ci-gitlab" href="/capabilities/ci-gitlab/">GitLab CI configuration with lint, test and build stages.</Card>
 </CardGrid>

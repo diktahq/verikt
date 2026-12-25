@@ -25,7 +25,7 @@ Where Kafka is the wrong tool: if your use case is simple task queuing with no o
 
 - `NewConsumer(ConsumerConfig, logger)`, a consumer on [franz-go](https://github.com/twmb/franz-go) bound to a consumer group and a set of topics
 - `RegisterHandler(topic, handler)`, which maps a topic to a `Handler` with one method, `Handle(ctx, *kgo.Record) error`
-- `Run(ctx)`, the poll loop. It returns when the context is cancelled, and marks a record's offset only after its handler returns nil. `Close()` shuts the client down without draining
+- `Run(ctx)`, the poll loop. It returns when the context is cancelled, and commits the offsets of a batch after its handlers have run. A record whose handler returns an error is logged and not read again, so retry inside the handler. `Close()` shuts the client down without draining
 
 **TypeScript**
 
@@ -56,7 +56,7 @@ consumer.RegisterHandler("orders.placed", kafkahandler.HandlerFunc(
 
 A record with no registered handler is logged with a warning and skipped. A handler error is logged with the topic, partition, and offset, and the loop moves on. The consumer does not retry it and does not write it anywhere else.
 
-After each fetch the loop calls `CommitUncommittedOffsets`, which commits every record the fetch returned, failed ones included. The handler skips `MarkCommitRecords` for a failure, but franz-go ignores that call unless the client sets `AutoCommitMarks`, which this one does not. So a failed record is committed as soon as its fetch finishes, and it is not redelivered. If you need failed records kept for another attempt, write them to your own store inside the handler before it returns.
+After each fetch the loop calls `CommitUncommittedOffsets`, which commits every record the fetch returned, failed ones included. So a failed record is committed as soon as its fetch finishes, and it is not redelivered. If you need failed records kept for another attempt, write them to your own store inside the handler before it returns.
 
 ## TypeScript Implementation
 
@@ -96,9 +96,14 @@ If your consumer writes to a database and then publishes events, the [outbox](/c
 
 ## Requirements & Suggestions
 
-**Suggests:** [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/), [`linting`](/capabilities/linting/), [`docker`](/capabilities/docker/)
+**Suggests in Go:** [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/), [`linting`](/capabilities/linting/), [`docker`](/capabilities/docker/)
 
-In TypeScript the wizard suggests a different set: [`graceful`](/capabilities/graceful/), [`platform`](/capabilities/platform/), [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/), [`linting`](/capabilities/linting/), [`ci-github`](/capabilities/ci-github/)
+**Suggests in TypeScript:** [`graceful`](/capabilities/graceful/), [`platform`](/capabilities/platform/), [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/), [`linting`](/capabilities/linting/), [`ci-github`](/capabilities/ci-github/)
+
+- `health`: Load balancers and orchestrators probe health endpoints before routing traffic
+- `platform` in Go: Production services need config loading, structured logging and graceful shutdown
+- `platform` in TypeScript: Validated env config and structured logging with pino
+- `docker`: docker-compose runs a local Kafka broker for the consumer
 
 ## Add to Your Service
 
@@ -111,8 +116,8 @@ verikt add kafka-consumer
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="graceful" href="/capabilities/graceful/">Go: Shutdown manager for services without the platform capability. TypeScript: SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit.</Card>
-  <Card title="outbox" href="/capabilities/outbox/">Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor.</Card>
-  <Card title="idempotency" href="/capabilities/idempotency/">Go: Idempotency key middleware that replays the stored response on a retry. TypeScript: Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
-  <Card title="observability" href="/capabilities/observability/">Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="graceful" href="/capabilities/graceful/">**Go** Shutdown manager for services without the platform capability.<br />**TypeScript** SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">**Go** Transactional outbox: an event is stored first and published by a relay.<br />**TypeScript** Transactional outbox: an event is stored first and published by a polling processor.</Card>
+  <Card title="idempotency" href="/capabilities/idempotency/">**Go** Idempotency key middleware that replays the stored response on a retry.<br />**TypeScript** Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

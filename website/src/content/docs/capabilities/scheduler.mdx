@@ -35,7 +35,9 @@ Without `bootstrap`, call `Run(ctx)`. It starts every task and returns once `ctx
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`worker`](/capabilities/worker/)
+**Suggests in Go:** [`observability`](/capabilities/observability/), [`worker`](/capabilities/worker/)
+
+**Suggests in TypeScript:** [`graceful`](/capabilities/graceful/)
 
 ## Add to Your Service
 
@@ -48,7 +50,7 @@ verikt add scheduler
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="outbox" href="/capabilities/outbox/">Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor.</Card>
-  <Card title="worker" href="/capabilities/worker/">Go: Pool that runs long-lived jobs in goroutines until shutdown. TypeScript: Background job processing via BullMQ (Redis-backed), with typed jobs.</Card>
-  <Card title="graceful" href="/capabilities/graceful/">Go: Shutdown manager for services without the platform capability. TypeScript: SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">**Go** Transactional outbox: an event is stored first and published by a relay.<br />**TypeScript** Transactional outbox: an event is stored first and published by a polling processor.</Card>
+  <Card title="worker" href="/capabilities/worker/">**Go** Pool that runs long-lived jobs in goroutines until shutdown.<br />**TypeScript** Background job processing via BullMQ (Redis-backed), with typed jobs.</Card>
+  <Card title="graceful" href="/capabilities/graceful/">**Go** Shutdown manager for services without the platform capability.<br />**TypeScript** SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit.</Card>
 </CardGrid>

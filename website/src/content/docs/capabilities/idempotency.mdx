@@ -13,8 +13,8 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 **Go**
 
-- `Idempotency(store, scope, logger)`, middleware that replays a stored response only for the same caller, method, path and `Idempotency-Key`
-- `NewMemoryIdempotencyStore()`, an in-memory store with expiry, an entry cap, and a 1 MiB cap on each stored response
+- `Idempotency(store, scope, logger)`, middleware that replays the stored status, headers and body only for the same caller, method, path and `Idempotency-Key`
+- `NewMemoryIdempotencyStore()`, an in-memory store with expiry, an entry cap, and a 1 MiB cap on each stored body
 
 **TypeScript**
 
@@ -31,9 +31,13 @@ Use `idempotency` on any endpoint where duplicate execution causes problems — 
 
 ## Requirements & Suggestions
 
-**Requires:** [`http-api`](/capabilities/http-api/)
+**Requires in Go:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** [`redis`](/capabilities/redis/)
+**Requires in TypeScript:** none
+
+**Suggests in Go:** [`redis`](/capabilities/redis/)
+
+**Suggests in TypeScript:** [`redis`](/capabilities/redis/), [`retry`](/capabilities/retry/)
 
 ## Add to Your Service
 
@@ -46,7 +50,7 @@ verikt add idempotency
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="retry" href="/capabilities/retry/">Go: Retry with exponential backoff and jitter. TypeScript: Exponential backoff via p-retry, for failures that pass.</Card>
-  <Card title="redis" href="/capabilities/redis/">Go: Redis client with go-redis and a startup ping. TypeScript: Redis via ioredis — typed client with connection management.</Card>
-  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="retry" href="/capabilities/retry/">**Go** Retry with exponential backoff and jitter.<br />**TypeScript** Exponential backoff via p-retry, for failures that pass.</Card>
+  <Card title="redis" href="/capabilities/redis/">**Go** Redis client with go-redis and a startup ping.<br />**TypeScript** Redis via ioredis — typed client with connection management.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
 </CardGrid>

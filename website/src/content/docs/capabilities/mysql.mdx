@@ -75,7 +75,19 @@ Both connect functions are exported. Nothing in the generated code calls them, s
 
 ## Requirements & Suggestions
 
-**Suggests:** [`uuid`](/capabilities/uuid/), [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`uuid`](/capabilities/uuid/), [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`repository`](/capabilities/repository/), [`uuid`](/capabilities/uuid/), [`platform`](/capabilities/platform/)
+
+**Conflicts with in Go:** none
+
+**Conflicts with in TypeScript:** [`sqlite`](/capabilities/sqlite/), [`postgres`](/capabilities/postgres/)
+
+- `uuid`: UUIDv7 keys sort by time, so they do not fragment the primary-key index
+- `migrations`: Schema changes should be versioned and reproducible
+- `docker`: docker-compose runs a local MySQL
+- `platform` in Go: Production services need config loading, structured logging and graceful shutdown
+- `platform` in TypeScript: Validated env config and structured logging with pino
 
 <Aside type="caution">
 Schema changes applied by hand drift between environments. Keep them in versioned migrations. On the Go side, the `migrations` capability covers PostgreSQL only, so MySQL schemas need another migration tool.
@@ -92,7 +104,7 @@ verikt add mysql
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="migrations" href="/capabilities/migrations/">Go: PostgreSQL migrations with golang-migrate. TypeScript: An empty migrations folder for Prisma or Drizzle.</Card>
-  <Card title="uuid" href="/capabilities/uuid/">Go: Time-sortable UUIDs (UUIDv7) for database-friendly primary keys. TypeScript: UUIDv7 primary key helper — time-sortable, index-friendly identifiers.</Card>
-  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">**Go** PostgreSQL migrations with golang-migrate.<br />**TypeScript** An empty migrations folder for Prisma or Drizzle.</Card>
+  <Card title="uuid" href="/capabilities/uuid/">**Go** Time-sortable UUIDs (UUIDv7) for database-friendly primary keys.<br />**TypeScript** UUIDv7 primary key helper — time-sortable, index-friendly identifiers.</Card>
+  <Card title="docker" href="/capabilities/docker/">**Go** Multi-stage Dockerfile and Docker Compose for local development.<br />**TypeScript** Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
 </CardGrid>

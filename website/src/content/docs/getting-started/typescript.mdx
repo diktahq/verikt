@@ -50,7 +50,7 @@ src/infrastructure/  # DB, external services
 src/transport/       # HTTP handlers
 ```
 
-`verikt check` enforces these boundaries using tree-sitter import graph analysis. If `src/domain/` imports from `src/infrastructure/`, it's caught at the command line.
+`verikt check` enforces these boundaries using tree-sitter import graph analysis. If `src/domain/` imports from `src/infrastructure/`, it's caught at the command line, also through an alias of `tsconfig.json` and in the script of a `.vue`, `.svelte` or `.astro` file.
 
 ## Available capabilities
 

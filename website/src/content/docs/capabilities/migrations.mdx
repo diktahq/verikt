@@ -18,7 +18,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 **TypeScript**
 
-- An empty folder for the migrations of your ORM: `prisma/migrations/` or `drizzle/`
+- An empty folder for the migrations of your ORM, `prisma/migrations/` or `drizzle/`, in a project with `postgres` or `mysql`. Nothing is written without one
 
 {/* end of the generated part */}
 
@@ -28,7 +28,9 @@ Any service with a relational database needs migrations. Schema changes without 
 
 ## Requirements & Suggestions
 
-**Suggests:** none
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`postgres`](/capabilities/postgres/), [`mysql`](/capabilities/mysql/)
 
 ## Add to Your Service
 
@@ -41,6 +43,6 @@ verikt add migrations
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
-  <Card title="mysql" href="/capabilities/mysql/">Go: MySQL connection pool with go-sql-driver/mysql and a startup ping. TypeScript: MySQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">**Go** PostgreSQL connection pool with pgx v5 and a startup ping.<br />**TypeScript** PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="mysql" href="/capabilities/mysql/">**Go** MySQL connection pool with go-sql-driver/mysql and a startup ping.<br />**TypeScript** MySQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
 </CardGrid>

@@ -79,7 +79,18 @@ Both connect functions are exported, and nothing in the generated code calls the
 
 ## Requirements & Suggestions
 
-**Suggests:** [`uuid`](/capabilities/uuid/), [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`uuid`](/capabilities/uuid/), [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** [`migrations`](/capabilities/migrations/), [`docker`](/capabilities/docker/), [`repository`](/capabilities/repository/), [`uuid`](/capabilities/uuid/)
+
+**Conflicts with in Go:** none
+
+**Conflicts with in TypeScript:** [`sqlite`](/capabilities/sqlite/), [`mysql`](/capabilities/mysql/)
+
+- `uuid`: UUIDv7 keys sort by time, so they do not fragment the primary-key index
+- `migrations`: Schema changes should be versioned and reproducible
+- `docker`: docker-compose runs a local PostgreSQL
+- `platform`: Production services need config loading, structured logging and graceful shutdown
 
 <Aside type="caution">
 PostgreSQL without migrations means schema changes are applied by hand and drift between environments. Add [`migrations`](/capabilities/migrations/) from the start. Retrofitting it later is harder.
@@ -98,8 +109,8 @@ verikt add postgres
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="migrations" href="/capabilities/migrations/">Go: PostgreSQL migrations with golang-migrate. TypeScript: An empty migrations folder for Prisma or Drizzle.</Card>
-  <Card title="uuid" href="/capabilities/uuid/">Go: Time-sortable UUIDs (UUIDv7) for database-friendly primary keys. TypeScript: UUIDv7 primary key helper — time-sortable, index-friendly identifiers.</Card>
-  <Card title="repository" href="/capabilities/repository/">Go: Generic repository interfaces using Go generics. TypeScript: Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
-  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">**Go** PostgreSQL migrations with golang-migrate.<br />**TypeScript** An empty migrations folder for Prisma or Drizzle.</Card>
+  <Card title="uuid" href="/capabilities/uuid/">**Go** Time-sortable UUIDs (UUIDv7) for database-friendly primary keys.<br />**TypeScript** UUIDv7 primary key helper — time-sortable, index-friendly identifiers.</Card>
+  <Card title="repository" href="/capabilities/repository/">**Go** Generic repository interfaces using Go generics.<br />**TypeScript** Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
+  <Card title="docker" href="/capabilities/docker/">**Go** Multi-stage Dockerfile and Docker Compose for local development.<br />**TypeScript** Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
 </CardGrid>

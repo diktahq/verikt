@@ -32,8 +32,6 @@ Use `bff` when a client (mobile app, web frontend) needs data from multiple back
 
 **Requires:** [`http-api`](/capabilities/http-api/), [`bootstrap`](/capabilities/bootstrap/)
 
-`bootstrap` is required because `internal/bootstrap` is the composition root that constructs the gateway and mounts its routes; without it nothing would serve them. `bootstrap` in turn requires `platform`. All three are added for you when missing.
-
 **Suggests:** [`circuit-breaker`](/capabilities/circuit-breaker/), [`retry`](/capabilities/retry/), [`observability`](/capabilities/observability/), [`health`](/capabilities/health/), [`cors`](/capabilities/cors/), [`rate-limiting`](/capabilities/rate-limiting/)
 
 ## Add to Your Service
@@ -47,7 +45,7 @@ verikt add bff
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Go: Circuit breaker for calls that can fail. TypeScript: Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
-  <Card title="retry" href="/capabilities/retry/">Go: Retry with exponential backoff and jitter. TypeScript: Exponential backoff via p-retry, for failures that pass.</Card>
-  <Card title="cors" href="/capabilities/cors/">Go: CORS middleware with an allow-list of origins. TypeScript: CORS middleware for Express, Fastify or Hono.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">**Go** Circuit breaker for calls that can fail.<br />**TypeScript** Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="retry" href="/capabilities/retry/">**Go** Retry with exponential backoff and jitter.<br />**TypeScript** Exponential backoff via p-retry, for failures that pass.</Card>
+  <Card title="cors" href="/capabilities/cors/">**Go** CORS middleware with an allow-list of origins.<br />**TypeScript** CORS middleware for Express, Fastify or Hono.</Card>
 </CardGrid>

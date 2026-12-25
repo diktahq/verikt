@@ -31,6 +31,8 @@ Use `ci-gitlab` for services hosted on GitLab. The pipeline covers the standard 
 
 **Conflicts with:** [`ci-github`](/capabilities/ci-github/)
 
+- `docker`: The docker job of ci-gitlab builds the image from this Dockerfile
+
 ## Add to Your Service
 
 ```bash
@@ -42,7 +44,7 @@ verikt add ci-gitlab
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="linting" href="/capabilities/linting/">Go: golangci-lint configuration with a curated set of linters. TypeScript: ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
-  <Card title="testing" href="/capabilities/testing/">Go: Test helpers and an example service test file. TypeScript: Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
-  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
+  <Card title="linting" href="/capabilities/linting/">**Go** golangci-lint configuration with a curated set of linters.<br />**TypeScript** ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="docker" href="/capabilities/docker/">**Go** Multi-stage Dockerfile and Docker Compose for local development.<br />**TypeScript** Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
 </CardGrid>

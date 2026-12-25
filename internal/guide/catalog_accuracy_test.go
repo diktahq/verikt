@@ -65,7 +65,7 @@ var featureClaims = []struct {
 }{
 	{
 		feature:  "CI pipeline",
-		claim:    regexp.MustCompile(`(?i)\bci/cd\b|\bpipelines? config|github actions`),
+		claim:    regexp.MustCompile(`(?i)\bci/cd\b|\bpipelines?\b|github actions`),
 		evidence: regexp.MustCompile(`(?m)^(stages|jobs|pipelines):`),
 	},
 	{

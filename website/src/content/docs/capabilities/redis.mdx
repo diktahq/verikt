@@ -82,7 +82,13 @@ Redis is not a durable primary database. Only store data you can reconstruct fro
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** [`docker`](/capabilities/docker/), [`platform`](/capabilities/platform/)
+
+- `docker`: docker-compose runs a local Redis
+- `platform` in Go: Production services need config loading, structured logging and graceful shutdown
+- `platform` in TypeScript: Validated env config and structured logging with pino
 
 ## Add to Your Service
 
@@ -95,8 +101,8 @@ verikt add redis
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Go: Token bucket rate limiting per client IP, as middleware for you to mount. TypeScript: Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
-  <Card title="idempotency" href="/capabilities/idempotency/">Go: Idempotency key middleware that replays the stored response on a retry. TypeScript: Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Go: Circuit breaker for calls that can fail. TypeScript: Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
-  <Card title="docker" href="/capabilities/docker/">Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">**Go** Token bucket rate limiting per client IP, as middleware for you to mount.<br />**TypeScript** Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
+  <Card title="idempotency" href="/capabilities/idempotency/">**Go** Idempotency key middleware that replays the stored response on a retry.<br />**TypeScript** Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">**Go** Circuit breaker for calls that can fail.<br />**TypeScript** Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="docker" href="/capabilities/docker/">**Go** Multi-stage Dockerfile and Docker Compose for local development.<br />**TypeScript** Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
 </CardGrid>

@@ -20,7 +20,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 **TypeScript**
 
-- `corsMiddleware` for Express and Hono, `registerCORS` for Fastify. The allowed origins come from `CORS_ORIGIN`
+- `corsMiddleware` for Express and Hono, `registerCORS` for Fastify. The allowed origins come from `CORS_ORIGIN`, and without it no other site is allowed
 
 {/* end of the generated part */}
 
@@ -30,9 +30,13 @@ Any Go API consumed directly by a browser from a different origin needs CORS hea
 
 ## Requirements & Suggestions
 
-**Requires:** [`http-api`](/capabilities/http-api/)
+**Requires in Go:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** none
+**Requires in TypeScript:** none
+
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`http-api`](/capabilities/http-api/)
 
 ## Add to Your Service
 
@@ -45,7 +49,7 @@ verikt add cors
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono.</Card>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Go: Token bucket rate limiting per client IP, as middleware for you to mount. TypeScript: Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">**Go** Token bucket rate limiting per client IP, as middleware for you to mount.<br />**TypeScript** Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
 </CardGrid>

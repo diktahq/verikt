@@ -30,7 +30,9 @@ Without the outbox pattern, a crash between committing to the database and publi
 
 ## Requirements & Suggestions
 
-**Suggests:** [`postgres`](/capabilities/postgres/), [`event-bus`](/capabilities/event-bus/), [`scheduler`](/capabilities/scheduler/)
+**Suggests in Go:** [`postgres`](/capabilities/postgres/), [`event-bus`](/capabilities/event-bus/), [`scheduler`](/capabilities/scheduler/)
+
+**Suggests in TypeScript:** [`event-bus`](/capabilities/event-bus/), [`postgres`](/capabilities/postgres/), [`mysql`](/capabilities/mysql/)
 
 ## Add to Your Service
 
@@ -43,7 +45,7 @@ verikt add outbox
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="event-bus" href="/capabilities/event-bus/">Go: In-process domain event bus with publish/subscribe pattern. TypeScript: Typed in-process event bus via eventemitter3 — publish/subscribe for domain events.</Card>
-  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
-  <Card title="scheduler" href="/capabilities/scheduler/">Go: Interval-based periodic task scheduler. TypeScript: Periodic tasks on cron expressions via node-cron.</Card>
+  <Card title="event-bus" href="/capabilities/event-bus/">**Go** In-process domain event bus with publish/subscribe pattern.<br />**TypeScript** Typed in-process event bus via eventemitter3 — publish/subscribe for domain events.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">**Go** PostgreSQL connection pool with pgx v5 and a startup ping.<br />**TypeScript** PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="scheduler" href="/capabilities/scheduler/">**Go** Interval-based periodic task scheduler.<br />**TypeScript** Periodic tasks on cron expressions via node-cron.</Card>
 </CardGrid>

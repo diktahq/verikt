@@ -65,9 +65,11 @@ func addedByCapability(t *testing.T, language, name string, manifests map[string
 	var added strings.Builder
 	for _, variant := range projectVariants[language] {
 		with, err := scaffoldedLines(t, language, append(slices.Clone(without), name), variant)
-		if err != nil {
-			continue // a choice the capability refuses, as rate-limiting refuses hono
+		if name == "rate-limiting" && variant.options["HttpFramework"] == "hono" {
+			require.ErrorContains(t, err, "hono", "the one choice that a capability refuses")
+			continue
 		}
+		require.NoError(t, err)
 		before, err := scaffoldedLines(t, language, without, variant)
 		require.NoError(t, err)
 		for _, line := range slices.Sorted(maps.Keys(with)) {

@@ -28,7 +28,9 @@ Use `event-bus` when you want domain components to communicate without direct co
 
 ## Requirements & Suggestions
 
-**Suggests:** [`outbox`](/capabilities/outbox/), [`observability`](/capabilities/observability/)
+**Suggests in Go:** [`outbox`](/capabilities/outbox/), [`observability`](/capabilities/observability/)
+
+**Suggests in TypeScript:** [`outbox`](/capabilities/outbox/)
 
 ## Add to Your Service
 
@@ -41,7 +43,7 @@ verikt add event-bus
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="outbox" href="/capabilities/outbox/">Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">**Go** Transactional outbox: an event is stored first and published by a relay.<br />**TypeScript** Transactional outbox: an event is stored first and published by a polling processor.</Card>
   <Card title="saga" href="/capabilities/saga/">In-memory saga orchestrator with reverse-order compensation.</Card>
   <Card title="ddd" href="/capabilities/ddd/">Domain-Driven Design building blocks — AggregateRoot and DomainEvent.</Card>
 </CardGrid>

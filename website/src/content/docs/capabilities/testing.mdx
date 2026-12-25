@@ -27,7 +27,9 @@ Add `testing` to any service that needs a consistent test infrastructure. The he
 
 ## Requirements & Suggestions
 
-**Suggests:** [`linting`](/capabilities/linting/)
+**Suggests in Go:** [`linting`](/capabilities/linting/)
+
+**Suggests in TypeScript:** none
 
 ## Add to Your Service
 
@@ -40,7 +42,7 @@ verikt add testing
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="linting" href="/capabilities/linting/">Go: golangci-lint configuration with a curated set of linters. TypeScript: ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
-  <Card title="pre-commit" href="/capabilities/pre-commit/">Go: An empty pre-commit configuration for you to fill with hooks. TypeScript: husky pre-commit hook running npx lint-staged; no lint-staged config ships, so you define the staged-file commands.</Card>
-  <Card title="ci-github" href="/capabilities/ci-github/">Go: GitHub issue templates and pull request template. TypeScript: GitHub Actions workflow with type check, tests, lint and build.</Card>
+  <Card title="linting" href="/capabilities/linting/">**Go** golangci-lint configuration with a curated set of linters.<br />**TypeScript** ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
+  <Card title="pre-commit" href="/capabilities/pre-commit/">**Go** An empty pre-commit configuration for you to fill with hooks.<br />**TypeScript** husky pre-commit hook running npx lint-staged; no lint-staged config ships, so you define the staged-file commands.</Card>
+  <Card title="ci-github" href="/capabilities/ci-github/">**Go** GitHub issue templates and pull request template.<br />**TypeScript** GitHub Actions workflow with type check, tests, lint and build.</Card>
 </CardGrid>

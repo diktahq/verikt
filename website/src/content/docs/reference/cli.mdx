@@ -148,7 +148,9 @@ verikt check [flags]
 
 `--diff main` compares against the merge base of `main` and `HEAD`, not against `main`'s current tip, so on a branch that has fallen behind it reports what the branch changed rather than everything `main` moved on. The comparison is with the working tree, so committed and uncommitted work are both included, and so are untracked files git does not ignore: a file created since the last commit is checked before anyone runs `git add`. A ref that git cannot resolve is an error, not an empty file list: an empty list would filter every finding away and report a pass. An empty ref, or one starting with `-`, is rejected before git sees it.
 
-`--diff` and `--staged` include added, copied, modified and **renamed** files, and a symlink replaced by a regular file. Renames used to be left out, so every finding in a file the branch had moved — including one moved and then edited — disappeared from the report.
+`--diff` and `--staged` include added, copied, modified, deleted and **renamed** files, and a symlink replaced by a regular file. A renamed file counts under both its names. A finding that names a folder is kept when anything in that folder changed, and one that names no file, such as a component without code, is always kept: a deletion can cause either.
+
+`--staged` checks what the commit will hold. When a file on disk differs from its staged version, verikt reads the staged one. `verikt.yaml` and `.verikt/rules` are always read from disk.
 
 Paths are compared relative to the checked project, not the repository root, so both flags work when `--path` points at a service inside a monorepo. File names git would quote, such as ones with non-ASCII characters, are read verbatim. Findings waived with a `verikt:allow` marker in a changed file stay in the `WAIVED` section.
 
@@ -173,6 +175,30 @@ exists in a test will not be flagged.
 **Nested modules are excluded.** A directory with its own `go.mod` is a different
 project; its packages belong to that module's import path. Point `--path` at it
 to analyse it on its own.
+
+**Folders that are not your code are excluded:** `vendor`, `node_modules`, `testdata`,
+names that start with `.`, and in TypeScript `__tests__`, `__mocks__` and the build
+output (`build` and `dist` beside a `package.json`). Symlinks are not followed.
+
+### What It Does Not Let Pass Unseen
+
+A check that skips something and passes looks the same as a check that found
+nothing. These fail instead:
+
+- **`not_analysed`**: a source file that the engine could not analyse, or that is a
+  symlink.
+- **`unchecked_import`**: in TypeScript, an import of a file that no component holds.
+  In both languages, an import of code that verikt leaves out, such as a test, a
+  fixture or build output, or of code behind a symlink. Give the file a component, move
+  it, or leave it out with `check.exclude`.
+- An import through an alias is followed. verikt reads `paths` and `baseUrl` in
+  `tsconfig.json` and `jsconfig.json`, with the files they extend, and `imports` in
+  `package.json`. An import that starts with `@/` or `~/` and leads nowhere gives one
+  warning for each alias. So does a config file that does not parse.
+- A key in `verikt.yaml` that verikt does not know, a component that depends on one
+  that does not exist, or two components with the same name.
+- A rule file that is a symlink, holds two documents, or has the ID of another rule. Rule
+  files in subfolders of `.verikt/rules` are read.
 
 ### What It Checks
 

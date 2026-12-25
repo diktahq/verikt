@@ -28,7 +28,9 @@ Use `audit-log` for compliance, financial operations, and security-sensitive act
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`request-id`](/capabilities/request-id/)
+**Suggests in Go:** [`observability`](/capabilities/observability/), [`request-id`](/capabilities/request-id/)
+
+**Suggests in TypeScript:** [`platform`](/capabilities/platform/)
 
 ## Add to Your Service
 
@@ -41,7 +43,7 @@ verikt add audit-log
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
   <Card title="multi-tenancy" href="/capabilities/multi-tenancy/">Tenant resolver, context propagation, and HTTP middleware.</Card>
-  <Card title="postgres" href="/capabilities/postgres/">Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">**Go** PostgreSQL connection pool with pgx v5 and a startup ping.<br />**TypeScript** PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
 </CardGrid>

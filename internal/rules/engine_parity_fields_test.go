@@ -53,9 +53,7 @@ func findingKeys(t *testing.T, files map[string]string, rule string, client *eng
 
 // The engine inverted must-contain, must-not-contain and file-must-contain: it
 // skipped the violating line or file and reported the compliant one. The parity
-// test only covered bare `pattern:` rules, so it never saw it — and verikt's own
-// generated rules (cap-kafka-error-handling, cap-tracing-context, cap-grpc-proto,
-// cap-auth-check) use exactly these fields.
+// test only covered bare `pattern:` rules, so it never saw it.
 //
 // Each case states the expected findings, so the Go side is pinned too, and then
 // requires the engine to report the same file, line and match text.
