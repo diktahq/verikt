@@ -298,26 +298,18 @@ func newTestClient(t *testing.T) *Client {
 	return New(engineBin)
 }
 
+// findEngineBinary returns VERIKT_ENGINE_BIN when set, so an engine change can be
+// tested before it is embedded, and the embedded engine otherwise. A debug build that
+// happened to exist came first once: it was months old, and `mise run build-engine`
+// does not replace it.
 func findEngineBinary(t *testing.T) string {
 	t.Helper()
 
 	if p := os.Getenv("VERIKT_ENGINE_BIN"); p != "" {
 		return p
 	}
-
-	repoRoot := findRepoRoot(t)
-	debugPath := filepath.Join(repoRoot, "engine", "target", "debug", "verikt-engine")
-	if _, err := os.Stat(debugPath); err == nil {
-		return debugPath
-	}
-
-	// Fall back to the extracted cache binary before trying to build from source.
-	// The cache directory is content-addressed, so ask EnginePath for it rather
-	// than reconstructing the name.
-	if cachePath, err := EnginePath(); err == nil {
-		if _, err := os.Stat(cachePath); err == nil {
-			return cachePath
-		}
+	if embedded, err := EnginePath(); err == nil {
+		return embedded
 	}
 
 	// These are engine integration tests: with no engine available they have nothing
@@ -331,14 +323,14 @@ func findEngineBinary(t *testing.T) string {
 	// A build that *fails* is not the same as a toolchain that is absent. Skipping
 	// here hid a broken engine — the required implementation — behind a green test
 	// run, which is the failure this package spends its time preventing elsewhere.
-	t.Log("Engine binary not found, building...")
+	t.Log("No engine is embedded, building one...")
 	cmd := exec.Command("cargo", "build") //nolint:noctx
-	cmd.Dir = filepath.Join(repoRoot, "engine")
+	cmd.Dir = filepath.Join(findRepoRoot(t), "engine")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("cargo is installed but building the engine failed: %v\n%s", err, out)
 	}
 
-	return debugPath
+	return filepath.Join(cmd.Dir, "target", "debug", "verikt-engine")
 }
 
 func findRepoRoot(t *testing.T) string {

@@ -148,12 +148,26 @@ func TestScaffoldedPackageJsonIsWhatTheTemplateSays(t *testing.T) {
 	assert.Equal(t, `"module"`, string(manifest["type"]))
 	assert.NotContains(t, string(data), `\u003e`)
 
-	bare, err := scaffoldTSWith(t, "makefile", nil)
-	require.NoError(t, err)
-	data, err = os.ReadFile(filepath.Join(bare, "package.json"))
-	require.NoError(t, err)
-	assert.Contains(t, string(data), `"dependencies": {}`)
-	assert.NotContains(t, string(data), "eslint", "a lint script without ESLint fails")
+}
+
+// dependencies was null when no capability needed a package (#84).
+func TestAProjectWithoutPackagesHasAnEmptyDependenciesObject(t *testing.T) {
+	for _, architecture := range []string{"flat", "hexagonal"} {
+		for _, capabilities := range []string{"", "makefile"} {
+			dir := filepath.Join(t.TempDir(), "svc")
+			_, err := (&TypeScriptProvider{}).Scaffold(t.Context(), provider.ScaffoldRequest{
+				ProjectName: "svc", TemplateName: architecture, OutputDir: dir,
+				Options: map[string]string{"capabilities": capabilities, "skip_hooks": "true", "NodeVersion": "24"},
+			})
+			require.NoError(t, err)
+			data, err := os.ReadFile(filepath.Join(dir, "package.json"))
+			require.NoError(t, err)
+			var manifest map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(data, &manifest))
+			assert.Equal(t, "{}", string(manifest["dependencies"]), "%s with %q", architecture, capabilities)
+			assert.NotContains(t, string(data), "eslint", "a lint script without ESLint fails")
+		}
+	}
 }
 
 func TestProjectVariablesAreReadFromPackageJson(t *testing.T) {
