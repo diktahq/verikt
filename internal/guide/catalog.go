@@ -21,155 +21,6 @@ type CatalogEntry struct {
 	Installed   bool
 }
 
-// capabilityCategories maps each capability to its category.
-var capabilityCategories = map[string]string{
-	// Transport
-	"http-api":       "transport",
-	"grpc":           "transport",
-	"graphql":        "transport",
-	"websocket":      "transport",
-	"kafka-consumer": "transport",
-	"nats":           "transport",
-	"sse":            "transport",
-	"bff":            "transport",
-	// Data
-	"mysql":         "data",
-	"postgres":      "data",
-	"redis":         "data",
-	"mongodb":       "data",
-	"sqlc":          "data",
-	"sqlite":        "data",
-	"squirrel":      "data",
-	"dynamodb":      "data",
-	"s3":            "data",
-	"elasticsearch": "data",
-	"repository":    "data",
-	"migrations":    "data",
-	// Resilience
-	"circuit-breaker": "resilience",
-	"retry":           "resilience",
-	"rate-limiting":   "resilience",
-	"idempotency":     "resilience",
-	"timeout":         "resilience",
-	"bulkhead":        "resilience",
-	// Patterns
-	"event-bus": "patterns",
-	"cqrs":      "patterns",
-	"ddd":       "patterns",
-	"outbox":    "patterns",
-	"saga":      "patterns",
-	"worker":    "patterns",
-	"scheduler": "patterns",
-	// Security
-	"auth-jwt":      "security",
-	"cors":          "security",
-	"audit-log":     "security",
-	"multi-tenancy": "security",
-	"feature-flags": "security",
-	"oauth2":        "security",
-	"encryption":    "security",
-	// Observability
-	"observability": "observability",
-	"health":        "observability",
-	"request-id":    "observability",
-	// Infrastructure
-	"docker":       "infrastructure",
-	"ci-bitbucket": "infrastructure",
-	"ci-github":    "infrastructure",
-	"ci-gitlab":    "infrastructure",
-	"graceful":     "infrastructure",
-	"makefile":     "infrastructure",
-	"devcontainer": "infrastructure",
-	"pre-commit":   "infrastructure",
-	// Quality
-	"linting":    "quality",
-	"testing":    "quality",
-	"validation": "quality",
-	"uuid":       "quality",
-	// Platform
-	"platform":  "platform",
-	"bootstrap": "platform",
-	// Frontend
-	"templ":         "frontend",
-	"htmx":          "frontend",
-	"static-assets": "frontend",
-	// Other
-	"http-client":    "transport",
-	"email-gateway":  "patterns",
-	"mailpit":        "infrastructure",
-	"i18n":           "patterns",
-	"api-versioning": "transport",
-}
-
-// whenToUse provides guidance on when each capability is appropriate.
-var whenToUse = map[string]string{
-	"http-api":        "REST APIs, webhooks, web applications",
-	"grpc":            "Internal microservice communication, streaming, high-performance RPC",
-	"graphql":         "Client-facing APIs with complex querying needs, mobile apps",
-	"websocket":       "Real-time bidirectional communication (chat, live updates)",
-	"kafka-consumer":  "Event-driven architectures, async message processing",
-	"nats":            "Lightweight pub/sub and request-reply with core NATS",
-	"sse":             "Server-to-client streaming (live feeds, notifications)",
-	"bff":             "Backend-for-Frontend gateway (service aggregation, response shaping)",
-	"mysql":           "Relational data with SQL queries, transactional workloads",
-	"postgres":        "Advanced relational data, JSONB, full-text search",
-	"redis":           "Caching, session storage, pub/sub, rate limiting backend",
-	"mongodb":         "Document-oriented data, flexible schemas, rapid prototyping",
-	"sqlc":            "Type-safe Go generated from .sql files, no hand-written scanning",
-	"sqlite":          "Embedded databases, single-binary deployments, testing",
-	"squirrel":        "Queries built at runtime from optional filters, without string concatenation",
-	"dynamodb":        "Serverless workloads, key-value at scale, AWS-native apps",
-	"s3":              "Object storage, file uploads, static asset hosting",
-	"elasticsearch":   "Full-text search, document indexing",
-	"repository":      "Data access abstraction, testable persistence layer",
-	"migrations":      "Versioned database schema changes, reproducible deployments",
-	"circuit-breaker": "External service calls that may fail or slow down",
-	"retry":           "Transient failures from external services or networks",
-	"rate-limiting":   "Public APIs needing abuse prevention",
-	"idempotency":     "Operations that must be safe to retry (payments, webhooks)",
-	"event-bus":       "Decoupled components communicating via domain events",
-	"ci-bitbucket":    "Bitbucket Pipelines CI/CD configuration",
-	"cqrs":            "Separate read/write models for complex query patterns",
-	"ddd":             "Domain modeling with AggregateRoot and DomainEvent",
-	"outbox":          "Guaranteed event delivery with transactional consistency",
-	"saga":            "Multi-service transactions that need rollback capability",
-	"worker":          "Background job processing, async task queues",
-	"scheduler":       "Periodic tasks, cron-like scheduling",
-	"auth-jwt":        "JWT-based authentication for stateless APIs",
-	"cors":            "Browser-facing APIs needing cross-origin access",
-	"audit-log":       "Compliance, change tracking, security forensics",
-	"multi-tenancy":   "SaaS applications serving multiple organizations",
-	"feature-flags":   "Gradual rollouts, A/B testing, kill switches",
-	"observability":   "Production visibility beyond logs; what it ships differs by language",
-	"graceful":        "Standalone graceful shutdown manager for services without platform capability",
-	"health":          "Orchestrator readiness/liveness probes",
-	"request-id":      "End-to-end request tracing across services",
-	"docker":          "Containerized deployments, local dev with dependencies",
-	"ci-github":       "Standardised GitHub issue and pull request templates",
-	"ci-gitlab":       "GitLab CI/CD pipeline",
-	"makefile":        "Standard build targets (build, test, lint, run)",
-	"devcontainer":    "VS Code Dev Containers for reproducible environments",
-	"pre-commit":      "Git hooks for code quality checks before commit",
-	"linting":         "Static analysis and code style enforcement",
-	"testing":         "Test infrastructure and helper utilities",
-	"validation":      "Input validation for API request payloads",
-	"uuid":            "UUIDv7 primary keys (time-sortable, index-friendly)",
-	"platform":        "Config, logging, and lifecycle management",
-	"bootstrap":       "Testable dependency wiring with thin main.go",
-	"templ":           "Type-safe HTML templates with Go (templ)",
-	"htmx":            "Hypermedia-driven UI with HTMX partials",
-	"static-assets":   "Embedded static files served via embed.FS",
-	"http-client":     "Outbound HTTP calls to external services",
-	"email-gateway":   "Transactional email sending",
-	"mailpit":         "Local email testing (dev-only SMTP)",
-	"i18n":            "Internationalization and localization",
-	"api-versioning":  "API version management (URL or header-based)",
-	"timeout":         "Context-based timeout middleware for HTTP handlers and service calls",
-	"bulkhead":        "Concurrency limiter using semaphore pattern for load isolation",
-	"oauth2":          "OAuth2 client credentials and authorization code flow support",
-	"encryption":      "At-rest encryption helpers using AES-256-GCM",
-}
-
 // BuildCatalog reads all capability manifests and returns an organized catalog.
 func BuildCatalog(templateFS fs.FS, installedCaps []string) ([]CatalogEntry, error) {
 	if templateFS == nil {
@@ -205,9 +56,9 @@ func BuildCatalog(templateFS fs.FS, installedCaps []string) ([]CatalogEntry, err
 
 		catalog = append(catalog, CatalogEntry{
 			Name:        name,
-			Category:    categoryFor(name),
+			Category:    cm.Category,
 			Description: cm.Description,
-			WhenToUse:   whenToUseFor(name),
+			WhenToUse:   cm.WhenToUse,
 			Installed:   installedSet[name],
 		})
 	}
@@ -220,20 +71,6 @@ func BuildCatalog(templateFS fs.FS, installedCaps []string) ([]CatalogEntry, err
 	})
 
 	return catalog, nil
-}
-
-func categoryFor(name string) string {
-	if c, ok := capabilityCategories[name]; ok {
-		return c
-	}
-	return "other"
-}
-
-func whenToUseFor(name string) string {
-	if w, ok := whenToUse[name]; ok {
-		return w
-	}
-	return ""
 }
 
 // writeCatalog writes the capability catalog section to the guide.
@@ -284,26 +121,41 @@ func writeCatalog(b *strings.Builder, catalog []CatalogEntry, installedCaps []st
 
 }
 
+// smartSuggestions says which capability a project that has others probably needs.
+var smartSuggestions = []struct{ have, need, why string }{
+	{"Any transport (http-api, grpc, kafka-consumer)", "platform", "Production services need config, logging, and lifecycle management"},
+	{"http-api", "health", "Health endpoints enable orchestrator readiness probes"},
+	{"http-api", "request-id", "Request ID propagation enables end-to-end request tracing"},
+	{"http-api", "validation", "APIs need input validation for reliability"},
+	{"http-api serving browsers", "cors", "Browser-facing APIs require CORS headers"},
+	{"http-api, grpc", "graceful", "Clean shutdown prevents request drops during deploys"},
+	{"http-api, grpc, kafka-consumer", "observability", "Production visibility beyond logs"},
+	{"postgres, mysql", "uuid", "UUIDv7 provides database-friendly primary keys without index fragmentation"},
+	{"postgres, mysql", "migrations", "Database schema changes should be versioned and reproducible"},
+	{"http-client", "circuit-breaker", "Circuit breakers prevent cascade failures from flaky external services"},
+	{"http-client", "retry", "Retry with backoff handles transient failures gracefully"},
+	{"event-bus", "outbox", "Transactional outbox prevents event loss on process crash"},
+	{"Any write operation that can be retried", "idempotency", "Idempotency keys prevent duplicate side effects"},
+}
+
 // writeSmartSuggestions writes the "if you have X, you probably need Y" table.
 // This is always included — it's the highest-value content for AI agents.
-func writeSmartSuggestions(b *strings.Builder) {
+//
+// A capability that templates do not hold is left out: verikt cannot add it, and a
+// TypeScript project was told to add one that only Go has. templates may be nil.
+func writeSmartSuggestions(b *strings.Builder, templates fs.FS) {
 	b.WriteString("## Smart Suggestions\n\n")
 	b.WriteString("When you have certain capabilities, you almost certainly need others:\n\n")
 	b.WriteString("| If You Have | You Probably Need | Why |\n")
 	b.WriteString("|-------------|------------------|-----|\n")
-	b.WriteString("| Any transport (http-api, grpc, kafka-consumer) | **platform** | Production services need config, logging, and lifecycle management |\n")
-	b.WriteString("| http-api | **health** | Health endpoints enable orchestrator readiness probes |\n")
-	b.WriteString("| http-api | **request-id** | Request ID propagation enables end-to-end request tracing |\n")
-	b.WriteString("| http-api | **validation** | APIs need input validation for reliability |\n")
-	b.WriteString("| http-api serving browsers | **cors** | Browser-facing APIs require CORS headers |\n")
-	b.WriteString("| http-api, grpc | **graceful** | Clean shutdown prevents request drops during deploys |\n")
-	b.WriteString("| http-api, grpc, kafka-consumer | **observability** | Production visibility beyond logs |\n")
-	b.WriteString("| postgres, mysql | **uuid** | UUIDv7 provides database-friendly primary keys without index fragmentation |\n")
-	b.WriteString("| postgres, mysql | **migrations** | Database schema changes should be versioned and reproducible |\n")
-	b.WriteString("| http-client | **circuit-breaker** | Circuit breakers prevent cascade failures from flaky external services |\n")
-	b.WriteString("| http-client | **retry** | Retry with backoff handles transient failures gracefully |\n")
-	b.WriteString("| event-bus | **outbox** | Transactional outbox prevents event loss on process crash |\n")
-	b.WriteString("| Any write operation that can be retried | **idempotency** | Idempotency keys prevent duplicate side effects |\n")
+	for _, s := range smartSuggestions {
+		if templates != nil {
+			if _, err := fs.Stat(templates, path.Join("templates", "capabilities", s.need)); err != nil {
+				continue
+			}
+		}
+		fmt.Fprintf(b, "| %s | **%s** | %s |\n", s.have, s.need, s.why)
+	}
 	b.WriteString("\n")
 }
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/diktahq/verikt/internal/checker/scriptguard"
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // scriptGuardSkipDirs are never descended into: version-control metadata,
@@ -37,14 +38,9 @@ func detectScriptGuards(projectPath string, check config.CheckConfig) ([]Violati
 	var waived []WaivedFinding
 	// Per-entry errors are skipped inside the callback; an unreadable path is
 	// reported by detectUnreadablePaths, and a failed walk has found nothing.
-	_ = filepath.WalkDir(projectPath, func(p string, d fs.DirEntry, err error) error {
+	_ = treewalk.Walk(projectPath, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return filepath.SkipDir
-		}
-		// Before the directory filter: WalkDir reports a symlink from Lstat,
-		// so IsDir() is false even for a link to a directory (INV-002).
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
 		}
 		rel, relErr := filepath.Rel(projectPath, p)
 		if relErr != nil || rel == "." {

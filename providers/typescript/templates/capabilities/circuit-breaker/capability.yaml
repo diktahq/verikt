@@ -1,4 +1,9 @@
 name: circuit-breaker
+title: Circuit Breaker
+category: resilience
 description: "Circuit breaker via opossum — prevents cascade failures from slow external services"
+when_to_use: "External service calls that may fail or slow down"
+provides:
+  - "`withCircuitBreaker(action, options)`, which wraps an async function in an `opossum` breaker. It opens at 50% errors and tries again after 10 seconds. Each change of state is logged"
 suggests:
   - retry

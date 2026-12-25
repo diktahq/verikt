@@ -1,5 +1,11 @@
 name: outbox
-description: "Transactional outbox pattern for reliable event publishing"
+title: Transactional Outbox
+category: patterns
+description: "Transactional outbox: an event is stored first and published by a relay"
+when_to_use: "Guaranteed event delivery with transactional consistency"
+provides:
+  - "`migrations/000002_outbox.up.sql`, the outbox table"
+  - "`Relay`, whose `ProcessBatch` reads unpublished entries from a `Store` and hands them to a `Publisher`. Both are interfaces you implement"
 requires: []
 suggests:
   - postgres

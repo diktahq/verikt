@@ -1,10 +1,10 @@
-use crate::import_graph::{collect_go_files, file_to_package};
+use crate::import_graph::{file_to_package, go_sources, in_module};
 use crate::pb::{
     self, CheckComplete, CheckRequest, EngineResponse, Finding, RuleStatus,
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
+use crate::sources::read_code;
 use std::collections::HashMap;
-use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 use tree_sitter::{Node, Parser};
@@ -42,7 +42,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
         return vec![];
     }
 
-    let go_files = collect_go_files(&project, &req.target_files);
+    let mut sources = go_sources(&project, &req.target_files);
 
     let mut all_findings: Vec<DetFinding> = Vec::new();
     // god_packages: aggregate exported symbol counts per directory (dir_rel → count)
@@ -60,21 +60,15 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
     let mut global_candidates: Vec<GlobalCandidate> = Vec::new();
     let mut mutations = MutationIndex::default();
 
-    for file_path in &go_files {
-        let content = match fs::read_to_string(file_path) {
-            Ok(c) => c,
-            Err(_) => continue,
+    for file_path in &sources.files.clone() {
+        let Some(content) = read_code(file_path) else {
+            continue; // not marked as analysed, so the client reports it
         };
         let rel_file = file_path
             .strip_prefix(&project)
             .unwrap_or(file_path)
             .to_string_lossy()
             .replace('\\', "/");
-
-        // Anti-patterns in tests are acceptable — skip.
-        if rel_file.ends_with("_test.go") {
-            continue;
-        }
 
         let pkg_path = file_to_package(file_path, &project);
         let source = content.as_bytes();
@@ -112,14 +106,18 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
         let count = count_exported_symbols(root, source);
         *pkg_exports.entry(dir_rel).or_default() += count;
 
-        pkg_imports.entry(pkg_path.clone()).or_default().extend(
-            crate::import_graph::extract_imports_from_file(file_path, &content),
-        );
+        pkg_imports
+            .entry(pkg_path.clone())
+            .or_default()
+            .extend(crate::import_graph::go_imports(&content));
+        sources.mark_analysed(file_path);
     }
 
     // Cross-package layering detectors (post-pass: they need every package).
-    let module_root = crate::import_graph::extract_module_root(&project.to_string_lossy());
-    all_findings.extend(detect_domain_imports_adapter(&pkg_imports, &module_root));
+    all_findings.extend(detect_domain_imports_adapter(
+        &pkg_imports,
+        &req.module_path,
+    ));
     let mut packages: Vec<String> = pkg_imports.keys().cloned().collect();
     packages.sort();
     all_findings.extend(detect_mvc_in_hexagonal(&packages));
@@ -213,7 +211,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
         // engine came to fail every compliant repository.
         rule_statuses.push(RuleStatus {
             rule_id: rule.id.clone(),
-            status: if go_files.is_empty() {
+            status: if sources.files.is_empty() {
                 Status::Stale
             } else {
                 Status::Valid
@@ -227,7 +225,7 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
 
     responses.push(EngineResponse {
         payload: Some(Payload::CheckComplete(CheckComplete {
-            files_checked: go_files.len() as u32,
+            files_checked: sources.files.len() as u32,
             rules_evaluated: ap_rules.len() as u32,
             findings_total,
             findings_error,
@@ -235,6 +233,8 @@ pub fn handle_anti_pattern_check(req: &CheckRequest) -> Vec<EngineResponse> {
             findings_info,
             duration_ms,
             rule_statuses,
+            files_analysed: sources.analysed(),
+            ..Default::default()
         })),
     });
 
@@ -533,41 +533,44 @@ fn detect_init_abuse<'a>(root: Node<'a>, source: &[u8], file: &str) -> Vec<DetFi
     findings
 }
 
-/// True if the package is part of the domain (inner) layer.
+/// True if one folder of the path has one of these names.
 ///
-/// Package paths are project-relative directories ("internal/domain"), so a
-/// leading separator is added before testing: without it a top-level `domain/`
-/// package would not match "/domain".
+/// The names used to be searched for anywhere in the path, so a package called
+/// `portfolio` was a port and failed the check for importing its own adapter.
+fn has_folder(path: &str, names: &[&str]) -> bool {
+    path.split('/').any(|folder| names.contains(&folder))
+}
+
+/// True if the package is part of the domain (inner) layer.
 fn is_domain_package(pkg_path: &str) -> bool {
-    let normalized = format!("/{pkg_path}");
-    normalized.contains("/domain") || normalized.contains("/core") || normalized.contains("/port")
+    has_folder(pkg_path, &["domain", "domains", "core", "port", "ports"])
 }
 
 /// True if the import refers to an adapter (outer) layer package of *this*
 /// project.
 ///
-/// The module root is stripped before the markers are tested. Matching the raw
-/// import path meant the module name was searched too, so every first-party
-/// import in `github.com/acme/infra-tools` matched "/infra"; and a third-party
-/// dependency called `handler-kit` counted as this project's handler layer.
 /// Only packages below the module root can violate the project's own dependency
-/// direction.
-fn is_adapter_package(import_path: &str, module_root: &str) -> bool {
-    let relative = match import_path.strip_prefix(module_root) {
-        Some(rest) => rest,
-        None => return false, // third-party or stdlib: not our adapter layer
+/// direction, so the names are looked for there: `github.com/acme/infra` is not an
+/// adapter for the name of its module, nor is a dependency called `handler`.
+fn is_adapter_package(import_path: &str, module: &str) -> bool {
+    let Some(package) = in_module(import_path, module) else {
+        return false; // third-party or stdlib: not our adapter layer
     };
-    let normalized = format!("/{}", relative.trim_start_matches('/'));
-    [
-        "/adapter",
-        "/infrastructure",
-        "/infra",
-        "/handler",
-        "/repository",
-        "/controller",
-    ]
-    .iter()
-    .any(|marker| normalized.contains(marker))
+    has_folder(
+        package,
+        &[
+            "adapter",
+            "adapters",
+            "infrastructure",
+            "infra",
+            "handler",
+            "handlers",
+            "repository",
+            "repositories",
+            "controller",
+            "controllers",
+        ],
+    )
 }
 
 /// Domain packages that import adapter packages — the dependency rule inverted.
@@ -609,10 +612,9 @@ fn detect_domain_imports_adapter(
 /// MVC-shaped packages (models/, controllers/, views/) inside a project that also
 /// shows hexagonal markers. Mirrors `checker.detectMVCInHexagonal`.
 fn detect_mvc_in_hexagonal(packages: &[String]) -> Vec<DetFinding> {
-    let has_hexagonal = packages.iter().any(|p| {
-        let normalized = format!("/{p}");
-        normalized.contains("/domain") || normalized.contains("/port")
-    });
+    let has_hexagonal = packages
+        .iter()
+        .any(|p| has_folder(p, &["domain", "port", "ports"]));
     if !has_hexagonal {
         return Vec::new();
     }

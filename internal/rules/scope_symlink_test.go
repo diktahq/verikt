@@ -29,7 +29,7 @@ func TestExpandScopeSkipsSymlinkedFiles(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(outside, "external.go"), []byte("package q\n"), 0o644))
 	require.NoError(t, os.Symlink(filepath.Join(outside, "external.go"), filepath.Join(project, "linked.go")))
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, project, nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, project, nil)
 	require.NoError(t, err)
 
 	require.Equal(t, []string{"real.go"}, files,
@@ -53,7 +53,7 @@ func TestExpandScopeSkipsSymlinkedDirectories(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(outside, "external.go"), []byte("package q\n"), 0o644))
 	require.NoError(t, os.Symlink(outside, filepath.Join(project, "linked")))
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, project, nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, project, nil)
 	require.NoError(t, err)
 
 	require.Equal(t, []string{"real.go"}, files,

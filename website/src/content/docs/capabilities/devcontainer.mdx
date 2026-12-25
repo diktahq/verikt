@@ -9,9 +9,17 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- `.devcontainer/devcontainer.json`
-- Docker configuration
-- Extension recommendations
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `.devcontainer/devcontainer.json` with the Go extension for VS Code, and a `.devcontainer/Dockerfile`
+
+**TypeScript**
+
+- `.devcontainer/devcontainer.json`, with the Node version of the project and extensions for ESLint, Prettier and Docker
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -19,7 +27,7 @@ Use `devcontainer` when you want every developer on your team to work in an iden
 
 ## Requirements & Suggestions
 
-**Suggests:** none
+None.
 
 ## Add to Your Service
 
@@ -32,6 +40,6 @@ verikt add devcontainer
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="linting" href="/capabilities/linting/">golangci-lint installed and configured in the devcontainer.</Card>
-  <Card title="pre-commit" href="/capabilities/pre-commit/">Pre-commit hooks set up inside the devcontainer.</Card>
+  <Card title="linting" href="/capabilities/linting/">**Go** golangci-lint configuration with a curated set of linters.<br />**TypeScript** ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
+  <Card title="pre-commit" href="/capabilities/pre-commit/">**Go** An empty pre-commit configuration for you to fill with hooks.<br />**TypeScript** husky pre-commit hook running npx lint-staged; no lint-staged config ships, so you define the staged-file commands.</Card>
 </CardGrid>

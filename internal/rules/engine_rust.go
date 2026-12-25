@@ -6,18 +6,19 @@ import (
 
 	"github.com/diktahq/verikt/internal/engineclient"
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // runGrepViaRust sends all grep rules to the Rust engine in a single call and
 // returns violations and updated rule statuses. It is a drop-in replacement for
 // running grep rules one-by-one via RunGrep.
-func runGrepViaRust(client *engineclient.Client, grepRules []Rule, projectRoot string, targetFiles []string) ([]RuleViolation, map[string]pb.RuleStatus_Status, error) {
+func runGrepViaRust(client *engineclient.Client, grepRules []Rule, p project.Project) ([]RuleViolation, map[string]pb.RuleStatus_Status, error) {
 	pbRules := make([]*pb.Rule, 0, len(grepRules))
 	for _, r := range grepRules {
 		pbRules = append(pbRules, ruleToProto(r))
 	}
 
-	result, err := client.Check(context.Background(), projectRoot, pbRules, targetFiles)
+	result, err := client.Check(context.Background(), p, pbRules)
 	if err != nil {
 		return nil, nil, fmt.Errorf("rust engine check: %w", err)
 	}
@@ -32,7 +33,32 @@ func runGrepViaRust(client *engineclient.Client, grepRules []Rule, projectRoot s
 		statuses[s.RuleId] = s.Status
 	}
 
-	return violations, statuses, nil
+	return append(violations, filesNotRead(grepRules, statuses, result.Summary.FilesAnalysed, p)...), statuses, nil
+}
+
+// filesNotRead returns a violation for every file that Go puts in the scope of a
+// rule the engine ran and that the engine did not read.
+func filesNotRead(grepRules []Rule, statuses map[string]pb.RuleStatus_Status, analysed []string, p project.Project) []RuleViolation {
+	read := make(map[string]bool, len(analysed))
+	for _, f := range analysed {
+		read[f] = true
+	}
+	var unread []string
+	for _, f := range p.Files {
+		if !read[f] {
+			unread = append(unread, f)
+		}
+	}
+	var missed []RuleViolation
+	for _, rule := range grepRules {
+		if statuses[rule.ID] != pb.RuleStatus_VALID {
+			continue // reported as stale or invalid
+		}
+		for _, file := range ExpandScope(rule.Scope, rule.Exclude, unread) {
+			missed = append(missed, notChecked(rule, file, "it could not be read"))
+		}
+	}
+	return missed
 }
 
 // ruleToProto converts a Rule to its protobuf representation.

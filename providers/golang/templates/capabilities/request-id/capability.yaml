@@ -1,5 +1,11 @@
 name: request-id
+title: Request ID
+category: observability
 description: "Request ID middleware with context propagation"
+when_to_use: "Following one request through the logs"
+provides:
+  - "`RequestID`, middleware that keeps the `X-Request-ID` of a request or creates one, and returns it in the response"
+  - "`GetRequestID(ctx)`, for your logs and outbound calls"
 requires:
   - http-api
 suggests:

@@ -47,7 +47,9 @@ func (c *Consumer) RegisterHandler(topic string, h Handler) {
 	c.handlers[topic] = h
 }
 
-// Run starts consuming messages and blocks until the context is cancelled.
+// Run starts consuming messages and blocks until the context is cancelled. A record is
+// handled once: when its handler returns an error, that is logged and the record is not
+// read again. A handler that must not lose one retries, or keeps it somewhere, itself.
 func (c *Consumer) Run(ctx context.Context) error {
 	c.logger.Info("kafka consumer started")
 
@@ -81,12 +83,10 @@ func (c *Consumer) Run(ctx context.Context) error {
 					"offset", record.Offset,
 					"error", err,
 				)
-				return
 			}
-
-			c.client.MarkCommitRecords(record)
 		})
 
+		// This covers the whole batch, and with it the records whose handler failed.
 		if err := c.client.CommitUncommittedOffsets(ctx); err != nil {
 			c.logger.Error("commit offsets failed", "error", err)
 		}

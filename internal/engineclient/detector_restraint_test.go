@@ -44,7 +44,7 @@ func TestNoDetectorFiresOnCleanCode(t *testing.T) {
 	fixture, err := filepath.Abs(filepath.Join("testdata", "detector-restraint"))
 	require.NoError(t, err)
 
-	findings, err := client.CheckAntiPatterns(fixture, nil)
+	findings, _, err := client.CheckAntiPatterns(opened(t, fixture, "go"), nil)
 	require.NoError(t, err, "the engine must run against the restraint fixture")
 
 	if len(findings) == 0 {
@@ -77,8 +77,8 @@ func TestRestraintFixtureIsActuallyAnalysed(t *testing.T) {
 	// The coverage fixture proves the detectors work; running them over the
 	// restraint fixture with a deliberately broken file proves this fixture is
 	// in scope rather than silently skipped.
-	findings, err := New(enginePath).CheckAntiPatterns(
-		filepath.Join(fixture, "..", "detector-coverage"), nil)
+	findings, _, err := New(enginePath).CheckAntiPatterns(
+		opened(t, filepath.Join(fixture, "..", "detector-coverage"), "go"), nil)
 	require.NoError(t, err)
 	assert.NotEmpty(t, findings,
 		"the sibling coverage fixture must still produce findings; if it does not, "+

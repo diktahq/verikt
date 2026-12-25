@@ -71,6 +71,7 @@ mise run check-engine          # cargo fmt --check, clippy -D warnings, cargo te
 mise run build-engine          # rebuild and re-embed before measuring anything
 go test -race ./... && go vet ./...
 CGO_ENABLED=0 VERIKT_BUILD_SCAFFOLDS=1 go test -count=1 -run TestScaffoldBuilds ./internal/cli
+VERIKT_BUILD_SCAFFOLDS=1 go test -count=1 ./providers/golang
 golangci-lint run              # the version pinned in .mise.toml
 verikt check                   # verikt governs itself — see verikt.yaml
 ```

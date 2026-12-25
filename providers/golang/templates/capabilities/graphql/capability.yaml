@@ -1,5 +1,10 @@
 name: graphql
-description: "GraphQL API with gqlgen code generation"
+title: GraphQL
+category: transport
+description: "GraphQL schema, resolver stub and gqlgen configuration"
+when_to_use: "Client-facing APIs with complex querying needs, mobile apps"
+provides:
+  - "`gqlgen.yml`, a schema and a `Resolver` stub for [gqlgen](https://gqlgen.com). You run the generator yourself"
 requires: []
 suggests:
   - auth-jwt

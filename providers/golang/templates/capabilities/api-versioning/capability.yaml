@@ -1,5 +1,11 @@
 name: api-versioning
-description: "API versioning middleware (URL prefix or header-based)"
+title: API Versioning
+category: transport
+description: "API versioning middleware, by URL prefix or header"
+when_to_use: "APIs that must keep old clients working"
+provides:
+  - "`APIVersion`, middleware that takes the version from the URL prefix or the `X-API-Version` header, falls back to `v1` and sets the header on the response"
+  - "`GetAPIVersion(ctx)`, which returns the version of the current request"
 requires:
   - http-api
 suggests: []

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // AntiPattern mirrors checker.AntiPattern but lives here to avoid import cycles.
@@ -21,9 +22,12 @@ type AntiPatternResult struct {
 // CheckAntiPatterns runs all anti-pattern detectors (or a subset if detectors is non-nil)
 // via the Rust engine and returns results in a form the checker package can consume.
 //
+// It also returns the files the engine analysed, for the caller to compare with
+// the files the project has.
+//
 // The checker.AntiPatternClient interface is satisfied by wrapping this in an adapter
 // so that the checker package does not import engineclient directly.
-func (c *Client) CheckAntiPatterns(projectPath string, detectors []string) ([]AntiPatternResult, error) {
+func (c *Client) CheckAntiPatterns(p project.Project, detectors []string) (findings []AntiPatternResult, filesAnalysed []string, err error) {
 	rule := &pb.Rule{
 		Id:       "anti-patterns",
 		Severity: pb.Severity_WARNING,
@@ -36,14 +40,14 @@ func (c *Client) CheckAntiPatterns(projectPath string, detectors []string) ([]An
 		},
 	}
 
-	result, err := c.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := c.Check(context.Background(), p, []*pb.Rule{rule})
 	if err != nil {
-		return nil, fmt.Errorf("engine anti-pattern check: %w", err)
+		return nil, nil, fmt.Errorf("engine anti-pattern check: %w", err)
 	}
 
-	out := make([]AntiPatternResult, 0, len(result.Findings))
+	findings = make([]AntiPatternResult, 0, len(result.Findings))
 	for _, f := range result.Findings {
-		out = append(out, AntiPatternResult{
+		findings = append(findings, AntiPatternResult{
 			Name:     f.Match, // Match field carries the detector name.
 			Category: detectorCategory(f.Match),
 			// Severity is resolved per detector, not taken from the wire: the
@@ -54,7 +58,7 @@ func (c *Client) CheckAntiPatterns(projectPath string, detectors []string) ([]An
 			Message:  f.Message,
 		})
 	}
-	return out, nil
+	return findings, result.Summary.FilesAnalysed, nil
 }
 
 func detectorCategory(detector string) string {

@@ -55,7 +55,7 @@ func TestTypeScriptImportGraph(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	result, err := client.Check(ctx, dir, rules, nil)
+	result, err := client.Check(ctx, opened(t, dir, "typescript"), rules)
 	if err != nil {
 		t.Fatalf("Check error: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestTypeScriptImportGraph_Clean(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	result, err := client.Check(ctx, dir, rules, nil)
+	result, err := client.Check(ctx, opened(t, dir, "typescript"), rules)
 	if err != nil {
 		t.Fatalf("Check error: %v", err)
 	}

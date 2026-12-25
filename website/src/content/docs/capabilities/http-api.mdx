@@ -9,12 +9,21 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Chi router with full middleware chain (Recoverer, RequestID, OTel, request logging, security headers). Forwarding headers such as `X-Forwarded-For` are not trusted: `r.RemoteAddr` stays the TCP peer. Behind a reverse proxy, add chi's `middleware.ClientIPFromXFF` with your proxy's CIDR prefixes.
-- JSON request bodies capped at 1 MiB by `decodeJSON`
-- RFC 7807 Problem Detail error responses
-- Pagination helpers
-- OpenAPI spec
-- Chi router with a standard middleware stack and an OpenAPI spec
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewRouter`, a [Chi](https://github.com/go-chi/chi) router with `Recoverer`, a request ID, OpenTelemetry, `NewRequestLogger` and `SecurityHeaders`. Forwarding headers are not trusted
+- `ProblemDetail`, RFC 7807 error responses, and `MapError`, which turns domain errors into them
+- `ParseOffsetParams` and `ParseCursorParams`, with `OffsetPage` and `CursorPage` for the responses
+- `api/openapi.yaml`, an OpenAPI spec to extend
+
+**TypeScript**
+
+- `createServer` for Express, Fastify or Hono, chosen with `HttpFramework`, with the `health` routes and `request-id` middleware when you select them
+- `errorMiddleware` for Express, which answers with `{ error }` as JSON and keeps the message of a 5xx error in the log. Fastify and Hono get no error handler
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -22,7 +31,19 @@ Reach for `http-api` whenever you need to expose a REST API or webhook endpoint.
 
 ## Requirements & Suggestions
 
-**Suggests:** [`rate-limiting`](/capabilities/rate-limiting/), [`auth-jwt`](/capabilities/auth-jwt/), [`cors`](/capabilities/cors/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`request-id`](/capabilities/request-id/), [`platform`](/capabilities/platform/), [`testing`](/capabilities/testing/), [`linting`](/capabilities/linting/), [`docker`](/capabilities/docker/)
+**Suggests in Go:** [`rate-limiting`](/capabilities/rate-limiting/), [`auth-jwt`](/capabilities/auth-jwt/), [`cors`](/capabilities/cors/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`request-id`](/capabilities/request-id/), [`platform`](/capabilities/platform/), [`testing`](/capabilities/testing/), [`linting`](/capabilities/linting/), [`docker`](/capabilities/docker/)
+
+**Suggests in TypeScript:** [`health`](/capabilities/health/), [`request-id`](/capabilities/request-id/), [`platform`](/capabilities/platform/), [`graceful`](/capabilities/graceful/), [`cors`](/capabilities/cors/), [`rate-limiting`](/capabilities/rate-limiting/), [`auth-jwt`](/capabilities/auth-jwt/), [`observability`](/capabilities/observability/), [`testing`](/capabilities/testing/), [`linting`](/capabilities/linting/), [`ci-github`](/capabilities/ci-github/), [`docker`](/capabilities/docker/)
+
+- `rate-limiting`: HTTP APIs need rate limiting to blunt abuse and retry storms
+- `auth-jwt`: Most HTTP APIs need to verify who is calling
+- `cors`: Browser clients are blocked without CORS headers
+- `health`: Load balancers and orchestrators probe health endpoints before routing traffic
+- `request-id`: A request ID ties together every log line one request produced
+- `platform` in Go: Production services need config loading, structured logging and graceful shutdown
+- `platform` in TypeScript: Validated env config and structured logging with pino
+- `docker` in Go: Builds the service from a Dockerfile and runs it with docker-compose on localhost:8080
+- `docker` in TypeScript: Builds the service from a Dockerfile and runs it with docker-compose on localhost:3000
 
 ## Add to Your Service
 
@@ -35,7 +56,7 @@ verikt add http-api
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication middleware for securing routes.</Card>
-  <Card title="health" href="/capabilities/health/">Health and readiness endpoints for orchestrators.</Card>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Token bucket rate limiter for abuse prevention.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">**Go** Token bucket rate limiting per client IP, as middleware for you to mount.<br />**TypeScript** Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
 </CardGrid>

@@ -1,4 +1,10 @@
 name: request-id
+title: Request ID
+category: observability
 description: "UUID per request via AsyncLocalStorage — propagated across the full call chain"
+when_to_use: "Following one request through the logs"
+provides:
+  - "`requestIdMiddleware`, or `requestIdHook` for Fastify, which keeps the `x-request-id` of a request or creates one"
+  - "`getRequestId()`, which works anywhere in the call chain through `AsyncLocalStorage`"
 requires:
   - http-api

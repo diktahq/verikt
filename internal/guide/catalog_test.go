@@ -13,34 +13,34 @@ import (
 func testCapFS() fstest.MapFS {
 	return fstest.MapFS{
 		"templates/capabilities/http-api/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: http-api\ndescription: \"HTTP API with Chi router\"\nrequires: []\nsuggests: [rate-limiting, auth-jwt, cors]\nconflicts: []\n"),
+			Data: []byte("name: http-api\ncategory: transport\ndescription: \"HTTP API with Chi router\"\nrequires: []\nsuggests: [rate-limiting, auth-jwt, cors]\nconflicts: []\n"),
 		},
 		"templates/capabilities/mysql/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: mysql\ndescription: \"MySQL database adapter\"\nrequires: []\nsuggests: [uuid, migrations]\nconflicts: []\n"),
+			Data: []byte("name: mysql\ncategory: data\ndescription: \"MySQL database adapter\"\nrequires: []\nsuggests: [uuid, migrations]\nconflicts: []\n"),
 		},
 		"templates/capabilities/docker/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: docker\ndescription: \"Dockerfile and docker-compose\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
+			Data: []byte("name: docker\ncategory: infrastructure\ndescription: \"Dockerfile and docker-compose\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
 		},
 		"templates/capabilities/circuit-breaker/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: circuit-breaker\ndescription: \"Circuit breaker for resilient calls\"\nrequires: []\nsuggests: [observability]\nconflicts: []\n"),
+			Data: []byte("name: circuit-breaker\ncategory: resilience\ndescription: \"Circuit breaker for resilient calls\"\nrequires: []\nsuggests: [observability]\nconflicts: []\n"),
 		},
 		"templates/capabilities/saga/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: saga\ndescription: \"Saga orchestrator\"\nrequires: [event-bus]\nsuggests: [observability]\nconflicts: []\n"),
+			Data: []byte("name: saga\ncategory: patterns\ndescription: \"Saga orchestrator\"\nrequires: [event-bus]\nsuggests: [observability]\nconflicts: []\n"),
 		},
 		"templates/capabilities/rate-limiting/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: rate-limiting\ndescription: \"Rate limiter middleware\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
+			Data: []byte("name: rate-limiting\ncategory: resilience\ndescription: \"Rate limiter middleware\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
 		},
 		"templates/capabilities/cors/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: cors\ndescription: \"CORS middleware\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
+			Data: []byte("name: cors\ncategory: security\ndescription: \"CORS middleware\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
 		},
 		"templates/capabilities/health/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: health\ndescription: \"Health check endpoints\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
+			Data: []byte("name: health\ncategory: observability\ndescription: \"Health check endpoints\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
 		},
 		"templates/capabilities/multi-tenancy/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: multi-tenancy\ndescription: \"Multi-tenant isolation middleware\"\nrequires: []\nsuggests: [auth-jwt]\nconflicts: []\n"),
+			Data: []byte("name: multi-tenancy\ncategory: security\ndescription: \"Multi-tenant isolation middleware\"\nrequires: []\nsuggests: [auth-jwt]\nconflicts: []\n"),
 		},
 		"templates/capabilities/auth-jwt/capability.yaml": &fstest.MapFile{
-			Data: []byte("name: auth-jwt\ndescription: \"JWT authentication middleware\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
+			Data: []byte("name: auth-jwt\ncategory: security\ndescription: \"JWT authentication middleware\"\nrequires: []\nsuggests: []\nconflicts: []\n"),
 		},
 	}
 }
@@ -161,36 +161,6 @@ func TestWriteSuggestions_CapsAtFive(t *testing.T) {
 		if want := fmt.Sprintf("%d. **Add %s**", i+1, s.Capability); !strings.Contains(b.String(), want) {
 			t.Errorf("suggestion %d is not %s:\n%s", i+1, s.Capability, b.String())
 		}
-	}
-}
-
-func TestCategoryFor_Known(t *testing.T) {
-	if got := categoryFor("http-api"); got != "transport" {
-		t.Errorf("categoryFor(http-api) = %q, want transport", got)
-	}
-}
-
-func TestCategoryFor_BFF(t *testing.T) {
-	if got := categoryFor("bff"); got != "transport" {
-		t.Errorf("categoryFor(bff) = %q, want transport", got)
-	}
-}
-
-func TestCategoryFor_Unknown(t *testing.T) {
-	if got := categoryFor("nonexistent"); got != "other" {
-		t.Errorf("categoryFor(nonexistent) = %q, want other", got)
-	}
-}
-
-func TestWhenToUseFor_Known(t *testing.T) {
-	if got := whenToUseFor("saga"); got == "" {
-		t.Error("expected non-empty whenToUse for saga")
-	}
-}
-
-func TestWhenToUseFor_Unknown(t *testing.T) {
-	if got := whenToUseFor("nonexistent"); got != "" {
-		t.Errorf("whenToUseFor(nonexistent) = %q, want empty", got)
 	}
 }
 

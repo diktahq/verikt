@@ -27,9 +27,9 @@ func TestAntiPattern_NakedGoroutines(t *testing.T) {
 	client := newTestClient(t)
 	repoRoot := findRepoRoot(t)
 
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		antiPatternRule("no-naked-goroutines", "naked_goroutine"),
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 	t.Logf("naked_goroutine findings: %d", len(result.Findings))
@@ -42,9 +42,9 @@ func TestAntiPattern_UUIDv4AsKey(t *testing.T) {
 	client := newTestClient(t)
 	repoRoot := findRepoRoot(t)
 
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		antiPatternRule("no-uuid-v4", "uuid_v4_as_key"),
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 	t.Logf("uuid_v4_as_key findings: %d", len(result.Findings))
@@ -57,9 +57,9 @@ func TestAntiPattern_GlobalMutableState(t *testing.T) {
 	client := newTestClient(t)
 	repoRoot := findRepoRoot(t)
 
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		antiPatternRule("no-global-mutable-state", "global_mutable_state"),
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 	t.Logf("global_mutable_state findings: %d", len(result.Findings))
@@ -73,9 +73,9 @@ func TestAntiPattern_AllDetectors(t *testing.T) {
 	repoRoot := findRepoRoot(t)
 
 	// Empty detectors list = all enabled.
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		antiPatternRule("all-anti-patterns"),
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 
@@ -95,7 +95,7 @@ func TestAntiPattern_SwallowedErrors(t *testing.T) {
 	client := newTestClient(t)
 	repoRoot := findRepoRoot(t)
 
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		{
 			Id:       "no-swallowed-errors",
 			Severity: pb.Severity_ERROR,
@@ -107,7 +107,7 @@ func TestAntiPattern_SwallowedErrors(t *testing.T) {
 				},
 			},
 		},
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 	t.Logf("swallowed_error findings: %d", len(result.Findings))

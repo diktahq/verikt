@@ -1,5 +1,10 @@
 name: timeout
+title: Timeout Middleware
+category: resilience
 description: "Context-based timeout middleware for HTTP handlers"
+when_to_use: "HTTP handlers that could hang"
+provides:
+  - "`Timeout(TimeoutConfig)`, middleware that sets a deadline on the context of each request. It does not interrupt a handler: the handler has to watch the context"
 requires:
   - http-api
 suggests:

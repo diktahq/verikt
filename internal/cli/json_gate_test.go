@@ -13,6 +13,7 @@ import (
 
 	"github.com/diktahq/verikt/internal/checker"
 	"github.com/diktahq/verikt/internal/rules"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // result must agree with the exit code for every category, because it is what a
@@ -134,7 +135,7 @@ func TestDocsDoNotPublishASeverityBasedGate(t *testing.T) {
 	root := repoRootFromTest(t)
 
 	var checked int
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

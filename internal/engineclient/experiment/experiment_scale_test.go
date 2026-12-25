@@ -43,7 +43,7 @@ func TestScale_RuleCount(t *testing.T) {
 
 		// Engine: all N import-graph rules in one request — one file walk.
 		engineStart := time.Now()
-		result, err := client.Check(context.Background(), projectPath, rules, nil)
+		result, err := client.Check(context.Background(), opened(t, projectPath, "go"), rules)
 		_ = result
 		engineDuration := time.Since(engineStart)
 		require.NoError(t, err)

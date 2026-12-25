@@ -1,5 +1,11 @@
 name: s3
-description: "AWS S3 object storage client"
+title: S3 Object Storage
+category: data
+description: "AWS S3 client to upload, download and delete objects"
+when_to_use: "Object storage, file uploads, static asset hosting"
+provides:
+  - "`NewS3Client`, on the AWS SDK v2, with `S3Config`"
+  - "`Upload`, `Download` and `Delete` for one object at a time"
 requires: []
 suggests:
   - platform

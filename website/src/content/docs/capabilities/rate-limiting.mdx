@@ -9,12 +9,22 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Per-client-IP token bucket middleware: `RateLimiter(ctx, rps, burst, logger)`
-- Per-client-IP limit set by `rps` and `burst`; mount it on a route group to scope it
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `RateLimiter(ctx, rps, burst, logger)`, middleware with a token bucket per client IP. Nothing mounts it: put it on the routes or the group you want to limit
+
+**TypeScript**
+
+- `globalRateLimit`, 100 requests a minute per IP, and a stricter `authRateLimit`, for Express with `express-rate-limit`
+- `registerRateLimit` for Fastify, with `@fastify/rate-limit`. Nothing mounts either, and there is no version for Hono
+
+{/* end of the generated part */}
 
 The client IP is the TCP peer, or the IP recorded by chi's trusted `ClientIPFrom*` middleware when you run behind a proxy, so a spoofed `X-Forwarded-For` cannot buy a fresh bucket. At most 100,000 clients are tracked at once; past that, new clients get 429 until idle ones are swept. The sweep goroutine stops when `ctx` is cancelled.
 
-In TypeScript, `rate-limiting` writes `src/infrastructure/http/rate-limit.ts` with a limit of 100 requests a minute per IP: `globalRateLimit` and a stricter `authRateLimit` for Express, `registerRateLimit` for Fastify. Nothing mounts them. Until you add `app.use(globalRateLimit)` or `await registerRateLimit(app)` to your server, no request is limited. There is no Hono version, so `verikt new` refuses `rate-limiting` with `--set HttpFramework=hono`. `verikt add` does not know the project's framework, so check it before adding the capability to a Hono project.
+In TypeScript nothing mounts the limiter. Until you add `app.use(globalRateLimit)` or `await registerRateLimit(app)` to your server, no request is limited. There is no Hono version, so `verikt new` and `verikt add` refuse `rate-limiting` for a Hono project.
 
 ## When to Use
 
@@ -22,9 +32,13 @@ Use `rate-limiting` on any public-facing API to prevent abuse, brute-force attac
 
 ## Requirements & Suggestions
 
-**Requires:** in Go, [`http-api`](/capabilities/http-api/) and chi v5.5.0 or later for `middleware.GetClientIP`. A new project resolves a current chi; when you `verikt add rate-limiting` to a project that pins an older one, run `go get github.com/go-chi/chi/v5@latest` first. In TypeScript, Express or Fastify.
+**Requires in Go:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** none
+**Requires in TypeScript:** none
+
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`http-api`](/capabilities/http-api/)
 
 ## Add to Your Service
 
@@ -37,7 +51,7 @@ verikt add rate-limiting
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication — rate-limit auth endpoints tightly.</Card>
-  <Card title="idempotency" href="/capabilities/idempotency/">Idempotency keys to safely retry rate-limited requests.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="idempotency" href="/capabilities/idempotency/">**Go** Idempotency key middleware that replays the stored response on a retry.<br />**TypeScript** Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
 </CardGrid>

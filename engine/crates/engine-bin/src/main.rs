@@ -6,6 +6,10 @@ mod globs;
 mod grep;
 mod import_graph;
 mod metrics;
+mod sources;
+mod syntax;
+#[cfg(test)]
+mod test_files;
 mod typescript_imports;
 
 use pb::{
@@ -15,6 +19,9 @@ use prost::Message;
 use std::io::{self, Read, Write};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Room for a tree about a million levels deep.
+const STACK_SIZE: usize = 512 * 1024 * 1024;
 
 fn main() {
     let request = match read_message() {
@@ -26,7 +33,15 @@ fn main() {
         }
     };
 
-    let responses = handle_request(request);
+    // The detectors call themselves for each level of a syntax tree, and generated code
+    // nests deeper than the default stack allows. Running out of it ends the engine, and
+    // with it the check of every other file.
+    let responses = std::thread::Builder::new()
+        .stack_size(STACK_SIZE)
+        .spawn(|| handle_request(request))
+        .expect("failed to start the check")
+        .join()
+        .expect("the check panicked");
     for resp in &responses {
         write_message(resp).expect("failed to write response");
     }

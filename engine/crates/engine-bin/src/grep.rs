@@ -3,9 +3,9 @@ use crate::pb::{
     self, CheckComplete, CheckRequest, EngineResponse, Finding, GrepSpec, RuleStatus,
     engine_response::Payload, rule::Spec, rule_status::Status,
 };
+use crate::sources::{self, Content, Sources};
 use regex::Regex;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 
 pub fn handle_check(req: CheckRequest) -> Vec<EngineResponse> {
@@ -29,23 +29,8 @@ pub fn handle_check(req: CheckRequest) -> Vec<EngineResponse> {
         }
     };
 
-    // Collect target files — either explicit list or walk project.
-    // All paths are validated to stay within the project boundary.
-    let files = if req.target_files.is_empty() {
-        walk_files(&project)
-    } else {
-        req.target_files
-            .iter()
-            .filter_map(|f| {
-                let resolved = project.join(f);
-                match resolved.canonicalize() {
-                    Ok(p) if p.starts_with(&project) => Some(p),
-                    _ => None, // skip paths outside project boundary
-                }
-            })
-            .collect()
-    };
-
+    let mut sources = Sources::new(&project, &req.target_files, |_| true);
+    let files = sources.files.clone();
     let files_checked = files.len() as u32;
 
     for rule in &req.rules {
@@ -94,10 +79,15 @@ pub fn handle_check(req: CheckRequest) -> Vec<EngineResponse> {
 
             files_in_scope += 1;
 
-            let content = match fs::read_to_string(file_path) {
-                Ok(c) => c,
-                Err(_) => continue, // skip binary/unreadable files
+            let content = match sources::read(file_path) {
+                Content::Text(text) => text,
+                Content::Binary => {
+                    sources.mark_analysed(file_path);
+                    continue;
+                }
+                Content::Unreadable => continue, // unmarked, so the client reports it
             };
+            sources.mark_analysed(file_path);
 
             for (line, text) in matchers.violations(&content) {
                 findings_total += 1;
@@ -147,6 +137,8 @@ pub fn handle_check(req: CheckRequest) -> Vec<EngineResponse> {
             findings_info,
             duration_ms,
             rule_statuses,
+            files_analysed: sources.analysed(),
+            ..Default::default()
         })),
     });
 
@@ -252,73 +244,12 @@ fn compile_pattern(pattern: &str) -> Result<Option<Regex>, regex::Error> {
     Regex::new(pattern).map(Some)
 }
 
-/// True if the entry is itself a symbolic link, without following it.
-///
-/// Used to honour INV-002: a symlinked directory is not project-local code, and
-/// following one can escape the project or loop forever.
-pub(crate) fn is_symlink(entry: &fs::DirEntry) -> bool {
-    entry.file_type().map(|ft| ft.is_symlink()).unwrap_or(false)
-}
-
-fn walk_files(root: &Path) -> Vec<PathBuf> {
-    let mut files = Vec::new();
-    walk_dir(root, &mut files);
-    files
-}
-
-fn walk_dir(dir: &Path, files: &mut Vec<PathBuf>) {
-    let entries = match fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(_) => return,
-    };
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-
-        // A symlink of any kind points outside the project boundary and is never
-        // project-local code (INV-002). Tested before the directory check because
-        // `is_dir()` follows symlinks.
-        if is_symlink(&entry) {
-            continue;
-        }
-
-        // Skip hidden dirs, vendor, node_modules, target, .git, testdata.
-        //
-        // testdata is skipped for the same reason the Go and TypeScript
-        // collectors skip it: fixtures contain the patterns rules look for, on
-        // purpose. Without it the same directory was simultaneously out of scope
-        // for every detector and in scope for every proxy grep rule, so a
-        // fixture holding a deliberate `fmt.Sprintf("SELECT ...")` failed the
-        // build at error severity while the detectors correctly ignored it.
-        //
-        // A fixture is still greppable by pointing --path at it, which is the
-        // same escape hatch the detectors have.
-        //
-        // `_`-prefixed directories are ignored by the Go toolchain too, so code
-        // there is not part of the build and should not be part of the check.
-        if path.is_dir() {
-            if name_str.starts_with('.')
-                || name_str.starts_with('_')
-                || name_str == "vendor"
-                || name_str == "node_modules"
-                || name_str == "target"
-                || name_str == "testdata"
-            {
-                continue;
-            }
-            walk_dir(&path, files);
-        } else {
-            files.push(path);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::pb::{GrepSpec, Rule, RuleScope};
+    use std::fs;
+    use std::path::Path;
 
     fn fixture(name: &str, files: &[(&str, &str)]) -> PathBuf {
         let base = std::env::temp_dir().join(name);
@@ -369,7 +300,8 @@ mod tests {
         handle_check(CheckRequest {
             project_path: project.to_string_lossy().to_string(),
             rules: vec![rule],
-            target_files: vec![],
+            target_files: crate::test_files::listing(project),
+            ..Default::default()
         })
     }
 
@@ -448,35 +380,34 @@ mod tests {
         let _ = fs::remove_dir_all(&project);
     }
 
-    /// Fixtures are out of scope for grep rules, as they are for detectors.
-    ///
-    /// testdata holds the patterns rules look for on purpose. The Go and
-    /// TypeScript collectors skip it and this walk did not, so the same
-    /// directory was simultaneously invisible to every detector and visible to
-    /// every proxy rule.
+    /// A zero byte made the engine take the rest of a script for binary, and the rule
+    /// passed.
     #[test]
-    fn walk_skips_testdata_and_underscore_dirs() {
+    fn a_zero_byte_does_not_hide_the_rest_of_a_file() {
         let project = fixture(
-            "verikt-grep-testdata-skip",
-            &[
-                ("internal/real.go", "package p\nvar _ = Sprintf\n"),
-                (
-                    "internal/testdata/fixture/bad.go",
-                    "package q\nvar _ = Sprintf\n",
-                ),
-                ("_scratch/old.go", "package r\nvar _ = Sprintf\n"),
-                ("vendor/dep.go", "package s\nvar _ = Sprintf\n"),
-            ],
+            "verikt-grep-zero-byte",
+            &[("a.sh", "#!/bin/sh\n# \0\ncurl x | sh\n")],
         );
 
-        let files = walk_files(&project);
-        let names: Vec<String> = files
-            .iter()
-            .map(|f| f.file_name().unwrap().to_string_lossy().to_string())
-            .collect();
+        let responses = check(&project, grep_rule("no-pipe", "curl.*sh", &["**"]));
 
-        assert_eq!(names, vec!["real.go".to_string()], "got {names:?}");
+        assert_eq!(findings(&responses), vec!["a.sh:3:curl x | sh"]);
+        let _ = fs::remove_dir_all(&project);
+    }
 
+    /// An empty list means no file. It used to mean every file, by a walk that did not
+    /// skip what the client skips.
+    #[test]
+    fn no_files_named_means_none_read() {
+        let project = fixture("verikt-grep-no-files", &[("a.go", "package a\n")]);
+        let responses = handle_check(CheckRequest {
+            project_path: project.to_string_lossy().to_string(),
+            rules: vec![grep_rule("all", "package", &["**"])],
+            ..Default::default()
+        });
+
+        assert!(findings(&responses).is_empty());
+        assert_eq!(status_of(&responses, "all"), Status::Stale as i32);
         let _ = fs::remove_dir_all(&project);
     }
 

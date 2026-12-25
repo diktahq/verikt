@@ -9,8 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Publisher for pub/sub and request-reply
-- Subscriber for core NATS subjects
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewPublisher`, with `Publish` and `Request` for request-reply, and `NewSubscriber`, with `Subscribe`. Both use a core NATS connection, so there are no durable streams
+- `Drain`, which waits for the connection to close on shutdown
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -37,7 +43,7 @@ verikt add nats
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="health" href="/capabilities/health/">Health checks that include NATS connectivity.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus metrics for the service. The NATS handlers are not instrumented, so message flows aren't measured until you add that.</Card>
-  <Card title="event-bus" href="/capabilities/event-bus/">In-process event bus for domain events.</Card>
+  <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="event-bus" href="/capabilities/event-bus/">**Go** In-process domain event bus with publish/subscribe pattern.<br />**TypeScript** Typed in-process event bus via eventemitter3 — publish/subscribe for domain events.</Card>
 </CardGrid>

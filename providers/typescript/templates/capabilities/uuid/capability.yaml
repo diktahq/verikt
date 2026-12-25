@@ -1,2 +1,7 @@
 name: uuid
+title: UUIDv7
+category: quality
 description: "UUIDv7 primary key helper — time-sortable, index-friendly identifiers"
+when_to_use: "Primary keys that sort by time and index well"
+provides:
+  - "`newId()`, a UUIDv7 as an `ID`. IDs sort by time, which keeps index pages full"

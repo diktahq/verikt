@@ -1,2 +1,7 @@
 name: retry
-description: "Exponential backoff retry via p-retry — handles transient failures from external services"
+title: Retry
+category: resilience
+description: "Exponential backoff via p-retry, for failures that pass"
+when_to_use: "Transient failures from external services or networks"
+provides:
+  - "`withRetry(fn, options)`, exponential backoff on `p-retry`. There is no jitter by default"

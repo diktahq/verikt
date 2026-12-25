@@ -1,5 +1,11 @@
 name: redis
+title: Redis
+category: data
 description: "Redis via ioredis — typed client with connection management"
+when_to_use: "Caching, session storage, pub/sub, rate limiting backend"
+provides:
+  - "`getRedisClient()`, a module-level ioredis singleton. It reads `REDIS_URL` and defaults to `redis://localhost:6379`"
+  - "`connectCache()` and `disconnectCache()`, which open and close the client. The client connects on first use and retries a request three times"
 suggests:
   - capability: docker
     reason: "docker-compose runs a local Redis"

@@ -1,46 +1,48 @@
 {{- if eq .HttpFramework "fastify"}}
 import type { FastifyInstance } from 'fastify'
 import cors from '@fastify/cors'
+{{- else if eq .HttpFramework "hono"}}
+import { cors } from 'hono/cors'
+import type { MiddlewareHandler } from 'hono'
+{{- else}}
+import cors from 'cors'
+{{- end}}
+
+// The origins a browser may call this API from, separated by commas:
+//   CORS_ORIGIN=https://app.example.com,http://localhost:5173
+// None is allowed without it, in development too: a page of any other site could
+// otherwise use the API with the cookies of whoever visits that page.
+const allowedOrigins = (process.env.CORS_ORIGIN ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+{{- if eq .HttpFramework "fastify"}}
 
 // registerCORS adds CORS support to a Fastify instance.
-// Restrict origin to your actual frontend URL in production.
 export async function registerCORS(app: FastifyInstance): Promise<void> {
   await app.register(cors, {
-    origin: process.env.CORS_ORIGIN?.split(',') ?? false,
+    origin: allowedOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   })
 }
 {{- else if eq .HttpFramework "hono"}}
-import { cors } from 'hono/cors'
-import type { MiddlewareHandler } from 'hono'
 
 // corsMiddleware applies CORS headers for browser-facing APIs.
-// Restrict origin to your actual frontend URL in production.
 export const corsMiddleware: MiddlewareHandler = cors({
-  origin: process.env.CORS_ORIGIN?.split(',') ?? [], // SECURITY: configure allowed origins
+  origin: allowedOrigins,
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
 })
 {{- else}}
-import cors from 'cors'
-import type { CorsOptions } from 'cors'
 
 // corsMiddleware applies CORS headers for browser-facing APIs.
-// Restrict origin to your actual frontend URL in production.
 export const corsMiddleware = cors({
-  origin: (origin, callback) => {
-    const allowed = process.env.CORS_ORIGIN?.split(',') ?? []
-    if (!origin || allowed.includes(origin) || process.env.NODE_ENV === 'development') {
-      callback(null, true)
-    } else {
-      callback(new Error(`CORS: origin ${origin} not allowed`))
-    }
-  },
+  origin: allowedOrigins,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
-} satisfies CorsOptions)
+})
 {{- end}}

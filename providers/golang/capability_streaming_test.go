@@ -143,7 +143,7 @@ func TestRenderedWebSocketHubIsBounded(t *testing.T) {
 		t.Skipf("downloads gorilla/websocket; set %s=1", buildScaffoldsEnvForTemplates)
 	}
 	svc := scaffoldArch(t, "hexagonal", "http-api,websocket")
-	goMod := stdlibOnlyGoMod + "\nrequire github.com/gorilla/websocket v1.5.3\n"
+	goMod := stdlibOnlyGoMod + "\nrequire (\n\tgithub.com/go-chi/chi/v5 v5.2.3\n\tgithub.com/gorilla/websocket v1.5.3\n)\n"
 	renderedPackageTest(t, svc, []string{"adapter/httphandler/websocket.go"}, goMod, wsBehaviourTest)
 }
 
@@ -160,6 +160,7 @@ const wsBehaviourTest = `import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/gorilla/websocket"
 )
 
@@ -221,6 +222,22 @@ func TestClientsSharingARequestIDDoNotEvictEachOther(t *testing.T) {
 	dial(t, url, h)
 	dial(t, url, h)
 	eventually(t, "two connections registered", func() bool { return hub.Count() == 2 })
+}
+
+// A client that sent no ID left an empty one in the log and in the connection.
+func TestTheConnectionHasTheIDOfItsRequest(t *testing.T) {
+	hub := NewWSHub(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv := httptest.NewServer(middleware.RequestID(http.HandlerFunc(hub.HandleWS)))
+	t.Cleanup(srv.Close)
+	dial(t, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+	eventually(t, "a connection with an ID", func() bool {
+		hub.mu.RLock()
+		defer hub.mu.RUnlock()
+		for _, ws := range hub.conns {
+			return ws.RequestID != ""
+		}
+		return false
+	})
 }
 
 func TestBroadcastDoesNotHoldTheHubLockWhileWriting(t *testing.T) {

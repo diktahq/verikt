@@ -1,5 +1,11 @@
 name: ci-github
+title: GitHub Templates
+category: infrastructure
 description: "GitHub issue templates and pull request template"
+when_to_use: "Standardised GitHub issue and pull request templates"
+provides:
+  - "Issue templates for bug reports and feature requests in `.github/ISSUE_TEMPLATE`"
+  - "`.github/pull_request_template.md`"
 requires: []
 suggests: []
 conflicts: []

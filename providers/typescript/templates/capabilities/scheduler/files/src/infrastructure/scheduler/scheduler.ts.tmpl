@@ -15,21 +15,21 @@ export function scheduleJob(job: ScheduledJob): void {
     throw new Error(`[scheduler] invalid cron expression for job "${job.name}": ${job.expression}`)
   }
 
-  const task = cron.schedule(job.expression, async () => {
-    try {
-      await job.handler()
-    } catch (err) {
-      console.error(`[scheduler] job "${job.name}" failed`, err)
-    }
-  })
-
-  tasks.push(task)
+  tasks.push(cron.schedule(job.expression, () => void runJob(job)))
   console.info(`[scheduler] registered "${job.name}" (${job.expression})`)
 }
 
-// stopAllJobs gracefully stops all scheduled tasks.
+async function runJob(job: ScheduledJob): Promise<void> {
+  try {
+    await job.handler()
+  } catch (err) {
+    console.error(`[scheduler] job "${job.name}" failed`, err)
+  }
+}
+
+// stopAllJobs stops all scheduled tasks. A job that is running goes on until it is done.
 // Register this with the graceful shutdown handler.
-export function stopAllJobs(): void {
-  tasks.forEach((t) => t.stop())
+export async function stopAllJobs(): Promise<void> {
+  for (const task of tasks) await task.stop()
   console.info('[scheduler] all jobs stopped')
 }

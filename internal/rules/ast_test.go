@@ -20,7 +20,7 @@ func TestRunAST_UnknownDetector(t *testing.T) {
 		Scope:    []string{"**/*.go"},
 	}
 
-	_, err := RunAST(rule, dir, nil)
+	_, err := runASTIn(rule, dir, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown detector")
 }
@@ -42,7 +42,7 @@ var count int
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.GreaterOrEqual(t, len(violations), 1)
 	assert.Equal(t, "no-global-state", violations[0].RuleID)
@@ -71,7 +71,7 @@ func init() {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.GreaterOrEqual(t, len(violations), 1)
 }
@@ -96,7 +96,7 @@ func doWork() {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, violations, 1)
 	assert.Equal(t, "async.go", violations[0].File)
@@ -124,7 +124,7 @@ func readFile() {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, violations, 1)
 }
@@ -147,7 +147,7 @@ func query(id string) string {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, violations, 1)
 }
@@ -173,7 +173,7 @@ var store = make(map[string]int)
 	}
 
 	// Only check a.go.
-	violations, err := RunAST(rule, dir, []string{"a.go"})
+	violations, err := runASTIn(rule, dir, []string{"a.go"})
 	require.NoError(t, err)
 	assert.Len(t, violations, 1)
 	assert.Equal(t, "a.go", violations[0].File)
@@ -197,7 +197,7 @@ func main() {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
@@ -218,7 +218,7 @@ var cache = make(map[string]string)
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, violations)
 }
@@ -247,7 +247,7 @@ func init() {
 		Scope:    []string{"**/*.go"},
 	}
 
-	violations, err := RunAST(rule, dir, nil)
+	violations, err := runASTIn(rule, dir, nil)
 	require.NoError(t, err)
 	assert.GreaterOrEqual(t, len(violations), 1)
 }

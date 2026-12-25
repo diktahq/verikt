@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -19,7 +20,7 @@ const outsideSecret = "OUTSIDE-SECRET-MATERIAL\n"
 func snapshotDir(t *testing.T, dir string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
-	require.NoError(t, filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	require.NoError(t, treewalk.Walk(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
@@ -37,7 +38,7 @@ func snapshotDir(t *testing.T, dir string) map[string]string {
 // assertNoLeak checks that no file in the project holds the outside content.
 func assertNoLeak(t *testing.T, project string) {
 	t.Helper()
-	_ = filepath.WalkDir(project, func(p string, d fs.DirEntry, err error) error {
+	_ = treewalk.Walk(project, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.Type()&fs.ModeSymlink != 0 || d.IsDir() {
 			return nil //nolint:nilerr // a walk error only hides files from this check
 		}

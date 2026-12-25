@@ -17,7 +17,7 @@ func TestExpandScope_SimpleGlob(t *testing.T) {
 		"readme.md":    "# Readme\n",
 	})
 
-	files, err := ExpandScope([]string{"*.go"}, nil, dir, nil)
+	files, err := expandIn([]string{"*.go"}, nil, dir, nil)
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{"main.go", "main_test.go"}, files)
 }
@@ -29,7 +29,7 @@ func TestExpandScope_DoublestarGlob(t *testing.T) {
 		"internal/baz.go":     "package internal\n",
 	})
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, dir, nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, files, 3)
 	assert.Contains(t, files, "main.go")
@@ -43,7 +43,7 @@ func TestExpandScope_WithExclude(t *testing.T) {
 		"main_test.go": "package main\n",
 	})
 
-	files, err := ExpandScope([]string{"**/*.go"}, []string{"*_test.go"}, dir, nil)
+	files, err := expandIn([]string{"**/*.go"}, []string{"*_test.go"}, dir, nil)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"main.go"}, files)
 }
@@ -55,7 +55,7 @@ func TestExpandScope_DirectoryPrefix(t *testing.T) {
 		"adapter/handler.go": "package adapter\n",
 	})
 
-	files, err := ExpandScope([]string{"domain/**/*.go"}, nil, dir, nil)
+	files, err := expandIn([]string{"domain/**/*.go"}, nil, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, files, 2)
 	assert.Contains(t, files, "domain/order.go")
@@ -69,7 +69,7 @@ func TestExpandScope_SkipsGitAndVendor(t *testing.T) {
 		"vendor/dep/dep.go": "package dep\n",
 	})
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, dir, nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, dir, nil)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"main.go"}, files)
 }
@@ -77,7 +77,7 @@ func TestExpandScope_SkipsGitAndVendor(t *testing.T) {
 func TestExpandScope_EmptyResult(t *testing.T) {
 	dir := t.TempDir()
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, dir, nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, files)
 }
@@ -89,7 +89,7 @@ func TestExpandScope_AllowedFilesFilter(t *testing.T) {
 		"c.go": "package main\n",
 	})
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, dir, []string{"a.go", "c.go"})
+	files, err := expandIn([]string{"**/*.go"}, nil, dir, []string{"a.go", "c.go"})
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{"a.go", "c.go"}, files)
 }
@@ -101,7 +101,7 @@ func TestExpandScope_MultipleScopes(t *testing.T) {
 		"config/config.go":   "package config\n",
 	})
 
-	files, err := ExpandScope(
+	files, err := expandIn(
 		[]string{"domain/**/*.go", "adapter/**/*.go"},
 		nil, dir, nil,
 	)
@@ -164,7 +164,7 @@ func TestExpandScope_RelativeDotProjectRoot(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chdir(wd) })
 	require.NoError(t, os.Chdir(dir))
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, ".", nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, ".", nil)
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{"main.go", "internal/core/engine.go"}, files)
 }
@@ -181,7 +181,7 @@ func TestExpandScope_RelativeDotProjectRootLiteralPath(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chdir(wd) })
 	require.NoError(t, os.Chdir(dir))
 
-	files, err := ExpandScope([]string{"internal/core/engine.go"}, nil, ".", nil)
+	files, err := expandIn([]string{"internal/core/engine.go"}, nil, ".", nil)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"internal/core/engine.go"}, files)
 }
@@ -201,14 +201,14 @@ func TestExpandScope_RelativeDotRootStillSkipsHiddenDirs(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chdir(wd) })
 	require.NoError(t, os.Chdir(dir))
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, ".", nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, ".", nil)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"main.go"}, files)
 }
 
 func TestExpandScope_EmptyProjectRoot(t *testing.T) {
 	// Empty string projectRoot — filepath.Walk should fail gracefully.
-	files, err := ExpandScope([]string{"**/*.go"}, nil, "", nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, "", nil)
 	// On most systems, walking "" returns an error.
 	if err != nil {
 		return // graceful: returned error
@@ -224,12 +224,12 @@ func TestExpandScope_AllowedFilesEmptySliceVsNil(t *testing.T) {
 	})
 
 	// nil allowedFiles = all files allowed.
-	filesNil, err := ExpandScope([]string{"**/*.go"}, nil, dir, nil)
+	filesNil, err := expandIn([]string{"**/*.go"}, nil, dir, nil)
 	require.NoError(t, err)
 	assert.Len(t, filesNil, 2)
 
 	// Empty slice [] = treated same as nil (len check, not nil check).
-	filesEmpty, err := ExpandScope([]string{"**/*.go"}, nil, dir, []string{})
+	filesEmpty, err := expandIn([]string{"**/*.go"}, nil, dir, []string{})
 	require.NoError(t, err)
 	assert.Len(t, filesEmpty, 2, "empty allowedFiles slice behaves like nil — no filtering")
 }
@@ -239,7 +239,7 @@ func TestExpandScope_DeeplyNestedDoublestar(t *testing.T) {
 		"a/b/c/d/e/deep.go": "package deep\n",
 	})
 
-	files, err := ExpandScope([]string{"**/*.go"}, nil, dir, nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, dir, nil)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"a/b/c/d/e/deep.go"}, files)
 }
@@ -250,13 +250,13 @@ func TestExpandScope_ExcludeMatchesAll(t *testing.T) {
 		"lib.go":  "package main\n",
 	})
 
-	files, err := ExpandScope([]string{"**/*.go"}, []string{"**/*.go"}, dir, nil)
+	files, err := expandIn([]string{"**/*.go"}, []string{"**/*.go"}, dir, nil)
 	require.NoError(t, err)
 	assert.Empty(t, files)
 }
 
 func TestExpandScope_NonExistentProjectRoot(t *testing.T) {
-	files, err := ExpandScope([]string{"**/*.go"}, nil, "/nonexistent/path/that/does/not/exist", nil)
+	files, err := expandIn([]string{"**/*.go"}, nil, "/nonexistent/path/that/does/not/exist", nil)
 	// filepath.Walk returns an error for non-existent roots, but ExpandScope may
 	// propagate or swallow it. Either way, no files should be returned.
 	if err != nil {

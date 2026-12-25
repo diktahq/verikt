@@ -4,7 +4,6 @@ import { PrismaClient } from '@prisma/client'
 // Single PrismaClient instance shared across the application.
 // In development, hot-reload would create multiple instances without this guard.
 declare global {
-  // eslint-disable-next-line no-var
   var __prisma: PrismaClient | undefined
 }
 

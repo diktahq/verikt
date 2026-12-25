@@ -1,5 +1,10 @@
 name: squirrel
+title: Squirrel Query Builder
+category: data
 description: "Fluent SQL query builder — type-safe query construction without string concatenation"
+when_to_use: "Queries built at runtime from optional filters, without string concatenation"
+provides:
+  - "`adapter/querybuilder/builder.go`, with `QB()` returning a `sq.StatementBuilderType` from [Masterminds/squirrel](https://github.com/Masterminds/squirrel)"
 requires: []
 suggests:
   - postgres

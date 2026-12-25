@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Audit log writer
-- Structured audit events
-- Entries written through `slog`; retention is handled by your log pipeline
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Logger`, an interface with `Log`, and `NewSlogLogger`, which writes each entry through `slog`
+- `Entry`, with the actor, the action and the resource, and `Record` to write one
+
+**TypeScript**
+
+- `AuditLogger`, an interface, and `StdoutAuditLogger`, which writes each `AuditEntry` as a JSON line on stdout
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -19,7 +28,9 @@ Use `audit-log` for compliance, financial operations, and security-sensitive act
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`request-id`](/capabilities/request-id/)
+**Suggests in Go:** [`observability`](/capabilities/observability/), [`request-id`](/capabilities/request-id/)
+
+**Suggests in TypeScript:** [`platform`](/capabilities/platform/)
 
 ## Add to Your Service
 
@@ -32,7 +43,7 @@ verikt add audit-log
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Enrich audit events with authenticated user identity.</Card>
-  <Card title="multi-tenancy" href="/capabilities/multi-tenancy/">Audit entries. The tenant ID is recorded only if your code adds it.</Card>
-  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL for durable audit log storage.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="multi-tenancy" href="/capabilities/multi-tenancy/">Tenant resolver, context propagation, and HTTP middleware.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">**Go** PostgreSQL connection pool with pgx v5 and a startup ping.<br />**TypeScript** PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
 </CardGrid>

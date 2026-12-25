@@ -1,5 +1,11 @@
 name: event-bus
+title: Event Bus
+category: patterns
 description: "In-process domain event bus with publish/subscribe pattern"
+when_to_use: "Decoupled components communicating via domain events"
+provides:
+  - "`EventBus`, `Event` and `EventHandler` in the domain, and `InProcessBus`, which implements them"
+  - "`Publish`, which calls the handlers of an event in turn and stops at the first error, so the handlers after it do not run"
 requires: []
 suggests:
   - outbox

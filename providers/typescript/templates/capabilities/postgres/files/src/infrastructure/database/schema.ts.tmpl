@@ -1,5 +1,5 @@
 {{- if eq .OrmLibrary "drizzle" -}}
-import { pgTable, serial, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core'
 
 export const examples = pgTable('examples', {
   id: serial('id').primaryKey(),

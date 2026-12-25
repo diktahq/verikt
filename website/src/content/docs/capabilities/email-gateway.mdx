@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Email gateway interface
-- `Provider` interface; the only shipped implementation is `mailpit` for local development
-- Template support
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Provider`, an interface with one method that sends an email, and `NewGateway`, which wraps the one you choose
+- `Send`, which picks the template for the locale and renders it
+
+**TypeScript**
+
+- `EmailGateway`, an interface in the domain, and `SmtpEmailGateway`, which sends with `nodemailer`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -19,7 +28,9 @@ Use `email-gateway` for transactional emails — welcome emails, password resets
 
 ## Requirements & Suggestions
 
-**Suggests:** [`i18n`](/capabilities/i18n/), [`mailpit`](/capabilities/mailpit/)
+**Suggests in Go:** [`i18n`](/capabilities/i18n/), [`mailpit`](/capabilities/mailpit/)
+
+**Suggests in TypeScript:** none
 
 ## Add to Your Service
 
@@ -32,7 +43,7 @@ verikt add email-gateway
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="mailpit" href="/capabilities/mailpit/">Local SMTP testing for email-gateway during development.</Card>
-  <Card title="i18n" href="/capabilities/i18n/">Localized email content using message catalogs.</Card>
-  <Card title="worker" href="/capabilities/worker/">Send emails asynchronously via a background worker.</Card>
+  <Card title="mailpit" href="/capabilities/mailpit/">Local email testing with Mailpit (SMTP + Web UI).</Card>
+  <Card title="i18n" href="/capabilities/i18n/">Internationalization with message catalogs and locale middleware.</Card>
+  <Card title="worker" href="/capabilities/worker/">**Go** Pool that runs long-lived jobs in goroutines until shutdown.<br />**TypeScript** Background job processing via BullMQ (Redis-backed), with typed jobs.</Card>
 </CardGrid>

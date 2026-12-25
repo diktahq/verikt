@@ -5,7 +5,7 @@
 > Depth differs per language. See the [language support matrix](language-support.md) for what
 > each language gets per command.
 
-verikt scaffolds projects by combining an **architecture** with **capabilities**. Every row below maps to a template directory under `providers/golang/templates/` that `verikt new` and `verikt add` read at runtime. `TestCapabilitiesMatrixDocParity` in `providers/golang/matrix_parity_test.go` fails if this page and those directories disagree, so a capability listed here is one you can actually scaffold.
+verikt scaffolds projects by combining an **architecture** with **capabilities**. Every row below maps to a template directory under `providers/golang/templates/` that `verikt new` and `verikt add` read at runtime. The capability tables are written from the `capability.yaml` in that directory with `mise run capability-docs`; `verikt`'s tests fail while they differ.
 
 This page covers the Go provider only. The TypeScript provider ships its own, smaller set under `providers/typescript/templates/`.
 
@@ -20,120 +20,124 @@ This page covers the Go provider only. The TypeScript provider ships its own, sm
 
 ## Capabilities
 
+<!-- generated from capability.yaml: change it there and run `mise run capability-docs` -->
+
+### Platform
+
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `bootstrap` | Thin main.go, with all dependency wiring in internal/bootstrap | Testable dependency wiring with thin main.go |
+| `platform` | Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload | Config, logging, and lifecycle management |
+
 ### Transport
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `http-api` | Chi router, middleware chain, OpenAPI spec | RFC 7807 errors, pagination, structured responses |
-| `grpc` | Protocol Buffers, buf tooling, interceptors | Unary/stream handlers, reflection for dev |
-| `graphql` | gqlgen config, schema, resolver stub | Schema-first code generation |
-| `kafka-consumer` | Consumer group, handler pattern | Consumer closed on shutdown, message routing |
-| `nats` | NATS publisher and subscriber (`nats.go`) | Pub/sub, request-reply |
-| `websocket` | WebSocket hub with connection management, `/ws` route | Same-origin upgrade, broadcast, per-connection deadlines outside the request timeout; requires `http-api` |
-| `sse` | Server-Sent Events writer and handler, `/events` route | Server-to-client streaming outside the request timeout; requires `http-api` |
-| `bff` | Backend-for-Frontend gateway with per-service HTTP clients, wired in bootstrap | Backends from `BFF_SERVICES`, endpoints from `Routes()`; requires `http-api` and `bootstrap` |
-| `api-versioning` | URL prefix or header-based versioning | Context propagation, default version fallback |
-| `timeout` | Timeout middleware for HTTP handlers | Context deadlines; requires `http-api` |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `api-versioning` | API versioning middleware, by URL prefix or header | APIs that must keep old clients working |
+| `bff` | Backend-for-Frontend gateway that calls several backends at once and returns one response | One API per client, in front of several backends |
+| `graphql` | GraphQL schema, resolver stub and gqlgen configuration | Client-facing APIs with complex querying needs, mobile apps |
+| `grpc` | gRPC transport with buf tooling and interceptors | Internal microservice communication, streaming, high-performance RPC |
+| `http-api` | HTTP API with Chi router, middleware, and OpenAPI spec | REST APIs, webhooks, web applications |
+| `http-client` | HTTP client with retry and timeout, and an opt-in circuit breaker | Outbound HTTP calls to external services |
+| `kafka-consumer` | Kafka consumer group with a handler per topic | Event-driven architectures, async message processing |
+| `nats` | Core NATS messaging for pub/sub and request-reply | Lightweight messaging between services, when losing a message is acceptable |
+| `sse` | Server-Sent Events, one-way streaming to the browser | Server-to-client streaming (live feeds, notifications) |
+| `websocket` | WebSocket hub that keeps track of connections and broadcasts to them | Pushing live updates to every connected client |
 
 ### Data
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `postgres` | pgx connection pool with a startup ping; Prisma or Drizzle client in TypeScript | Config-driven pool, closed on shutdown |
-| `mysql` | database/sql pool with a startup ping; Prisma or Drizzle client in TypeScript | Config-driven pool, DSN from environment |
-| `sqlite` | `modernc.org/sqlite` connection and repository | Pure Go, no CGO |
-| `mongodb` | Official Go driver client, base repository | Repository per collection |
-| `dynamodb` | AWS SDK v2 DynamoDB client and repository | Table-scoped repository |
-| `redis` | go-redis client with a startup ping; ioredis singleton in TypeScript | Config-driven connection, closed on shutdown |
-| `elasticsearch` | `go-elasticsearch` v8 client | Helpers to index, search and delete documents |
-| `s3` | AWS SDK v2 S3 client with config | Object storage adapter |
-| `migrations` | golang-migrate with SQL stubs | Up/down migrations, version tracking |
-| `sqlc` | `sqlc.yaml`, `queries/`, `schema/` | SQL-first, generated type-safe Go; engine follows `postgres`/`mysql` |
-| `squirrel` | Squirrel query builder adapter | Fluent query construction, no string concatenation |
-| `uuid` | UUIDv7 (time-sortable) ID type | B-tree friendly, no index fragmentation, timestamp extractable |
-| `repository` | Generic repository interfaces (Go generics), no implementation | `Repository[T, ID]` and `PaginatedRepository[T, ID]` |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `dynamodb` | AWS DynamoDB client built from a region, and a repository to put, get and query items in one table | Serverless workloads, key-value at scale, AWS-native apps |
+| `elasticsearch` | Elasticsearch client with helpers to index, search and delete documents | Full-text search, document indexing |
+| `migrations` | PostgreSQL migrations with golang-migrate | Versioned database schema changes, reproducible deployments |
+| `mongodb` | MongoDB connection and repository pattern using official Go driver | Document-oriented data, flexible schemas, rapid prototyping |
+| `mysql` | MySQL connection pool with go-sql-driver/mysql and a startup ping | Relational data with SQL queries, transactional workloads |
+| `postgres` | PostgreSQL connection pool with pgx v5 and a startup ping | Advanced relational data, JSONB, full-text search |
+| `redis` | Redis client with go-redis and a startup ping | Caching, session storage, pub/sub, rate limiting backend |
+| `repository` | Generic repository interfaces using Go generics | Data access abstraction, testable persistence layer |
+| `s3` | AWS S3 client to upload, download and delete objects | Object storage, file uploads, static asset hosting |
+| `sqlc` | Compile SQL to type-safe Go — write .sql files, get generated Go code | Type-safe Go generated from .sql files, no hand-written scanning |
+| `sqlite` | SQLite database with modernc.org/sqlite (pure Go, no CGO) | Embedded databases, single-binary deployments, testing |
+| `squirrel` | Fluent SQL query builder — type-safe query construction without string concatenation | Queries built at runtime from optional filters, without string concatenation |
 
 ### Resilience
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `circuit-breaker` | Circuit breaker for external calls | Closed/Open/Half-Open states, configurable thresholds |
-| `retry` | Exponential backoff with jitter | Configurable attempts, max delay, retryable check |
-| `idempotency` | Idempotency key middleware | SHA-256 key hashing, response caching, TTL |
-| `bulkhead` | Semaphore-based concurrency limiter | Per-dependency load isolation |
-| `graceful` | Standalone shutdown manager | For services without `platform`; conflicts with `platform` |
-| `health` | `/healthz` and `/readyz` endpoints | Pluggable health checkers, dependency readiness |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `bulkhead` | Concurrency limiter using semaphore pattern for load isolation | Keeping one slow dependency from taking all your goroutines |
+| `circuit-breaker` | Circuit breaker for calls that can fail | External service calls that may fail or slow down |
+| `idempotency` | Idempotency key middleware that replays the stored response on a retry | Operations that must be safe to retry (payments, webhooks) |
+| `rate-limiting` | Token bucket rate limiting per client IP, as middleware for you to mount | Public APIs needing abuse prevention |
+| `retry` | Retry with exponential backoff and jitter | Transient failures from external services or networks |
+| `timeout` | Context-based timeout middleware for HTTP handlers | HTTP handlers that could hang |
 
 ### Patterns
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `ddd` | `AggregateRoot` and `DomainEvent` base types | Aggregates that record domain events |
-| `cqrs` | Command bus + Query bus (generics) | Typed handlers, dispatch by name, separation of reads/writes |
-| `event-bus` | In-process domain event pub/sub | Event type routing, synchronous dispatch, handler registration |
-| `outbox` | Transactional outbox with relay | Batch processing, retry tracking, outbox SQL migration |
-| `saga` | Saga orchestrator and step interface | Ordered steps with compensation on failure; requires `event-bus` |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `cqrs` | Command bus and query bus with typed handlers | Separate read/write models for complex query patterns |
+| `ddd` | Domain-Driven Design building blocks — AggregateRoot and DomainEvent | Business logic with rules worth modelling |
+| `email-gateway` | Email gateway adapter with locale-aware templates | Transactional email sending |
+| `event-bus` | In-process domain event bus with publish/subscribe pattern | Decoupled components communicating via domain events |
+| `feature-flags` | Feature flag evaluation from an in-memory flag map | Features you want to switch on or off by name |
+| `i18n` | Internationalization with message catalogs and locale middleware | Internationalization and localization |
+| `outbox` | Transactional outbox: an event is stored first and published by a relay | Guaranteed event delivery with transactional consistency |
+| `saga` | In-memory saga orchestrator with reverse-order compensation | Multi-service transactions that need rollback capability |
+| `scheduler` | Interval-based periodic task scheduler | Tasks that run at a fixed interval |
+| `worker` | Pool that runs long-lived jobs in goroutines until shutdown | Long-running work beside the requests |
 
 ### Security
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `auth-jwt` | JWKS-validating JWT middleware | Mounted on the routes you choose |
-| `oauth2` | OAuth2 middleware, callback handler, token exchange | Authorization code flow and token introspection; requires `http-api` |
-| `rate-limiting` | Token bucket limiter | Per-client-IP middleware you mount on a route group |
-| `cors` | CORS middleware with defaults | Configurable origins, methods, headers, max-age |
-| `validation` | go-playground/validator wrapper | Structured field errors, domain-friendly messages |
-| `encryption` | AES-256-GCM `Encryptor` | At-rest encryption helpers |
-| `multi-tenancy` | Tenant resolver, context helpers, HTTP middleware | Tenant ID carried in request context; requires `http-api` |
-| `feature-flags` | `Evaluator` interface with a local, config-backed implementation | Boolean flags from an in-memory map |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `audit-log` | Structured audit trail written through slog | Compliance, change tracking, security forensics |
+| `auth-jwt` | JWT middleware that verifies tokens against a JWKS endpoint | JWT-based authentication for stateless APIs |
+| `cors` | CORS middleware with an allow-list of origins | Browser-facing APIs needing cross-origin access |
+| `encryption` | At-rest encryption helpers using AES-256-GCM | Storing secrets or personal data encrypted |
+| `multi-tenancy` | Tenant resolver, context propagation, and HTTP middleware | SaaS applications serving multiple organizations |
+| `oauth2` | OAuth2 authorization code flow and token introspection middleware | Logging users in at an OAuth2 provider, and checking the tokens it issued |
 
 ### Observability
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `observability` | Prometheus metrics | Request and error counters, duration histogram, `promhttp` handler to mount |
-| `request-id` | Request ID middleware | Extract or generate UUID, context propagation, response header |
-| `audit-log` | Structured audit trail | Actor/action/resource logging, slog backend |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `health` | Liveness and readiness endpoints, /healthz and /readyz | Orchestrator readiness/liveness probes |
+| `observability` | Prometheus metrics: request, latency and error collectors with a promhttp handler to mount | Dashboards and alerts on request rates, latency and errors |
+| `request-id` | Request ID middleware with context propagation | Following one request through the logs |
 
 ### Frontend
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `templ` | templ layout, page, and component stubs | Type-safe server-rendered HTML; requires `http-api` |
-| `htmx` | HTMX handler and partial example | Hypermedia partials; requires `http-api` and `templ` |
-| `static-assets` | `embed.FS` static file handler, `static/` directory next to the HTTP handler | Long-lived `Cache-Control` headers; requires `http-api` |
-
-### Infrastructure
-
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `platform` | Config, lifecycle, logging, OTel, PII redaction | Layered config (defaults → file → env), `slog` structured logging, OTLP export, graceful shutdown |
-| `bootstrap` | Thin `main.go` + `internal/bootstrap/` wiring | Composition root, testable dependency injection |
-| `docker` | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example` | Container image and local dev with service dependencies |
-| `devcontainer` | `.devcontainer/devcontainer.json` and `Dockerfile` | VS Code Go tooling preconfigured |
-| `makefile` | `Makefile` | `build`, `test`, `lint`, `run`, `docker-build`, `clean`, `help` targets |
-| `worker` | Background job processor | Worker pool, graceful shutdown, error collection |
-| `scheduler` | Interval-based periodic tasks | Interval-based execution, context cancellation |
-| `http-client` | Outbound HTTP with retry and timeout | Opt-in circuit breaker (`WithCircuitBreaker`) |
-| `email-gateway` | Email adapter | Provider abstraction, adapter pattern |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `htmx` | HTMX request and response header helpers for server-driven partials | Interactive pages rendered on the server |
+| `static-assets` | Static file serving with embedded assets and cache headers | Serving CSS, JavaScript and images from the binary |
+| `templ` | Type-safe Go HTML templating with templ — server-rendered components | Server-rendered HTML that the compiler checks |
 
 ### Quality
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `testing` | Test helpers, example tests | Helpers (Ptr, MustJSON, FixedTime), example service test file |
-| `linting` | `.golangci.yaml` config | Curated linter set for production Go |
-| `pre-commit` | `.pre-commit-config.yaml` with an empty hook list | Add the hooks you want |
-| `ci-github` | Issue/PR templates | Standardized GitHub workflows |
-| `ci-gitlab` | `.gitlab-ci.yml` | Lint, test and build stages, plus docker when selected; conflicts with `ci-github` |
-| `ci-bitbucket` | `bitbucket-pipelines.yml` | Bitbucket Pipelines CI |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `linting` | golangci-lint configuration with a curated set of linters | Static analysis and code style enforcement |
+| `testing` | Test helpers and an example service test file | Tests that need pointers, JSON or a fixed time |
+| `uuid` | Time-sortable UUIDs (UUIDv7) for database-friendly primary keys | Primary keys that sort by time and index well |
+| `validation` | Request validation with go-playground/validator | Input validation for API request payloads |
 
-### Cross-cutting
+### Infrastructure
 
-| Capability | What You Get | Key Patterns |
-|-----------|-------------|--------------|
-| `i18n` | Message catalogs (YAML), locale middleware | Context propagation, fallback locale |
-| `mailpit` | Local SMTP testing, Docker service | Web UI on :8025, docker-compose integration |
+| Capability | What it is | When to use it |
+|-----------|------------|----------------|
+| `ci-bitbucket` | Bitbucket Pipelines configuration with build and test steps | CI on Bitbucket |
+| `ci-github` | GitHub issue templates and pull request template | Standardised GitHub issue and pull request templates |
+| `ci-gitlab` | GitLab CI configuration with lint, test and build stages | CI on GitLab |
+| `devcontainer` | VS Code Dev Container for consistent development environments | VS Code Dev Containers for reproducible environments |
+| `docker` | Multi-stage Dockerfile and Docker Compose for local development | Containerized deployments, local dev with dependencies |
+| `graceful` | Shutdown manager for services without the platform capability | Services without platform that must finish their work before they stop |
+| `mailpit` | Local email testing with Mailpit (SMTP + Web UI) | Local email testing (dev-only SMTP) |
+| `makefile` | Makefile with the common development targets | One set of commands for building, testing and running |
+| `pre-commit` | An empty pre-commit configuration for you to fill with hooks | Checks that run on your machine before each commit |
+
+<!-- end of the generated part -->
 
 ## Dependency & Suggestion Rules
 

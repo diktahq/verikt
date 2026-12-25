@@ -30,7 +30,7 @@ func TestImportGraph_ForbiddenImport(t *testing.T) {
 		},
 	}
 
-	result, err := client.Check(context.Background(), repoRoot, rules, nil)
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), rules)
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 
@@ -62,7 +62,7 @@ func TestImportGraph_NoViolationOnCompliantPackage(t *testing.T) {
 		},
 	}
 
-	result, err := client.Check(context.Background(), repoRoot, rules, nil)
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), rules)
 	require.NoError(t, err)
 	assert.Empty(t, result.Findings)
 	t.Logf("files checked: %d", result.Summary.FilesChecked)
@@ -98,7 +98,7 @@ func TestImportGraph_MixedGrepAndImportGraph(t *testing.T) {
 		},
 	}
 
-	result, err := client.Check(context.Background(), repoRoot, rules, nil)
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), rules)
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 	t.Logf("total findings: %d (import_graph + grep)", len(result.Findings))

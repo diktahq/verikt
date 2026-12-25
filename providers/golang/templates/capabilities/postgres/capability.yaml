@@ -1,5 +1,13 @@
 name: postgres
+title: PostgreSQL
+category: data
 description: "PostgreSQL connection pool with pgx v5 and a startup ping"
+when_to_use: "Advanced relational data, JSONB, full-text search"
+provides:
+  - "`NewPool(ConnectionConfig{URL, MaxConns, MinConns, MaxConnLife}, logger)`, which returns a `*pgxpool.Pool` from [pgx](https://github.com/jackc/pgx) v5"
+  - "Defaults of 25 max connections, 5 min connections, and a 30-minute maximum connection lifetime. `POSTGRES_MAX_CONNS` and `POSTGRES_MIN_CONNS` override the first two"
+  - "A `Ping` at startup with a 5-second timeout"
+  - "With `bootstrap`, the startup code opens the pool and closes it on shutdown. Without it the wiring is yours. The URL comes from `POSTGRES_URL`, which is environment-only as it carries the password"
 requires: []
 suggests:
   - capability: uuid

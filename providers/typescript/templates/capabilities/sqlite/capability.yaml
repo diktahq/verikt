@@ -1,5 +1,10 @@
 name: sqlite
+title: SQLite
+category: data
 description: "SQLite via better-sqlite3 — embedded database client"
+when_to_use: "Embedded databases, single-binary deployments, testing"
+provides:
+  - "`getDatabase()` and `closeDatabase()`, on `better-sqlite3`, with `journal_mode = WAL` and foreign keys on. The file comes from `SQLITE_PATH`"
 conflicts:
   - postgres
   - mysql

@@ -46,17 +46,17 @@ type Repository[T any, ID comparable] interface {
     FindByID(ctx context.Context, id ID) (*T, error)
     Save(ctx context.Context, entity *T) error
     Delete(ctx context.Context, id ID) error
-    FindAll(ctx context.Context) ([]*T, error)
+    FindAll(ctx context.Context) ([]T, error)
 }
 ```
 
 The generic interface covers the common CRUD operations. Domain-specific query methods (like `FindByCustomer`) are added to a domain-specific interface that embeds or extends the generic one.
 
-The `postgres` and `mysql` capabilities both suggest `repository` — the scaffolded database connections include a repository pattern example.
+The interfaces are all that ships: `postgres` and `mysql` give you a connection pool, and the implementation for your entities is yours to write.
 
 ## How verikt Supports It
 
-The `repository` capability scaffolds a generic repository interface and base implementation using Go generics. It pairs with `postgres`, `mysql`, and `mongodb` capabilities. In the hexagonal architecture, repositories are the canonical outbound ports. See [Capabilities](/concepts/capabilities/).
+In Go, the `repository` capability scaffolds generic repository interfaces and no implementation. In TypeScript, it scaffolds an interface in the domain and an abstract base class for Prisma or Drizzle. In the hexagonal architecture, repositories are the canonical outbound ports. See [Capabilities](/concepts/capabilities/).
 
 <Aside type="tip">
 Keep repository interfaces in the domain or port layer, not in the infrastructure layer. The domain defines what it needs from storage; the infrastructure provides it. Putting the interface next to the implementation defeats the purpose.

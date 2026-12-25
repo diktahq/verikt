@@ -22,7 +22,21 @@ message PingRequest {}
 message CheckRequest {
   string project_path = 1;
   repeated Rule rules = 2;
-  repeated string target_files = 3; // empty = all files; non-empty = only these (--staged)
+  // The files to analyse, relative to the project. The engine lists none itself: a
+  // file it was not given is not checked, and an empty list means none.
+  repeated string target_files = 3;
+  // The Go module path, empty without a go.mod.
+  string module_path = 4;
+  // Where a TypeScript import that is no relative path leads.
+  repeated ImportAlias aliases = 5;
+}
+
+// ImportAlias maps imports in the files under dir. pattern and targets may hold one
+// "*". The first target that is one of target_files is meant.
+message ImportAlias {
+  string dir = 1;
+  string pattern = 2;
+  repeated string targets = 3;
 }
 
 message Rule {
@@ -126,6 +140,22 @@ message CheckComplete {
   uint32 findings_info = 6;
   double duration_ms = 7;
   repeated RuleStatus rule_statuses = 8;
+  // Every file that was analysed, relative to the project, and every one that was
+  // read and left out as generated or binary. The client compares this with the
+  // files it asked about: a file missing here was not checked.
+  repeated string files_analysed = 9;
+  // Every import of the project's own code that import_graph read, for the client to
+  // compare with the files that were checked.
+  repeated Import imports = 10;
+}
+
+message Import {
+  string file = 1;
+  // The Go package or the TypeScript module, relative to the project.
+  string target = 2;
+  // True when the engine cannot tell where a TypeScript alias leads. target is then
+  // the import as written.
+  bool unresolved = 3;
 }
 
 message RuleStatus {

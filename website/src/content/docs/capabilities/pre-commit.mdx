@@ -1,6 +1,6 @@
 ---
 title: "pre-commit capability"
-description: "Add pre-commit hook configuration to your Go service for automated formatting, linting, and conventional commit message checks before every commit."
+description: "Add a pre-commit configuration to your service. In Go it starts with an empty list of hooks for you to fill; in TypeScript a husky hook runs lint-staged."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
@@ -9,11 +9,27 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- A `.pre-commit-config.yaml` with an empty hook list. The template has golangci-lint, gofumpt and commit-message hooks, but nothing turns them on, so add the hooks you want
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `.pre-commit-config.yaml` with an empty list of hooks for you to fill
+
+**TypeScript**
+
+- `.husky/pre-commit`, which runs `lint-staged`. Nothing installs the hook, and there is no `lint-staged` config yet
+
+{/* end of the generated part */}
 
 ## When to Use
 
 Use `pre-commit` to catch issues before they reach the pull request. Fast local feedback is cheaper than CI feedback — pre-commit runs in seconds and blocks commits that would fail CI anyway.
+
+## Requirements & Suggestions
+
+**Suggests in Go:** none
+
+**Suggests in TypeScript:** [`linting`](/capabilities/linting/)
 
 ## Add to Your Service
 
@@ -26,7 +42,7 @@ verikt add pre-commit
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="linting" href="/capabilities/linting/">golangci-lint run as a pre-commit hook.</Card>
-  <Card title="testing" href="/capabilities/testing/">Test helpers. The pre-commit hooks do not run the test suite.</Card>
-  <Card title="ci-github" href="/capabilities/ci-github/">CI checks that mirror the pre-commit hooks.</Card>
+  <Card title="linting" href="/capabilities/linting/">**Go** golangci-lint configuration with a curated set of linters.<br />**TypeScript** ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="ci-github" href="/capabilities/ci-github/">**Go** GitHub issue templates and pull request template.<br />**TypeScript** GitHub Actions workflow with type check, tests, lint and build.</Card>
 </CardGrid>

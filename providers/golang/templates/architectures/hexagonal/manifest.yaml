@@ -1,4 +1,5 @@
 name: hexagonal
+title: Hexagonal (Ports & Adapters)
 description: "Hexagonal architecture with domain, ports, service, adapters, and platform layers"
 variables:
   - name: ServiceName

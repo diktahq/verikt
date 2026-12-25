@@ -1,5 +1,11 @@
 name: ddd
+title: DDD Building Blocks
+category: patterns
 description: "Domain-Driven Design building blocks — AggregateRoot and DomainEvent"
+when_to_use: "Business logic with rules worth modelling"
+provides:
+  - "`AggregateRoot`, a base type that holds an ID and a version and collects events with `RecordEvent`, `Events` and `ClearEvents`"
+  - "`DomainEvent`, an interface, and `BaseEvent`, a base type for your own events"
 requires: []
 suggests:
   - event-bus

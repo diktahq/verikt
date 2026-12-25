@@ -9,10 +9,16 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- `NewClient`, which builds the go-elasticsearch client from a list of addresses. It also takes a `*slog.Logger` and stores it; the three calls below don't log.
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewClient`, which builds the `go-elasticsearch` client from a list of addresses
 - `Index`, which stores one document under an ID, marshalling your value to JSON.
 - `Search`, which takes a query as a `map[string]any`, wraps it in a `query` body and returns the `_source` of each hit.
 - `Delete`, which removes one document by ID.
+
+{/* end of the generated part */}
 
 Each call returns an error when Elasticsearch answers with an error status. That includes `Delete` on a document that doesn't exist, which is a 404.
 
@@ -38,8 +44,6 @@ With [`bootstrap`](/capabilities/bootstrap/), the service creates the client at 
 
 **Suggests:** [`observability`](/capabilities/observability/)
 
-The docker capability's compose file has no Elasticsearch service. Run Elasticsearch locally with your own container.
-
 ## Add to Your Service
 
 ```bash
@@ -51,6 +55,6 @@ verikt add elasticsearch
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The Elasticsearch client is not instrumented, so its calls aren't measured until you add that.</Card>
-  <Card title="outbox" href="/capabilities/outbox/">Its relay hands entries to a `Publisher` you write. One that indexes into Elasticsearch is how you would sync from your primary database.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
+  <Card title="outbox" href="/capabilities/outbox/">**Go** Transactional outbox: an event is stored first and published by a relay.<br />**TypeScript** Transactional outbox: an event is stored first and published by a polling processor.</Card>
 </CardGrid>

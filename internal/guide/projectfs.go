@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // ErrSymlinkInProject is returned when a project path verikt reads or writes,
@@ -148,24 +150,18 @@ func writeAtomicInRoot(root *os.Root, rel string, data []byte, perm os.FileMode)
 }
 
 // listProjectDir returns the names of the entries in directory rel inside
-// projectDir, or none when it does not exist.
+// projectDir, or none when it does not exist. A symlink is named too, so that a
+// caller that replaces a file meets it instead of thinking that nothing is there.
 func listProjectDir(projectDir, rel string) ([]string, error) {
-	var names []string
-	err := withProjectRoot(projectDir, rel, func(root *os.Root, rel string) error {
-		dir, err := root.Open(rel)
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("open %s: %w", filepath.ToSlash(rel), err)
-		}
-		// Close errors on a directory opened for reading carry no information.
-		defer func() { _ = dir.Close() }()
-		names, err = dir.Readdirnames(-1)
-		if err != nil {
-			return fmt.Errorf("list %s: %w", filepath.ToSlash(rel), err)
-		}
-		return nil
-	})
-	return names, err
+	entries, names, err := treewalk.ReadDir(projectDir, rel)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list %s: %w", filepath.ToSlash(rel), err)
+	}
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	return names, nil
 }

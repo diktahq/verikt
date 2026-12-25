@@ -34,10 +34,10 @@ var stockComponents = map[string][]config.Component{
 		{Name: "infrastructure", In: []string{"internal/infrastructure/**"}, MayDependOn: []string{"interface", "usecase", "entity"}},
 	},
 	"hexagonal": {
-		{Name: "domain", In: []string{"internal/domain/**"}},
-		{Name: "ports", In: []string{"internal/ports/**"}, MayDependOn: []string{"domain"}},
-		{Name: "service", In: []string{"internal/service/**"}, MayDependOn: []string{"ports", "domain"}},
-		{Name: "adapters", In: []string{"internal/adapters/**"}, MayDependOn: []string{"ports", "domain"}},
+		{Name: "domain", In: []string{"domain/**"}},
+		{Name: "ports", In: []string{"port/**"}, MayDependOn: []string{"domain"}},
+		{Name: "service", In: []string{"service/**"}, MayDependOn: []string{"ports", "domain"}},
+		{Name: "adapters", In: []string{"adapter/**"}, MayDependOn: []string{"ports", "domain"}},
 	},
 }
 

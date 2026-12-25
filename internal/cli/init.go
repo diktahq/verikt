@@ -14,6 +14,7 @@ import (
 	"github.com/diktahq/verikt/internal/guide"
 	"github.com/diktahq/verikt/internal/provider"
 	"github.com/diktahq/verikt/internal/scaffold"
+	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/spf13/cobra"
 )
 
@@ -116,13 +117,16 @@ func detectProjectState(path string, hasVerikt bool) projectState {
 		return stateReconfigure
 	}
 
-	entries, err := os.ReadDir(path)
+	entries, links, err := treewalk.ReadDir(path, ".")
 	if err != nil {
 		return stateGreenfield
 	}
 
+	names := links
 	for _, e := range entries {
-		name := e.Name()
+		names = append(names, e.Name())
+	}
+	for _, name := range names {
 		// Skip hidden files and common non-code files.
 		if strings.HasPrefix(name, ".") || name == "README.md" || name == "LICENSE" {
 			continue

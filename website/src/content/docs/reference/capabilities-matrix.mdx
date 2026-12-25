@@ -23,136 +23,124 @@ TypeScript/Node.js is fully supported with 39 capabilities across all core categ
 
 ## Service Capabilities
 
-### Transport & API
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `http-api` | HTTP router, middleware (Chi in Go, Express/Fastify/Hono in TypeScript); error middleware in Go and Express only | Go, TS |
-| `grpc` | Protocol Buffers, buf tooling, interceptors | Go |
-| `graphql` | gqlgen config, schema, resolver scaffolding | Go |
-| `websocket` | Same-origin WebSocket upgrader, connection management, `/ws` route | Go |
-| `sse` | SSE handler, event formatting, keep-alive, `/events` route | Go |
-| `bff` | Service aggregation from `BFF_SERVICES` and `Routes()`, wired in bootstrap | Go |
-| `cors` | CORS middleware, configurable origins/methods/headers | Go, TS |
-| `rate-limiting` | Go: per-client-IP token bucket middleware. TS: `express-rate-limit` or `@fastify/rate-limit`, 100 requests a minute per IP, exported for you to mount | Go, TS |
-| `timeout` | Timeout middleware, single request timeout, context cancellation (Go); `withTimeout` Promise.race wrapper, no cancellation (TypeScript) | Go, TS |
-| `api-versioning` | Header/path-based versioning strategies | Go |
+### Platform
 
-### Data & Storage
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `bootstrap` | Go: Thin main.go, with all dependency wiring in internal/bootstrap. TypeScript: Thin index.ts that starts the server with the config and logger you selected | Go: Testable dependency wiring with thin main.go. TypeScript: One entry point that starts the service and stops it | Go, TS |
+| `platform` | Go: Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload. TypeScript: Env config validated with envalid, structured logging with pino | Go: Config, logging, and lifecycle management. TypeScript: Checked settings and structured logs from the first day | Go, TS |
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `postgres` | Go: pgx connection pool with a startup ping. TS: Prisma or Drizzle client | Go, TS |
-| `mysql` | Go: `database/sql` pool with a startup ping. TS: Prisma or Drizzle client | Go, TS |
-| `squirrel` | Squirrel query builder set to the database's placeholder format | Go |
-| `sqlc` | Type-safe database access from SQL files, compile-time query validation | Go |
-| `mongodb` | Client connection, collection abstractions (official driver in Go); Mongoose connect/disconnect helpers (TypeScript) | Go, TS |
-| `sqlite` | Embedded SQLite, query helpers (modernc.org in Go); `getDatabase()` connection helper (better-sqlite3 in TypeScript) | Go, TS |
-| `dynamodb` | DynamoDB client from a region; put, get and query items in one table | Go |
-| `redis` | Client setup and lifecycle hooks (go-redis in Go, ioredis in TypeScript) | Go, TS |
-| `elasticsearch` | Client setup; index, search and delete one document at a time | Go |
-| `s3` | S3 client, upload/download/delete | Go |
-| `migrations` | Go: golang-migrate runner, PostgreSQL only. TS: a Prisma or Drizzle migrations directory, written with `postgres` or `mysql` | Go, TS |
-| `repository` | Go: generic `Repository[T, ID]` and paginated interfaces, no implementation. TS: a `BaseRepository` interface and abstract Prisma and Drizzle base classes | Go, TS |
+### Transport
 
-### Messaging & Events
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `api-versioning` | API versioning middleware, by URL prefix or header | APIs that must keep old clients working | Go |
+| `bff` | Backend-for-Frontend gateway that calls several backends at once and returns one response | One API per client, in front of several backends | Go |
+| `graphql` | GraphQL schema, resolver stub and gqlgen configuration | Client-facing APIs with complex querying needs, mobile apps | Go |
+| `grpc` | gRPC transport with buf tooling and interceptors | Internal microservice communication, streaming, high-performance RPC | Go |
+| `http-api` | Go: HTTP API with Chi router, middleware, and OpenAPI spec. TypeScript: HTTP server on Express, Fastify or Hono | REST APIs, webhooks, web applications | Go, TS |
+| `http-client` | Go: HTTP client with retry and timeout, and an opt-in circuit breaker. TypeScript: Typed fetch wrapper with a base URL, a timeout and error handling | Outbound HTTP calls to external services | Go, TS |
+| `kafka-consumer` | Go: Kafka consumer group with a handler per topic. TypeScript: kafkajs consumer group — typed message handlers and a shutdown function | Event-driven architectures, async message processing | Go, TS |
+| `nats` | Core NATS messaging for pub/sub and request-reply | Lightweight messaging between services, when losing a message is acceptable | Go |
+| `sse` | Server-Sent Events, one-way streaming to the browser | Server-to-client streaming (live feeds, notifications) | Go |
+| `websocket` | WebSocket hub that keeps track of connections and broadcasts to them | Pushing live updates to every connected client | Go |
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `kafka-consumer` | Consumer group and handler pattern. Go: closed on shutdown by the platform lifecycle, not drained. TS: returns `shutdown()`, which nothing calls for you | Go, TS |
-| `nats` | Core NATS publisher/subscriber, pub/sub and request-reply | Go |
-| `event-bus` | In-process event publisher, subscriber interface, synchronous dispatch (Go) | Go, TS |
-| `outbox` | Transactional outbox, relay worker, at-least-once delivery | Go, TS |
-| `saga` | Saga orchestrator, step executor, compensation logic | Go |
-| `worker` | Worker pool, job interface, graceful shutdown | Go, TS |
+### Data
 
-## Resilience & Security
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `dynamodb` | AWS DynamoDB client built from a region, and a repository to put, get and query items in one table | Serverless workloads, key-value at scale, AWS-native apps | Go |
+| `elasticsearch` | Elasticsearch client with helpers to index, search and delete documents | Full-text search, document indexing | Go |
+| `migrations` | Go: PostgreSQL migrations with golang-migrate. TypeScript: An empty migrations folder for Prisma or Drizzle | Versioned database schema changes, reproducible deployments | Go, TS |
+| `mongodb` | Go: MongoDB connection and repository pattern using official Go driver. TypeScript: MongoDB via Mongoose — connect and disconnect helpers | Document-oriented data, flexible schemas, rapid prototyping | Go, TS |
+| `mysql` | Go: MySQL connection pool with go-sql-driver/mysql and a startup ping. TypeScript: MySQL via Prisma ORM or Drizzle — schema file and client singleton | Relational data with SQL queries, transactional workloads | Go, TS |
+| `postgres` | Go: PostgreSQL connection pool with pgx v5 and a startup ping. TypeScript: PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton | Advanced relational data, JSONB, full-text search | Go, TS |
+| `redis` | Go: Redis client with go-redis and a startup ping. TypeScript: Redis via ioredis — typed client with connection management | Caching, session storage, pub/sub, rate limiting backend | Go, TS |
+| `repository` | Go: Generic repository interfaces using Go generics. TypeScript: Repository interface in the domain and an abstract base class for Prisma or Drizzle | Data access abstraction, testable persistence layer | Go, TS |
+| `s3` | AWS S3 client to upload, download and delete objects | Object storage, file uploads, static asset hosting | Go |
+| `sqlc` | Compile SQL to type-safe Go — write .sql files, get generated Go code | Type-safe Go generated from .sql files, no hand-written scanning | Go |
+| `sqlite` | Go: SQLite database with modernc.org/sqlite (pure Go, no CGO). TypeScript: SQLite via better-sqlite3 — embedded database client | Embedded databases, single-binary deployments, testing | Go, TS |
+| `squirrel` | Fluent SQL query builder — type-safe query construction without string concatenation | Queries built at runtime from optional filters, without string concatenation | Go |
 
 ### Resilience
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `circuit-breaker` | Open/half-open/closed states, configurable thresholds | Go, TS |
-| `retry` | Exponential backoff with max attempts; jitter in Go, no jitter by default in TypeScript (p-retry) | Go, TS |
-| `bulkhead` | Semaphore concurrency limiter, fails fast when full | Go |
-| `idempotency` | Idempotency keys, duplicate detection | Go, TS |
-| `graceful` | Signal handling, ordered shutdown, component registration | Go, TS |
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `bulkhead` | Concurrency limiter using semaphore pattern for load isolation | Keeping one slow dependency from taking all your goroutines | Go |
+| `circuit-breaker` | Go: Circuit breaker for calls that can fail. TypeScript: Circuit breaker via opossum — prevents cascade failures from slow external services | External service calls that may fail or slow down | Go, TS |
+| `idempotency` | Go: Idempotency key middleware that replays the stored response on a retry. TypeScript: Idempotency keys: a later retry gets the stored result, kept in Redis | Operations that must be safe to retry (payments, webhooks) | Go, TS |
+| `rate-limiting` | Go: Token bucket rate limiting per client IP, as middleware for you to mount. TypeScript: Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount | Public APIs needing abuse prevention | Go, TS |
+| `retry` | Go: Retry with exponential backoff and jitter. TypeScript: Exponential backoff via p-retry, for failures that pass | Transient failures from external services or networks | Go, TS |
+| `timeout` | Go: Context-based timeout middleware for HTTP handlers. TypeScript: Promise.race timeout wrapper — rejects with TimeoutError after a deadline; the underlying work is not cancelled | Go: HTTP handlers that could hang. TypeScript: Calls that could hang | Go, TS |
+
+### Patterns
+
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `cqrs` | Go: Command bus and query bus with typed handlers. TypeScript: Typed CommandBus and QueryBus with handler registration — separates reads from writes | Separate read/write models for complex query patterns | Go, TS |
+| `ddd` | Domain-Driven Design building blocks — AggregateRoot and DomainEvent | Business logic with rules worth modelling | Go |
+| `email-gateway` | Go: Email gateway adapter with locale-aware templates. TypeScript: Abstract EmailGateway interface with nodemailer SMTP implementation | Transactional email sending | Go, TS |
+| `event-bus` | Go: In-process domain event bus with publish/subscribe pattern. TypeScript: Typed in-process event bus via eventemitter3 — publish/subscribe for domain events | Decoupled components communicating via domain events | Go, TS |
+| `feature-flags` | Feature flag evaluation from an in-memory flag map | Features you want to switch on or off by name | Go |
+| `i18n` | Internationalization with message catalogs and locale middleware | Internationalization and localization | Go |
+| `outbox` | Go: Transactional outbox: an event is stored first and published by a relay. TypeScript: Transactional outbox: an event is stored first and published by a polling processor | Guaranteed event delivery with transactional consistency | Go, TS |
+| `saga` | In-memory saga orchestrator with reverse-order compensation | Multi-service transactions that need rollback capability | Go |
+| `scheduler` | Go: Interval-based periodic task scheduler. TypeScript: Periodic tasks on cron expressions via node-cron | Go: Tasks that run at a fixed interval. TypeScript: Tasks that run on a cron schedule | Go, TS |
+| `worker` | Go: Pool that runs long-lived jobs in goroutines until shutdown. TypeScript: Background job processing via BullMQ (Redis-backed), with typed jobs | Go: Long-running work beside the requests. TypeScript: Background job processing, async task queues | Go, TS |
 
 ### Security
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `auth-jwt` | Go: JWKS-validating middleware you mount on routes. TS: an HS256 `verifyToken` function, no middleware | Go, TS |
-| `oauth2` | OAuth2 authorization code flow, token exchange, token introspection | Go |
-| `encryption` | AES-256-GCM encrypt/decrypt helpers | Go, TS |
-| `multi-tenancy` | Tenant middleware, context propagation, TenantResolver | Go |
-| `request-id` | Request ID middleware, context propagation, log correlation | Go, TS |
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `audit-log` | Go: Structured audit trail written through slog. TypeScript: Structured audit trail as JSON lines on stdout | Compliance, change tracking, security forensics | Go, TS |
+| `auth-jwt` | Go: JWT middleware that verifies tokens against a JWKS endpoint. TypeScript: JWT sign and verify helpers via jose; no HTTP middleware is shipped | JWT-based authentication for stateless APIs | Go, TS |
+| `cors` | Go: CORS middleware with an allow-list of origins. TypeScript: CORS middleware for Express, Fastify or Hono | Browser-facing APIs needing cross-origin access | Go, TS |
+| `encryption` | Go: At-rest encryption helpers using AES-256-GCM. TypeScript: AES-256-GCM encryption helpers via Node crypto — no external dependencies | Storing secrets or personal data encrypted | Go, TS |
+| `multi-tenancy` | Tenant resolver, context propagation, and HTTP middleware | SaaS applications serving multiple organizations | Go |
+| `oauth2` | OAuth2 authorization code flow and token introspection middleware | Logging users in at an OAuth2 provider, and checking the tokens it issued | Go |
 
 ### Observability
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `health` | `/healthz` liveness and `/readyz` readiness. Go: a check per dependency with `health.Register`. TS: `setReady` flips readiness | Go, TS |
-| `observability` | Go: Prometheus metrics with a `promhttp` handler. TS: Node SDK auto-instrumented tracing, no metrics | Go, TS |
-| `audit-log` | Structured audit events. Go: through slog. TS: JSON lines on stdout | Go, TS |
-| `http-client` | Go: retry and timeout, and a circuit breaker you turn on with `WithCircuitBreaker`. TS: a typed `fetch` wrapper with timeout and base URL | Go, TS |
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `health` | Liveness and readiness endpoints, /healthz and /readyz | Orchestrator readiness/liveness probes | Go, TS |
+| `observability` | Go: Prometheus metrics: request, latency and error collectors with a promhttp handler to mount. TypeScript: OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP | Go: Dashboards and alerts on request rates, latency and errors. TypeScript: Following a request across services | Go, TS |
+| `request-id` | Go: Request ID middleware with context propagation. TypeScript: UUID per request via AsyncLocalStorage — propagated across the full call chain | Following one request through the logs | Go, TS |
 
-## UI & Communication
+### Frontend
 
-### UI & Templating
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `htmx` | HTMX request and response header helpers for server-driven partials | Interactive pages rendered on the server | Go |
+| `static-assets` | Static file serving with embedded assets and cache headers | Serving CSS, JavaScript and images from the binary | Go |
+| `templ` | Type-safe Go HTML templating with templ — server-rendered components | Server-rendered HTML that the compiler checks | Go |
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `templ` | Type-safe HTML templating, layout components | Go |
-| `htmx` | HTMX request and response helpers, partial rendering | Go |
-| `static-assets` | Embedded file server, cache-control headers, `static/` next to the HTTP handler | Go |
-| `i18n` | Message catalogs (YAML), locale middleware, context propagation | Go |
+### Quality
 
-### Email & Notifications
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `linting` | Go: golangci-lint configuration with a curated set of linters. TypeScript: ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config | Static analysis and code style enforcement | Go, TS |
+| `testing` | Go: Test helpers and an example service test file. TypeScript: Vitest config with v8 coverage; no test helpers or example tests ship | Go: Tests that need pointers, JSON or a fixed time. TypeScript: Unit tests with coverage | Go, TS |
+| `uuid` | Go: Time-sortable UUIDs (UUIDv7) for database-friendly primary keys. TypeScript: UUIDv7 primary key helper — time-sortable, index-friendly identifiers | Primary keys that sort by time and index well | Go, TS |
+| `validation` | Request validation with go-playground/validator | Input validation for API request payloads | Go |
 
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `email-gateway` | Email gateway interface, provider abstraction, templates | Go, TS |
-| `mailpit` | Local SMTP testing, Docker service (Web UI :8025) | Go |
+### Infrastructure
 
-## Application & DevOps
+| Capability | What it is | When to use it | Languages |
+|-----------|------------|----------------|-----------|
+| `ci-bitbucket` | Bitbucket Pipelines configuration with build and test steps | CI on Bitbucket | Go |
+| `ci-github` | Go: GitHub issue templates and pull request template. TypeScript: GitHub Actions workflow with type check, tests, lint and build | Go: Standardised GitHub issue and pull request templates. TypeScript: CI on GitHub for every push and pull request | Go, TS |
+| `ci-gitlab` | GitLab CI configuration with lint, test and build stages | CI on GitLab | Go |
+| `devcontainer` | Go: VS Code Dev Container for consistent development environments. TypeScript: VS Code Dev Container with the project's Node version and the ESLint, Prettier and Docker extensions | VS Code Dev Containers for reproducible environments | Go, TS |
+| `docker` | Go: Multi-stage Dockerfile and Docker Compose for local development. TypeScript: Multi-stage Dockerfile (build + production) and docker-compose for local dev | Containerized deployments, local dev with dependencies | Go, TS |
+| `graceful` | Go: Shutdown manager for services without the platform capability. TypeScript: SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit | Go: Services without platform that must finish their work before they stop. TypeScript: Services that must finish their work before they stop | Go, TS |
+| `mailpit` | Local email testing with Mailpit (SMTP + Web UI) | Local email testing (dev-only SMTP) | Go |
+| `makefile` | Go: Makefile with the common development targets. TypeScript: Standard Makefile targets: build, test, lint, run, dev, clean | One set of commands for building, testing and running | Go, TS |
+| `pre-commit` | Go: An empty pre-commit configuration for you to fill with hooks. TypeScript: husky pre-commit hook running npx lint-staged; no lint-staged config ships, so you define the staged-file commands | Checks that run on your machine before each commit | Go, TS |
 
-### Application Core
-
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `platform` | Config, lifecycle, slog logging, PII redaction, OpenTelemetry SDK setup, live reload (Go); envalid config and pino logging (TypeScript) | Go, TS |
-| `bootstrap` | Thin `main.go` + wiring in `internal/bootstrap/` (Go); thin `index.ts` that wires directly (TypeScript) | Go, TS |
-| `validation` | Input validation rules, error formatting | Go |
-| `uuid` | UUIDv7 generation, type-safe ID wrappers | Go, TS |
-
-### Architecture Patterns
-
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `cqrs` | Command/query bus, handler interfaces, read/write separation | Go, TS |
-| `ddd` | AggregateRoot and DomainEvent base types | Go |
-
-### Feature Management
-
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `feature-flags` | Flag evaluator, in-memory flag map | Go |
-| `scheduler` | Go: interval-based tasks. TS: node-cron jobs on cron expressions | Go, TS |
-
-### Development & DevOps
-
-| Capability | What You Get | Languages |
-|-----------|-------------|-----------|
-| `docker` | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example` | Go, TS |
-| `devcontainer` | VS Code Dev Container, Docker config, extension recs | Go, TS |
-| `ci-github` | Issue templates, PR template (Go); GitHub Actions workflow (TypeScript) | Go, TS |
-| `ci-gitlab` | `.gitlab-ci.yml` with lint, test and build stages, and a docker stage when `docker` is selected | Go |
-| `ci-bitbucket` | `bitbucket-pipelines.yml` with build/test steps | Go |
-| `makefile` | Build, test, lint, run, clean targets | Go, TS |
-| `linting` | Curated linter config (golangci-lint in Go, ESLint in TypeScript; Prettier is a TypeScript dev dependency) | Go, TS |
-| `testing` | Test helpers (Ptr, MustJSON, FixedTime), example service test file (Go); Vitest config only (TypeScript) | Go, TS |
-| `pre-commit` | Go: `.pre-commit-config.yaml` with an empty hook list. TS: a husky hook running `lint-staged`, not installed, no lint-staged config | Go, TS |
+{/* end of the generated part */}
 
 ## Conflicts
 

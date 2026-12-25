@@ -127,7 +127,7 @@ func TestOrphanPackageFileIsProjectRelative(t *testing.T) {
 		Components:   []config.Component{{Name: "domain", In: []string{"internal/domain/**"}}},
 	}
 
-	violations := detectOrphanPackagesFS(cfg, dir)
+	violations := detectOrphanPackages(cfg, opened(t, cfg, dir))
 
 	var orphan *Violation
 	for i := range violations {

@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Encrypt/decrypt functions
-- `Encryptor` built from a 32-byte AES-256 key
-- `EncryptString` and `DecryptString` for base64-encoded values
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewEncryptor(key)`, AES-256-GCM with a key you supply
+- `Encrypt` and `Decrypt` for bytes, `EncryptString` and `DecryptString` for base64 text
+
+**TypeScript**
+
+- `encrypt` and `decrypt`, AES-256-GCM on Node's own crypto. `deriveKey` makes the key from a passphrase with `scryptSync`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -28,7 +37,7 @@ verikt add encryption
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="audit-log" href="/capabilities/audit-log/">Audit trail for operations on encrypted sensitive data.</Card>
-  <Card title="platform" href="/capabilities/platform/">Platform config for managing encryption keys.</Card>
-  <Card title="postgres" href="/capabilities/postgres/">PostgreSQL for storing encrypted field values.</Card>
+  <Card title="audit-log" href="/capabilities/audit-log/">**Go** Structured audit trail written through slog.<br />**TypeScript** Structured audit trail as JSON lines on stdout.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="postgres" href="/capabilities/postgres/">**Go** PostgreSQL connection pool with pgx v5 and a startup ping.<br />**TypeScript** PostgreSQL via Prisma ORM or Drizzle — schema file and client singleton.</Card>
 </CardGrid>

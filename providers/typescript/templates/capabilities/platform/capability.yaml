@@ -1,5 +1,11 @@
 name: platform
+title: Platform Layer
+category: platform
 description: "Env config validated with envalid, structured logging with pino"
+when_to_use: "Checked settings and structured logs from the first day"
+provides:
+  - "`config`, the environment checked with `envalid` at startup"
+  - "`logger`, on `pino`, with `pino-pretty` outside production"
 suggests:
   - bootstrap
   - observability

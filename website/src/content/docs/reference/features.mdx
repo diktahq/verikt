@@ -84,7 +84,6 @@ Node.js versions gate TypeScript-specific template behavior. The default Node ve
 
 | Feature | Description | Since |
 |---------|-------------|-------|
-| `native_ts` | Stable native TypeScript (`--strip-types` enabled by default) — drops `tsx` dependency, uses `node --watch` | 24 |
 | `es2024` | ES2024 target support (`Object.groupBy`, `Promise.withResolvers`, `ArrayBuffer.transfer`) | 24 |
 
 **What changes by Node version:**
@@ -92,8 +91,6 @@ Node.js versions gate TypeScript-specific template behavior. The default Node ve
 | Template concern | Node 20 | Node 22 (default) | Node 24 |
 |---|---|---|---|
 | `tsconfig.json` target | ES2023 | ES2023 | ES2024 |
-| Dev server | `tsx watch` | `tsx watch` | `node --watch` (native) |
-| `tsx` dependency | Required | Required | Dropped |
 | Dockerfile base | `node:20-alpine` | `node:22-alpine` | `node:24-alpine` |
 | `@types/node` | `^20` | `^22` | `^24` |
 

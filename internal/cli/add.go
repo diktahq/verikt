@@ -101,6 +101,16 @@ func runAdd(ctx context.Context, capabilities []string, dryRun bool) error {
 	if err != nil {
 		return err
 	}
+	packages, hasPackages := providerImpl.(provider.PackageProvider)
+	if hasPackages {
+		stated, err := packages.ProjectVariables(projectDir)
+		if err != nil {
+			return err
+		}
+		for name, value := range stated {
+			vars[name] = value
+		}
+	}
 	target, err := resolveProjectTarget(ctx, providerImpl, vars)
 	if err != nil {
 		return err
@@ -120,10 +130,50 @@ func runAdd(ctx context.Context, capabilities []string, dryRun bool) error {
 		return fmt.Errorf("compose project: %w", err)
 	}
 
-	if dryRun {
-		return previewAdd(tFS, plan, toAdd, projectDir, autoDeps)
+	var change provider.PackageChange
+	if hasPackages {
+		if change, err = packages.PlanPackages(projectDir, toAdd, textOptions(plan.Vars)); err != nil {
+			return fmt.Errorf("add packages: %w", err)
+		}
 	}
-	return applyAdd(tFS, plan, cfg, cfgPath, projectDir, toAdd, finalCaps, autoDeps)
+	if dryRun {
+		err = previewAdd(tFS, plan, toAdd, projectDir, autoDeps)
+	} else {
+		err = applyAdd(tFS, plan, addition{
+			cfg: cfg, cfgPath: cfgPath, projectDir: projectDir,
+			added: toAdd, all: finalCaps, autoDeps: autoDeps, packages: change,
+		})
+	}
+	if err != nil {
+		return err
+	}
+	reportPackages(change, dryRun)
+	return nil
+}
+
+func textOptions(vars map[string]interface{}) map[string]string {
+	options := map[string]string{}
+	for name, value := range vars {
+		if text, ok := value.(string); ok {
+			options[name] = text
+		}
+	}
+	return options
+}
+
+// reportPackages names the packages that were added to the project's package file and
+// tells the user what is left to do.
+func reportPackages(change provider.PackageChange, dryRun bool) {
+	switch {
+	case len(change.Added) == 0:
+	case dryRun:
+		fmt.Printf("Would add to %s: %s\n", change.File, strings.Join(change.Added, ", "))
+	default:
+		fmt.Printf("Added to %s: %s\nNext: npm install\n", change.File, strings.Join(change.Added, ", "))
+	}
+	for _, note := range change.Notes {
+		fmt.Printf("Note: %s\n", note)
+	}
 }
 
 // resolveCapabilitiesToAdd validates the requested capabilities, rejects
@@ -321,12 +371,27 @@ func previewAdd(tFS fs.FS, plan *scaffold.CompositionPlan, toAdd []string, proje
 	return nil
 }
 
+// addition is what `verikt add` writes into a project.
+type addition struct {
+	cfg        *config.VeriktConfig
+	cfgPath    string
+	projectDir string
+	added      []string // capabilities, with those that the requested ones need
+	all        []string // with those the project had
+	autoDeps   []string
+	packages   provider.PackageChange
+}
+
 // applyAdd renders the new capabilities, records them in verikt.yaml, and
 // regenerates the guides. Only the newly added capabilities are rendered,
 // through the same path as `verikt new`: the architecture's path mappings,
 // ArchPaths and partials all apply.
-func applyAdd(tFS fs.FS, plan *scaffold.CompositionPlan, cfg *config.VeriktConfig, cfgPath, projectDir string, toAdd, finalCaps, autoDeps []string) error {
-	result, skipped, err := scaffold.NewRenderer(tFS).RenderAddedCapabilities(plan, projectDir, toAdd)
+//
+// verikt.yaml comes last but for the guides. It says what is installed, so a run that
+// fails before it can be repeated. It was written before package.json, and a second run
+// then called a capability installed whose packages were missing.
+func applyAdd(tFS fs.FS, plan *scaffold.CompositionPlan, a addition) error {
+	result, skipped, err := scaffold.NewRenderer(tFS).RenderAddedCapabilities(plan, a.projectDir, a.added)
 	if err != nil {
 		return fmt.Errorf("render capabilities: %w", err)
 	}
@@ -336,30 +401,49 @@ func applyAdd(tFS fs.FS, plan *scaffold.CompositionPlan, cfg *config.VeriktConfi
 	for _, f := range skipped {
 		fmt.Printf("  Skipped (exists): %s\n", f)
 	}
-
-	// Update verikt.yaml with new capabilities.
-	cfg.Capabilities = finalCaps
-	sort.Strings(cfg.Capabilities)
-	if err := config.SaveVeriktYAML(cfgPath, cfg); err != nil {
-		return fmt.Errorf("save verikt.yaml: %w", err)
+	if a.packages.Content != nil {
+		if err := guide.WriteProjectFile(a.projectDir, a.packages.File, a.packages.Content); err != nil {
+			return fmt.Errorf("write %s: %w", a.packages.File, err)
+		}
 	}
-
-	// Regenerate guides.
-	if guideErr := guide.GenerateFromConfig(projectDir, cfg, "all", tFS); guideErr != nil {
-		return fmt.Errorf("regenerate guide: %w", guideErr)
+	if err := saveWithGuides(tFS, a); err != nil {
+		return err
 	}
 
 	fmt.Printf("\nDone: %d files created, %d files skipped, %d capabilities added\n",
-		len(result.FilesCreated), len(skipped), len(toAdd))
-	if len(autoDeps) > 0 {
-		fmt.Printf("Auto-resolved dependencies: %s\n", strings.Join(autoDeps, ", "))
+		len(result.FilesCreated), len(skipped), len(a.added))
+	if len(a.autoDeps) > 0 {
+		fmt.Printf("Auto-resolved dependencies: %s\n", strings.Join(a.autoDeps, ", "))
 	}
-	for _, note := range filesWrittenWithout(projectDir, cfg.Language, toAdd) {
+	for _, note := range filesWrittenWithout(a.projectDir, a.cfg.Language, a.added) {
 		fmt.Printf("Note: %s\n", note)
 	}
-
 	return nil
 }
+
+// saveWithGuides records the capabilities in verikt.yaml and regenerates the guides.
+// When a guide cannot be written, verikt.yaml goes back to what it was, so that the
+// same command can be run again.
+func saveWithGuides(tFS fs.FS, a addition) error {
+	before, err := os.ReadFile(a.cfgPath)
+	if err != nil {
+		return fmt.Errorf("read verikt.yaml: %w", err)
+	}
+	a.cfg.Capabilities = a.all
+	sort.Strings(a.cfg.Capabilities)
+	if err := config.SaveVeriktYAML(a.cfgPath, a.cfg); err != nil {
+		return fmt.Errorf("save verikt.yaml: %w", err)
+	}
+	if err := guide.GenerateFromConfig(a.projectDir, a.cfg, "all", tFS); err != nil {
+		err = fmt.Errorf("regenerate guide: %w\nverikt.yaml is as it was: run the same command again when this is solved", err)
+		return errors.Join(err, os.WriteFile(a.cfgPath, before, 0o644))
+	}
+	return nil
+}
+
+const dockerfileWithoutPrisma = "Dockerfile was written without Prisma: if the project uses it, install openssl in both stages, run npx prisma generate before the build and copy node_modules/.prisma to the production stage"
+
+const tracingNotLoaded = "tracing starts only when it is loaded before the service: add --import ./dist/infrastructure/telemetry/tracing.js "
 
 // dependentFiles lists, for a capability, the project files other templates
 // write differently once it is installed: each with the languages whose
@@ -372,6 +456,12 @@ var dependentFiles = map[string][]struct {
 		{"Makefile", "docker-build", "Makefile was written without docker: add a docker-build target that runs docker build", []string{"go"}},
 		{".gitlab-ci.yml", "docker build", ".gitlab-ci.yml was written without docker: add the docker stage that builds and pushes the image", []string{"go"}},
 	},
+	"observability": {
+		{"package.json", "telemetry/tracing.js", tracingNotLoaded + "in the start script of package.json, and --import ./src/infrastructure/telemetry/tracing.ts in the dev script", []string{"typescript"}},
+		{"Dockerfile", "telemetry/tracing.js", tracingNotLoaded + "in the CMD of the Dockerfile", []string{"typescript"}},
+	},
+	"postgres": {{"Dockerfile", "prisma generate", dockerfileWithoutPrisma, []string{"typescript"}}},
+	"mysql":    {{"Dockerfile", "prisma generate", dockerfileWithoutPrisma, []string{"typescript"}}},
 }
 
 // filesWrittenWithout names the project files written before a capability

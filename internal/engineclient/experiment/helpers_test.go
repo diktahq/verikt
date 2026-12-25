@@ -11,6 +11,7 @@ import (
 	"github.com/diktahq/verikt/internal/config"
 	"github.com/diktahq/verikt/internal/engineclient"
 	pb "github.com/diktahq/verikt/internal/engineclient/pb"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // newEngineClient returns a client backed by the embedded engine binary,
@@ -71,7 +72,7 @@ func checkFunctionMetrics(t *testing.T, client *engineclient.Client, projectPath
 			},
 		},
 	}
-	result, err := client.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := client.Check(context.Background(), opened(t, projectPath, "go"), []*pb.Rule{rule})
 	if err != nil {
 		t.Fatalf("engine CheckFunctionMetrics: %v", err)
 	}
@@ -96,7 +97,7 @@ func checkDependencies(t *testing.T, client *engineclient.Client, projectPath st
 	if len(rules) == 0 {
 		return nil
 	}
-	result, err := client.Check(context.Background(), projectPath, rules, nil)
+	result, err := client.Check(context.Background(), opened(t, projectPath, "go"), rules)
 	if err != nil {
 		t.Fatalf("engine CheckDependencies: %v", err)
 	}
@@ -156,10 +157,10 @@ func componentsToImportRules(components []config.Component) []*pb.Rule {
 
 type apAdapter struct{ c *engineclient.Client }
 
-func (a *apAdapter) CheckAntiPatterns(projectPath string, detectors []string) ([]checker.AntiPattern, error) {
-	findings, err := a.c.CheckAntiPatterns(projectPath, detectors)
+func (a *apAdapter) CheckAntiPatterns(p project.Project, detectors []string) (checker.Analysis[checker.AntiPattern], error) {
+	findings, files, err := a.c.CheckAntiPatterns(p, detectors)
 	if err != nil {
-		return nil, err
+		return checker.Analysis[checker.AntiPattern]{}, err
 	}
 	out := make([]checker.AntiPattern, len(findings))
 	for i, f := range findings {
@@ -171,19 +172,19 @@ func (a *apAdapter) CheckAntiPatterns(projectPath string, detectors []string) ([
 			Severity: f.Severity,
 		}
 	}
-	return out, nil
+	return checker.Analysis[checker.AntiPattern]{Findings: out, FilesAnalysed: files}, nil
 }
 
 type depAdapter struct{ c *engineclient.Client }
 
-func (d *depAdapter) CheckDependencies(projectPath string, components []config.Component) ([]checker.Violation, error) {
+func (d *depAdapter) CheckDependencies(p project.Project, components []config.Component) (checker.Analysis[checker.Violation], error) {
 	rules := componentsToImportRules(components)
 	if len(rules) == 0 {
-		return nil, nil
+		return checker.Analysis[checker.Violation]{NotNeeded: true}, nil
 	}
-	result, err := d.c.Check(context.Background(), projectPath, rules, nil)
+	result, err := d.c.Check(context.Background(), p, rules)
 	if err != nil {
-		return nil, err
+		return checker.Analysis[checker.Violation]{}, err
 	}
 	out := make([]checker.Violation, 0, len(result.Findings))
 	for _, f := range result.Findings {
@@ -196,14 +197,14 @@ func (d *depAdapter) CheckDependencies(projectPath string, components []config.C
 			Severity: "error",
 		})
 	}
-	return out, nil
+	return checker.Analysis[checker.Violation]{Findings: out, FilesAnalysed: result.Summary.FilesAnalysed}, nil
 }
 
 type metricAdapter struct{ c *engineclient.Client }
 
-func (m *metricAdapter) CheckFunctionMetrics(projectPath string, rules config.FunctionRules) ([]checker.Violation, error) {
+func (m *metricAdapter) CheckFunctionMetrics(p project.Project, rules config.FunctionRules) (checker.Analysis[checker.Violation], error) {
 	if rules.MaxLines == 0 && rules.MaxParams == 0 && rules.MaxReturnValues == 0 {
-		return nil, nil
+		return checker.Analysis[checker.Violation]{NotNeeded: true}, nil
 	}
 	rule := &pb.Rule{
 		Id:       "function-metrics",
@@ -218,9 +219,9 @@ func (m *metricAdapter) CheckFunctionMetrics(projectPath string, rules config.Fu
 			},
 		},
 	}
-	result, err := m.c.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := m.c.Check(context.Background(), p, []*pb.Rule{rule})
 	if err != nil {
-		return nil, err
+		return checker.Analysis[checker.Violation]{}, err
 	}
 	out := make([]checker.Violation, 0, len(result.Findings))
 	for _, f := range result.Findings {
@@ -233,7 +234,7 @@ func (m *metricAdapter) CheckFunctionMetrics(projectPath string, rules config.Fu
 			Severity: "warning",
 		})
 	}
-	return out, nil
+	return checker.Analysis[checker.Violation]{Findings: out, FilesAnalysed: result.Summary.FilesAnalysed}, nil
 }
 
 // checkViaEngine runs a full `verikt check` through the Rust engine.
@@ -258,10 +259,10 @@ func checkViaEngine(t *testing.T, cfg *config.VeriktConfig, projectPath string) 
 // does not depend on that package.
 type testAntiPatternAdapter struct{ client *engineclient.Client }
 
-func (a *testAntiPatternAdapter) CheckAntiPatterns(projectPath string, detectors []string) ([]checker.AntiPattern, error) {
-	results, err := a.client.CheckAntiPatterns(projectPath, detectors)
+func (a *testAntiPatternAdapter) CheckAntiPatterns(p project.Project, detectors []string) (checker.Analysis[checker.AntiPattern], error) {
+	results, files, err := a.client.CheckAntiPatterns(p, detectors)
 	if err != nil {
-		return nil, err
+		return checker.Analysis[checker.AntiPattern]{}, err
 	}
 	out := make([]checker.AntiPattern, 0, len(results))
 	for _, r := range results {
@@ -270,7 +271,7 @@ func (a *testAntiPatternAdapter) CheckAntiPatterns(projectPath string, detectors
 			File: r.File, Line: r.Line, Message: r.Message,
 		})
 	}
-	return out, nil
+	return checker.Analysis[checker.AntiPattern]{Findings: out, FilesAnalysed: files}, nil
 }
 
 type testDependencyAdapter struct {
@@ -278,8 +279,8 @@ type testDependencyAdapter struct {
 	client *engineclient.Client
 }
 
-func (a *testDependencyAdapter) CheckDependencies(projectPath string, components []config.Component) ([]checker.Violation, error) {
-	return checkDependencies(a.t, a.client, projectPath, components), nil
+func (a *testDependencyAdapter) CheckDependencies(p project.Project, components []config.Component) (checker.Analysis[checker.Violation], error) {
+	return (&depAdapter{c: a.client}).CheckDependencies(p, components)
 }
 
 type testMetricAdapter struct {
@@ -287,6 +288,15 @@ type testMetricAdapter struct {
 	client *engineclient.Client
 }
 
-func (a *testMetricAdapter) CheckFunctionMetrics(projectPath string, rules config.FunctionRules) ([]checker.Violation, error) {
-	return checkFunctionMetrics(a.t, a.client, projectPath, rules), nil
+func (a *testMetricAdapter) CheckFunctionMetrics(p project.Project, rules config.FunctionRules) (checker.Analysis[checker.Violation], error) {
+	return (&metricAdapter{c: a.client}).CheckFunctionMetrics(p, rules)
+}
+
+func opened(t *testing.T, dir, language string) project.Project {
+	t.Helper()
+	p, err := project.Open(dir, language)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }

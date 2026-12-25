@@ -68,7 +68,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	result, err := client.Check(ctx, projectDir, rules, nil)
+	result, err := client.Check(ctx, opened(t, projectDir, "go"), rules)
 	if err != nil {
 		t.Fatalf("Check failed: %v", err)
 	}
@@ -136,7 +136,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	result, err := client.Check(ctx, projectDir, rules, nil)
+	result, err := client.Check(ctx, opened(t, projectDir, "go"), rules)
 	if err != nil {
 		t.Fatalf("Check failed: %v", err)
 	}
@@ -187,7 +187,7 @@ func TestCheckGrepUnmatchedScopeIsStale(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	result, err := client.Check(ctx, projectDir, rules, nil)
+	result, err := client.Check(ctx, opened(t, projectDir, "go"), rules)
 	if err != nil {
 		t.Fatalf("Check failed: %v", err)
 	}
@@ -235,7 +235,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	result, err := client.Check(ctx, projectDir, rules, nil)
+	result, err := client.Check(ctx, opened(t, projectDir, "go"), rules)
 	if err != nil {
 		t.Fatalf("Check failed: %v", err)
 	}
@@ -278,8 +278,8 @@ var state = map[string]string{}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Only check a.go via target_files (simulates --staged)
-	result, err := client.Check(ctx, projectDir, rules, []string{filepath.Join(projectDir, "a.go")})
+	// Only check a.go (simulates --staged)
+	result, err := client.Check(ctx, opened(t, projectDir, "go").Only([]string{"a.go"}), rules)
 	if err != nil {
 		t.Fatalf("Check failed: %v", err)
 	}

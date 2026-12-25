@@ -1,5 +1,11 @@
 name: retry
+title: Retry
+category: resilience
 description: "Retry with exponential backoff and jitter"
+when_to_use: "Transient failures from external services or networks"
+provides:
+  - "`Do(ctx, cfg, fn)`, exponential backoff with jitter. `DefaultConfig()` sets `MaxAttempts`, `InitialDelay` and `MaxDelay`"
+  - "`Permanent(err)`, which ends the attempts at an error that no retry solves, and `DoWithCheck`, which asks `IsRetryable` for it"
 requires: []
 suggests:
   - circuit-breaker

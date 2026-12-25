@@ -1,4 +1,9 @@
 name: graceful
-description: "SIGTERM/SIGINT handler with registered shutdown hooks and 30s timeout"
+title: Graceful Shutdown
+category: infrastructure
+description: "SIGTERM and SIGINT handler that runs registered shutdown hooks, with a 30-second limit"
+when_to_use: "Services that must finish their work before they stop"
+provides:
+  - "`createShutdownManager`, which waits for `SIGTERM` or `SIGINT` and runs the hooks you `register`. It ends the process if they take more than 30 seconds"
 suggests:
   - http-api

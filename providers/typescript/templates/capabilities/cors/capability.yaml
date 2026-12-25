@@ -1,5 +1,10 @@
 name: cors
-description: "CORS middleware — framework-specific (cors/express, @fastify/cors)"
+title: CORS
+category: security
+description: "CORS middleware for Express, Fastify or Hono"
+when_to_use: "Browser-facing APIs needing cross-origin access"
+provides:
+  - "`corsMiddleware` for Express and Hono, `registerCORS` for Fastify. The allowed origins come from `CORS_ORIGIN`, and without it no other site is allowed"
 variables:
   - name: HttpFramework
     type: string

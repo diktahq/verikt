@@ -1,5 +1,10 @@
 name: testing
-description: "Test helpers and example test setup"
+title: Test Helpers
+category: quality
+description: "Test helpers and an example service test file"
+when_to_use: "Tests that need pointers, JSON or a fixed time"
+provides:
+  - "`Ptr`, `MustJSON` and `FixedTime` in `internal/testutil`"
 requires: []
 suggests:
   - linting

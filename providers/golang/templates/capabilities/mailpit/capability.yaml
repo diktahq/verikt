@@ -1,5 +1,11 @@
 name: mailpit
+title: Mailpit
+category: infrastructure
 description: "Local email testing with Mailpit (SMTP + Web UI)"
+when_to_use: "Local email testing (dev-only SMTP)"
+provides:
+  - "`NewProvider`, an email `Provider` that sends over SMTP to [Mailpit](https://mailpit.axllent.org)"
+  - "`MAILPIT_HOST`, `MAILPIT_PORT` and `MAILPIT_FROM` as settings. The container comes with `docker`"
 requires: []
 suggests:
   - email-gateway

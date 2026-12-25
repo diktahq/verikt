@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"io/fs"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -270,4 +271,46 @@ func packageClause(t *testing.T, p string, isTemplate bool, vars map[string]inte
 		t.Fatalf("scan %s: %v", p, err)
 	}
 	return ""
+}
+
+// discoveredTemplates returns the names of the template directories under
+// templates/<kind> in the embedded FS that carry the given manifest file, the
+// same discovery `verikt new` and `verikt add` use.
+//
+// Dot-directories are skipped. The embed uses the all: prefix, so a stray
+// directory such as templates/capabilities/.claude (left behind by agent
+// tooling in a working tree, never committed) would otherwise be read as a
+// capability called ".claude".
+func discoveredTemplates(t *testing.T, kind, manifest string) []string {
+	t.Helper()
+	dir := path.Join("templates", kind)
+	entries, err := fs.ReadDir(templatesFS, dir)
+	if err != nil {
+		t.Fatalf("read %s: %v", dir, err)
+	}
+	var names []string
+	for _, e := range entries {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		data, err := fs.ReadFile(templatesFS, path.Join(dir, e.Name(), manifest))
+		if err != nil {
+			continue // not offered by verikt new/add either
+		}
+		if kind == "capabilities" {
+			cm, err := scaffold.ParseCapabilityManifest(data)
+			if err != nil {
+				t.Fatalf("parse %s/%s/%s: %v", dir, e.Name(), manifest, err)
+			}
+			if cm.Name != e.Name() {
+				t.Errorf("capability directory %q declares name %q; they must match", e.Name(), cm.Name)
+			}
+		}
+		names = append(names, e.Name())
+	}
+	if len(names) == 0 {
+		t.Fatalf("no %s found under %s", kind, dir)
+	}
+	slices.Sort(names)
+	return names
 }

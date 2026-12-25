@@ -1,5 +1,11 @@
 name: mongodb
+title: MongoDB
+category: data
 description: "MongoDB connection and repository pattern using official Go driver"
+when_to_use: "Document-oriented data, flexible schemas, rapid prototyping"
+provides:
+  - "`NewMongoClient`, which connects with the official driver and pings the server"
+  - "`BaseRepository`, bound to one collection, with `InsertOne`, `Find`, `FindOne` and `DeleteOne`"
 requires: []
 suggests:
   - capability: docker

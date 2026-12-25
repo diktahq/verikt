@@ -21,16 +21,19 @@ A call without a timeout or a breaker can hold a connection open for as long as 
 
 ## What You Get
 
-Go (`platform/circuitbreaker`):
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
 
 - `New(Config)` returns a `Breaker`. `Do(ctx, fn)` runs `fn` through it, and `State()` reports closed, open, or half-open
 - `Config` has `MaxFailures` (consecutive failures before opening), `Timeout` (how long to stay open), and `HalfOpenMax` (probes allowed in half-open). `DefaultConfig()` returns 5, 30 seconds, and 1
 - `ErrCircuitOpen`, returned without calling `fn` while the breaker is open
 
-TypeScript (`src/infrastructure/resilience/circuit-breaker.ts`):
+**TypeScript**
 
-- `withCircuitBreaker(action, options)` wraps an async function in an [opossum](https://github.com/nodeshift/opossum) breaker. Defaults are a 3-second call timeout, a 50% error threshold, and a 10-second reset timeout
-- The open, half-open, and close transitions are logged to the console
+- `withCircuitBreaker(action, options)`, which wraps an async function in an `opossum` breaker. It opens at 50% errors and tries again after 10 seconds. Each change of state is logged
+
+{/* end of the generated part */}
 
 Neither provider ships metrics or a state-change callback. The Go breaker has no logging at all.
 
@@ -79,7 +82,9 @@ Pair `circuit-breaker` with [`retry`](/capabilities/retry/). Retry handles trans
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`retry`](/capabilities/retry/)
+**Suggests in Go:** [`observability`](/capabilities/observability/), [`retry`](/capabilities/retry/)
+
+**Suggests in TypeScript:** [`retry`](/capabilities/retry/)
 
 ## Add to Your Service
 
@@ -92,6 +97,6 @@ verikt add circuit-breaker
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="retry" href="/capabilities/retry/">Retry with backoff for transient failures before the breaker counts them.</Card>
-  <Card title="http-client" href="/capabilities/http-client/">HTTP client with retry, timeout, and an internal breaker of its own.</Card>
+  <Card title="retry" href="/capabilities/retry/">**Go** Retry with exponential backoff and jitter.<br />**TypeScript** Exponential backoff via p-retry, for failures that pass.</Card>
+  <Card title="http-client" href="/capabilities/http-client/">**Go** HTTP client with retry and timeout, and an opt-in circuit breaker.<br />**TypeScript** Typed fetch wrapper with a base URL, a timeout and error handling.</Card>
 </CardGrid>

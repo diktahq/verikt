@@ -23,7 +23,7 @@ func TestCompareGoVsRustGrep(t *testing.T) {
 	for _, goRule := range goRules {
 		t.Run(goRule.ID, func(t *testing.T) {
 			goStart := time.Now()
-			goViolations, err := rules.RunGrep(goRule, repoRoot, nil)
+			goViolations, err := rules.RunGrep(goRule, opened(t, repoRoot, "go"))
 			if err != nil {
 				t.Fatalf("Go engine error: %v", err)
 			}
@@ -35,7 +35,7 @@ func TestCompareGoVsRustGrep(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 
-			result, err := client.Check(ctx, repoRoot, []*pb.Rule{pbRule}, nil)
+			result, err := client.Check(ctx, opened(t, repoRoot, "go"), []*pb.Rule{pbRule})
 			if err != nil {
 				t.Fatalf("Rust engine error: %v", err)
 			}
@@ -74,7 +74,7 @@ func TestBenchmarkGoVsRust(t *testing.T) {
 	goStart := time.Now()
 	totalGoViolations := 0
 	for _, rule := range goRules {
-		violations, err := rules.RunGrep(rule, repoRoot, nil)
+		violations, err := rules.RunGrep(rule, opened(t, repoRoot, "go"))
 		if err != nil {
 			t.Fatalf("Go engine error on %s: %v", rule.ID, err)
 		}
@@ -86,7 +86,7 @@ func TestBenchmarkGoVsRust(t *testing.T) {
 	defer cancel()
 
 	rustStart := time.Now()
-	result, err := client.Check(ctx, repoRoot, pbRules, nil)
+	result, err := client.Check(ctx, opened(t, repoRoot, "go"), pbRules)
 	if err != nil {
 		t.Fatalf("Rust engine error: %v", err)
 	}

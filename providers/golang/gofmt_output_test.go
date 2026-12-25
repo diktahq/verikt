@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // TestGeneratedGoIsGofmtClean: generated Go files must be gofmt-clean as
@@ -54,7 +56,7 @@ func allCapabilities(t *testing.T) string {
 func unformattedGoFiles(t *testing.T, root string) []string {
 	t.Helper()
 	var bad []string
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

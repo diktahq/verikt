@@ -15,6 +15,7 @@ import (
 	"github.com/diktahq/verikt/internal/config"
 	"github.com/diktahq/verikt/internal/pathglob"
 	"github.com/diktahq/verikt/internal/scaffold"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // The provider template trees, read from disk: providers import this package,
@@ -296,7 +297,7 @@ func templateFiles(t *testing.T, capName string) []string {
 	t.Helper()
 	root := filepath.Join("..", "..", "providers", "golang", "templates", "capabilities", capName, "files")
 	var files []string
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(root, func(p string, d fs.DirEntry, err error) error {
 		if errors.Is(err, fs.ErrNotExist) && p == root {
 			return filepath.SkipDir
 		}

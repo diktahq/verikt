@@ -1,5 +1,11 @@
 name: http-client
+title: HTTP Client
+category: transport
 description: "HTTP client with retry and timeout, and an opt-in circuit breaker"
+when_to_use: "Outbound HTTP calls to external services"
+provides:
+  - "`New`, a client with `WithTimeout` and `WithRetry`. It resends the request body on each retry"
+  - "`WithCircuitBreaker`, which adds a circuit breaker. It is off by default"
 requires: []
 suggests:
   - circuit-breaker

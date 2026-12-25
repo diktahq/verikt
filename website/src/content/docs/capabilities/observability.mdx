@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- `platform/observability/metrics.go` with `requests_total`, `request_duration_seconds` and `errors_total`, namespaced by service name
-- `observability.Handler()`, the `promhttp` handler, for you to mount on a route such as `/metrics`
-- `NewMetrics` called from `main`; recording into the collectors is yours to wire into middleware
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewMetrics`, with the collectors `requests_total`, `request_duration_seconds` and `errors_total`
+- `Handler`, a `promhttp` handler to mount for scraping. Tracing is set up by `platform`
+
+**TypeScript**
+
+- `src/infrastructure/telemetry/tracing.ts`, which starts `@opentelemetry/sdk-node` with the automatic Node instrumentation and exports traces over OTLP/HTTP. The scripts `start` and `dev`, and the image of `docker`, load it before the service with `node --import`. There are no metrics
+
+{/* end of the generated part */}
 
 ## Where OpenTelemetry Lives
 
@@ -25,7 +34,9 @@ Logs tell you what happened to one request. Add `observability` when you need re
 
 ## Requirements & Suggestions
 
-**Suggests:** [`health`](/capabilities/health/)
+**Suggests in Go:** [`health`](/capabilities/health/)
+
+**Suggests in TypeScript:** [`platform`](/capabilities/platform/), [`request-id`](/capabilities/request-id/)
 
 ## Add to Your Service
 
@@ -38,7 +49,7 @@ verikt add observability
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="request-id" href="/capabilities/request-id/">Request IDs for correlating log lines.</Card>
-  <Card title="health" href="/capabilities/health/">Health endpoints beside the metrics endpoint.</Card>
-  <Card title="platform" href="/capabilities/platform/">OpenTelemetry SDK setup, lifecycle and structured logging.</Card>
+  <Card title="request-id" href="/capabilities/request-id/">**Go** Request ID middleware with context propagation.<br />**TypeScript** UUID per request via AsyncLocalStorage — propagated across the full call chain.</Card>
+  <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
 </CardGrid>

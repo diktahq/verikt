@@ -95,7 +95,9 @@ func FindCycles(graph provider.DependencyGraph) [][]string {
 	return dedupeCycles(cycles)
 }
 
-func LayerViolations(graph provider.DependencyGraph, components []config.Component) []provider.Violation {
+// LayerViolations returns the imports between the packages of a project that no
+// component may make. module is the module path of the project, empty without one.
+func LayerViolations(module string, graph provider.DependencyGraph, components []config.Component) []provider.Violation {
 	allowed := map[string]map[string]bool{}
 	for _, comp := range components {
 		allow := make(map[string]bool, len(comp.MayDependOn))
@@ -105,7 +107,7 @@ func LayerViolations(graph provider.DependencyGraph, components []config.Compone
 		allowed[comp.Name] = allow
 	}
 
-	layerByPkg := mapLayers(graph, components)
+	layerByPkg := mapLayers(module, graph, components)
 
 	violations := []provider.Violation{}
 	for _, edge := range graph.Edges {
@@ -138,13 +140,13 @@ func LayerViolations(graph provider.DependencyGraph, components []config.Compone
 // guessLayer is only a fallback for packages no component claims. The other
 // order silently dropped violations whenever the guessed layer name ("adapters"
 // for adapter/**) differed from the declared component name ("adapter").
-func mapLayers(graph provider.DependencyGraph, components []config.Component) map[string]string {
+func mapLayers(module string, graph provider.DependencyGraph, components []config.Component) map[string]string {
 	layerByPkg := map[string]string{}
 
 	for _, node := range graph.Nodes {
 		layer := ""
 		for _, comp := range components {
-			if matchesAnyRule(node.Path, comp.In) {
+			if matchesAny(module, node.Path, comp.In) {
 				layer = comp.Name
 				break
 			}
@@ -168,18 +170,13 @@ func mapLayers(graph provider.DependencyGraph, components []config.Component) ma
 	return layerByPkg
 }
 
-// MatchesComponent returns true if the package path matches any of the component's patterns.
-func MatchesComponent(pkgPath string, comp config.Component) bool {
-	return matchesAnyRule(pkgPath, comp.In)
-}
-
 // UnclaimedPackages returns the package paths that no declared component claims,
 // preserving input order. These are packages verikt cannot enforce rules for:
 // checker reports them as orphan_package errors and analyze surfaces them too.
 //
 // With no components declared there is nothing to claim against, so the result
 // is empty rather than "everything".
-func UnclaimedPackages(pkgPaths []string, components []config.Component) []string {
+func UnclaimedPackages(module string, pkgPaths []string, components []config.Component) []string {
 	if len(components) == 0 {
 		return nil
 	}
@@ -188,7 +185,7 @@ func UnclaimedPackages(pkgPaths []string, components []config.Component) []strin
 	for _, pkgPath := range pkgPaths {
 		claimed := false
 		for _, comp := range components {
-			if MatchesComponent(pkgPath, comp) {
+			if matchesAny(module, pkgPath, comp.In) {
 				claimed = true
 				break
 			}
@@ -205,7 +202,7 @@ func UnclaimedPackages(pkgPaths []string, components []config.Component) []strin
 // third-party dependencies are filtered out: rules only apply to project code.
 //
 // Exclude globs use the same matching as component `in:` patterns.
-func ProjectLocalPackages(pkgs []*packages.Package, projectPath string, excludes []string) []string {
+func ProjectLocalPackages(module string, pkgs []*packages.Package, projectPath string, excludes []string) []string {
 	// GoFiles are absolute, so projectPath must be too: a relative root (".",
 	// the default for `verikt check`) matched nothing and silently reported zero
 	// project packages. The trailing separator stops a sibling directory with a
@@ -224,7 +221,7 @@ func ProjectLocalPackages(pkgs []*packages.Package, projectPath string, excludes
 		if pkg == nil || pkg.PkgPath == "" || seen[pkg.PkgPath] {
 			continue
 		}
-		if matchesAnyRule(pkg.PkgPath, excludes) {
+		if matchesAny(module, pkg.PkgPath, excludes) {
 			continue
 		}
 		for _, f := range pkg.GoFiles {
@@ -238,30 +235,21 @@ func ProjectLocalPackages(pkgs []*packages.Package, projectPath string, excludes
 	return result
 }
 
-func matchesAnyRule(pkgPath string, patterns []string) bool {
-	for _, pattern := range patterns {
-		if pattern == "" {
-			continue
-		}
-		// Patterns are project-relative ("internal/domain/**") while pkgPath is a
-		// full import path ("example.com/app/internal/domain"), so the pattern is
-		// matched at any depth.
-		//
-		// This was `strings.Contains(pkgPath, prefix)` for "/**" patterns and
-		// path.Match for the rest — the fourth copy of the matcher this project
-		// had, and the one missed when the other three were consolidated. It
-		// carried both original defects: `in: ["**"]` matched nothing, because
-		// path.Match treats "*" as not crossing "/", so a catch-all component
-		// claimed no packages and every one of them was reported as an orphan.
-		// And "domain/**" claimed "subdomain/x" by substring.
-		// Drop a leading "./" first: "**/" in front of it left "**/./internal/..."
-		// which matches nothing.
-		pattern = strings.TrimPrefix(pattern, "./")
-		if pathglob.Match(pattern, pkgPath) || pathglob.Match("**/"+pattern, pkgPath) {
-			return true
-		}
+// matchesAny reports whether a package matches a pattern, which names folders from the
+// root of the project. `verikt check` reads the patterns in the same way.
+//
+// They matched at any depth before. `in: ["billing/**"]` then claimed
+// internal/billing, for which the engine applied no rule.
+func matchesAny(module, pkgPath string, patterns []string) bool {
+	rel := pkgPath
+	switch {
+	case module == "":
+	case pkgPath == module:
+		rel = "."
+	default:
+		rel = strings.TrimPrefix(pkgPath, module+"/")
 	}
-	return false
+	return pathglob.MatchAny(rel, patterns)
 }
 
 func guessLayer(pkgPath string) string {

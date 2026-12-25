@@ -1,5 +1,12 @@
 name: htmx
+title: HTMX
+category: frontend
 description: "HTMX request and response header helpers for server-driven partials"
+when_to_use: "Interactive pages rendered on the server"
+provides:
+  - "`IsHTMXRequest(r)`, which tells an HTMX request from a page load, and `HTMXMiddleware`, which has caches keep the two answers apart"
+  - "`SetHTMXTrigger` and `SetHTMXRedirect`, which set the response headers"
+  - "`views/partials/counter.templ`, an example of a partial"
 requires:
   - http-api
   - templ

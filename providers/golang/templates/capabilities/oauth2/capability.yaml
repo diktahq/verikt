@@ -1,5 +1,12 @@
 name: oauth2
+title: OAuth2
+category: security
 description: "OAuth2 authorization code flow and token introspection middleware"
+when_to_use: "Logging users in at an OAuth2 provider, and checking the tokens it issued"
+provides:
+  - "`OAuth2Flow` with a `Login` handler that starts the authorization code flow and a `Callback` handler that completes it"
+  - "`ExchangeToken`, which trades an authorization code for a token"
+  - "`OAuth2Middleware`, which checks a bearer token at the provider's introspection endpoint"
 requires:
   - http-api
 suggests:

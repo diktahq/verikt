@@ -1,17 +1,22 @@
 ---
 title: "websocket capability"
-description: "Add WebSocket support to your Go service with an upgrader, connection management, and message handling patterns on top of http-api."
+description: "Add WebSocket support to your Go service with an upgrader, connection management, and broadcast to every connection, on top of http-api."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`websocket` adds real-time bidirectional communication to your Go service, built on top of `http-api`.
+`websocket` lets your Go service push messages to every connected client, built on top of `http-api`. Messages that clients send are read and dropped until you handle them in `readLoop`.
 
 ## What You Get
 
-- `WSHub`, which upgrades connections, tracks them, and broadcasts to every connected client
-- A `GET /ws` route on the http-api router
-- Writes serialised per connection, as gorilla/websocket allows one concurrent writer
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewWSHub`, with `Broadcast` to every connection and `Count`
+- `HandleWS`, mounted on `/ws` outside the request timeout. It accepts requests from the same origin only, and drops the messages clients send until you handle them
+
+{/* end of the generated part */}
 
 ## Connection Deadlines
 
@@ -42,7 +47,7 @@ verikt add websocket
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
-  <Card title="sse" href="/capabilities/sse/">Server-Sent Events for server-to-client streaming.</Card>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication to secure WebSocket connections.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="sse" href="/capabilities/sse/">Server-Sent Events, one-way streaming to the browser.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
 </CardGrid>

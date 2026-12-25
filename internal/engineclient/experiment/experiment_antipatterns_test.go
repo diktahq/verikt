@@ -25,7 +25,7 @@ func TestAntiPatterns_EnginePath(t *testing.T) {
 	projectPath := hexagonalProjectPath(t)
 
 	start := time.Now()
-	findings, err := client.CheckAntiPatterns(projectPath, nil)
+	findings, _, err := client.CheckAntiPatterns(opened(t, projectPath, "go"), nil)
 	duration := time.Since(start)
 	require.NoError(t, err)
 

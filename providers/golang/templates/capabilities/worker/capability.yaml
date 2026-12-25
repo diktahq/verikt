@@ -1,5 +1,11 @@
 name: worker
-description: "Background job processor with graceful shutdown"
+title: Background Worker
+category: patterns
+description: "Pool that runs long-lived jobs in goroutines until shutdown"
+when_to_use: "Long-running work beside the requests"
+provides:
+  - "`Pool`, which runs each `Job` you `Add` in a goroutine of its own"
+  - "`Run`, which stops the jobs when the context is cancelled and returns the first error"
 requires: []
 suggests:
   - observability

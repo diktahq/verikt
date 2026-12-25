@@ -1,0 +1,11 @@
+id: one-tree-walk
+engine: grep
+description: "Walk folders with treewalk.Walk, which never reports or follows a symlink"
+severity: error
+ref: INV-002
+# The second half refuses a renamed import, which would hide the call from the first.
+pattern: 'filepath\.Walk|^\s*(import\s+)?[\w.]+\s+"path/filepath"'
+# A comment may name the function, and a plain import on one line is no renaming.
+must-contain: '^\s*//|^import "'
+scope: ["cmd/**/*.go", "internal/**/*.go", "providers/**/*.go"]
+exclude: ["internal/treewalk/**"]

@@ -1,5 +1,11 @@
 name: repository
+title: Generic Repository
+category: data
 description: "Generic repository interfaces using Go generics"
+when_to_use: "Data access abstraction, testable persistence layer"
+provides:
+  - "`Repository[T, ID]` and `PaginatedRepository[T, ID]`, interfaces only: the implementation is yours"
+  - "`PageRequest` and `PageResult` for offset pages"
 requires: []
 suggests:
   - postgres

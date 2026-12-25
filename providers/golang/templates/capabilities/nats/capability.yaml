@@ -1,5 +1,11 @@
 name: nats
+title: NATS
+category: transport
 description: "Core NATS messaging for pub/sub and request-reply"
+when_to_use: "Lightweight messaging between services, when losing a message is acceptable"
+provides:
+  - "`NewPublisher`, with `Publish` and `Request` for request-reply, and `NewSubscriber`, with `Subscribe`. Both use a core NATS connection, so there are no durable streams"
+  - "`Drain`, which waits for the connection to close on shutdown"
 requires: []
 suggests:
   - health

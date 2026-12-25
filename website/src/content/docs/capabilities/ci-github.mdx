@@ -9,8 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Issue templates (bug report, feature request)
-- Pull request template
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- Issue templates for bug reports and feature requests in `.github/ISSUE_TEMPLATE`
+- `.github/pull_request_template.md`
+
+**TypeScript**
+
+- `.github/workflows/ci.yml`, which runs the type check, tests, lint and build on each push to `main` and each pull request
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -22,9 +32,7 @@ Use `ci-github` on any service hosted on GitHub to standardize how contributors 
 
 ## Requirements & Suggestions
 
-**Suggests:** none
-
-**Conflicts with:** [`ci-gitlab`](/capabilities/ci-gitlab/)
+None.
 
 ## Add to Your Service
 
@@ -37,7 +45,7 @@ verikt add ci-github
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="linting" href="/capabilities/linting/">golangci-lint to run in CI alongside GitHub Actions.</Card>
-  <Card title="testing" href="/capabilities/testing/">Test utilities for running tests in CI.</Card>
-  <Card title="pre-commit" href="/capabilities/pre-commit/">Local pre-commit hooks that mirror CI checks.</Card>
+  <Card title="linting" href="/capabilities/linting/">**Go** golangci-lint configuration with a curated set of linters.<br />**TypeScript** ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
+  <Card title="pre-commit" href="/capabilities/pre-commit/">**Go** An empty pre-commit configuration for you to fill with hooks.<br />**TypeScript** husky pre-commit hook running npx lint-staged; no lint-staged config ships, so you define the staged-file commands.</Card>
 </CardGrid>

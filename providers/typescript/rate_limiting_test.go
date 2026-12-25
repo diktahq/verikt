@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/diktahq/verikt/internal/provider"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 func scaffoldTSWith(t *testing.T, caps string, set map[string]string) (string, error) {
@@ -28,7 +29,7 @@ func scaffoldTSWith(t *testing.T, caps string, set map[string]string) (string, e
 func writtenFiles(t *testing.T, dir string) int {
 	t.Helper()
 	n := 0
-	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(dir, func(_ string, d fs.DirEntry, err error) error {
 		if errors.Is(err, fs.ErrNotExist) {
 			return fs.SkipAll
 		}

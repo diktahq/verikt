@@ -1,5 +1,10 @@
 name: makefile
-description: "Makefile with common development targets"
+title: Makefile
+category: infrastructure
+description: "Makefile with the common development targets"
+when_to_use: "One set of commands for building, testing and running"
+provides:
+  - "A `Makefile` with the targets `build`, `test`, `lint`, `run`, `verify` and `clean`, and `docker-build` with `docker`"
 requires: []
 suggests: []
 conflicts: []

@@ -29,7 +29,7 @@ func TestEveryDetectorFiresOnTheCoverageFixture(t *testing.T) {
 	fixture, err := filepath.Abs(filepath.Join("testdata", "detector-coverage"))
 	require.NoError(t, err)
 
-	findings, err := client.CheckAntiPatterns(fixture, nil)
+	findings, _, err := client.CheckAntiPatterns(opened(t, fixture, "go"), nil)
 	require.NoError(t, err, "the engine must run against the coverage fixture")
 
 	fired := map[string]bool{}

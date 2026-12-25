@@ -17,18 +17,21 @@ Redis is not a primary database. Data in Redis is volatile unless you configure 
 
 ## What You Get
 
-Go (`adapter/redisrepo`):
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
 
 - `NewConnection(ConnectionConfig{Addr, Password, DB}, logger)`, which returns a go-redis `*redis.Client`
 - A `Ping` with a 5-second timeout at startup, so a service with an unreachable Redis fails at boot
-- A shutdown hook that closes the client. The generated `main` wires both
-- Config from `REDIS_ADDR`, `REDIS_PASSWORD`, and `REDIS_DB`. The password is environment-only
+- With `bootstrap`, the startup code opens the client and closes it in an `OnShutdown` hook
+- Settings from `REDIS_ADDR`, `REDIS_DB` and `REDIS_PASSWORD`, which is environment-only
 
-TypeScript (`src/infrastructure/cache/redis.ts`):
+**TypeScript**
 
 - `getRedisClient()`, a module-level ioredis singleton. It reads `REDIS_URL` and defaults to `redis://localhost:6379`
-- The client uses lazy connect and allows three retries per request
-- `connectCache()` and `disconnectCache()`, which open and close the client
+- `connectCache()` and `disconnectCache()`, which open and close the client. The client connects on first use and retries a request three times
+
+{/* end of the generated part */}
 
 Not included on either side: a repository or typed cache helper, a health check, and a cache-aside function. The TypeScript connect and disconnect functions are exported, but nothing in the generated code calls them.
 
@@ -79,7 +82,13 @@ Redis is not a durable primary database. Only store data you can reconstruct fro
 
 ## Requirements & Suggestions
 
-**Suggests:** [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`observability`](/capabilities/observability/), [`docker`](/capabilities/docker/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** [`docker`](/capabilities/docker/), [`platform`](/capabilities/platform/)
+
+- `docker`: docker-compose runs a local Redis
+- `platform` in Go: Production services need config loading, structured logging and graceful shutdown
+- `platform` in TypeScript: Validated env config and structured logging with pino
 
 ## Add to Your Service
 
@@ -92,8 +101,8 @@ verikt add redis
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="rate-limiting" href="/capabilities/rate-limiting/">Rate limiter middleware. It does not store its counters in Redis.</Card>
-  <Card title="idempotency" href="/capabilities/idempotency/">Idempotency keys for safe retries. The TypeScript store is Redis-backed.</Card>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Wrap calls to Redis in a breaker when it is a dependency that can degrade.</Card>
-  <Card title="docker" href="/capabilities/docker/">Local Redis instance via Docker Compose.</Card>
+  <Card title="rate-limiting" href="/capabilities/rate-limiting/">**Go** Token bucket rate limiting per client IP, as middleware for you to mount.<br />**TypeScript** Rate limiting for Express or Fastify — express-rate-limit / @fastify/rate-limit, exported for you to mount.</Card>
+  <Card title="idempotency" href="/capabilities/idempotency/">**Go** Idempotency key middleware that replays the stored response on a retry.<br />**TypeScript** Idempotency keys: a later retry gets the stored result, kept in Redis.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">**Go** Circuit breaker for calls that can fail.<br />**TypeScript** Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="docker" href="/capabilities/docker/">**Go** Multi-stage Dockerfile and Docker Compose for local development.<br />**TypeScript** Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
 </CardGrid>

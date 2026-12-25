@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/charmbracelet/huh"
 	"github.com/diktahq/verikt/internal/provider"
 	"github.com/diktahq/verikt/internal/scaffold"
+	"github.com/diktahq/verikt/internal/treewalk"
 	"github.com/spf13/cobra"
 )
 
@@ -527,19 +527,20 @@ func validateProjectName(name string) error {
 // files. The renderer truncates every file it writes, so scaffolding over an
 // existing project replaced its go.mod, main.go and the rest without a word.
 func ensureEmptyOrMissing(dir string) error {
-	entries, err := os.ReadDir(dir)
+	entries, links, err := treewalk.ReadDir(dir, ".")
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("check output directory %s: %w", dir, err)
 	}
+	occupied := len(links) > 0
 	for _, e := range entries {
 		// A repository created first (git init, then verikt new) holds only
 		// .git, which no template writes into.
-		if e.Name() == ".git" {
-			continue
-		}
+		occupied = occupied || e.Name() != ".git"
+	}
+	if occupied {
 		return fmt.Errorf("%s already exists and is not empty; verikt new would overwrite its files. Choose another name, or pass --force to scaffold into it anyway", dir)
 	}
 	return nil

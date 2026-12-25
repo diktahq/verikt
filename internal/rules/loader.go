@@ -1,66 +1,125 @@
 package rules
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
 
 	"github.com/diktahq/verikt/internal/pathglob"
+	"github.com/diktahq/verikt/internal/project"
+	"github.com/diktahq/verikt/internal/treewalk"
 	"go.yaml.in/yaml/v3"
 )
 
-// LoadRules reads all .yaml files from rulesDir, parses them, and validates each rule.
-// Returns the parsed rules and their validation statuses.
+// LoadRules reads the rule files in rulesDir and the folders below it, and returns the
+// rules that can run with the status of every file. A folder that does not exist holds
+// no rules.
 func LoadRules(rulesDir, projectRoot string) ([]Rule, []RuleStatus, error) {
-	entries, err := os.ReadDir(rulesDir)
+	p, err := project.TextFiles(projectRoot)
 	if err != nil {
-		return nil, nil, fmt.Errorf("read rules directory %s: %w", rulesDir, err)
+		return nil, nil, err
 	}
+	loaded, statuses := loadRules(rulesDir, p)
+	return loaded, statuses, nil
+}
 
-	allRules := make([]Rule, 0, len(entries))
-	statuses := make([]RuleStatus, 0, len(entries))
-
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		name := entry.Name()
-		if !strings.HasSuffix(name, ".yaml") && !strings.HasSuffix(name, ".yml") {
-			continue
-		}
-
-		path := filepath.Join(rulesDir, name)
-		data, err := os.ReadFile(path)
+func loadRules(rulesDir string, p project.Project) ([]Rule, []RuleStatus) {
+	var loaded []Rule
+	// A linked rule is not read, and a rule that does not run must not pass.
+	files, statuses := ruleFiles(rulesDir)
+	fileOf := map[string]string{}
+	for _, name := range files {
+		rule, err := readRule(filepath.Join(rulesDir, filepath.FromSlash(name)))
 		if err != nil {
-			statuses = append(statuses, RuleStatus{
-				Filename: name,
-				Status:   "invalid",
-				Error:    fmt.Sprintf("cannot read file: %v", err),
-			})
+			statuses = append(statuses, invalid(name, err.Error()))
 			continue
 		}
-
-		var rule Rule
-		if err := yaml.Unmarshal(data, &rule); err != nil {
-			statuses = append(statuses, RuleStatus{
-				Filename: name,
-				Status:   "invalid",
-				Error:    fmt.Sprintf("invalid YAML: %v", err),
-			})
-			continue
+		status := ValidateRule(rule, name)
+		if other := fileOf[rule.ID]; status.Status == "valid" && other != "" {
+			status = invalid(name, fmt.Sprintf("the id %q is taken by %s", rule.ID, other))
 		}
-
-		status := ValidateRule(rule, name, projectRoot)
+		if status.Status == "valid" {
+			fileOf[rule.ID] = name
+			if len(ExpandScope(rule.Scope, rule.Exclude, p.Files)) == 0 {
+				status.Status, status.Error = "stale", "scope matches 0 files"
+			}
+			loaded = append(loaded, status.Rule)
+		}
 		statuses = append(statuses, status)
+	}
+	return loaded, statuses
+}
 
-		if status.Status == "valid" || status.Status == "stale" {
-			allRules = append(allRules, status.Rule)
+// ruleFiles lists the rule files below rulesDir, relative to it. What it cannot list,
+// and every symlink, comes back as an invalid rule: one shared folder that verikt does
+// not follow must not take the results of all other checks along.
+func ruleFiles(rulesDir string) (files []string, statuses []RuleStatus) {
+	// The rules lie in .verikt/rules, and either of the two can be a symlink.
+	root := filepath.Dir(filepath.Dir(rulesDir))
+	base := filepath.Join(filepath.Base(filepath.Dir(rulesDir)), filepath.Base(rulesDir))
+	var list func(dir string)
+	list = func(dir string) {
+		entries, links, err := treewalk.ReadDir(root, filepath.Join(base, dir))
+		if errors.Is(err, fs.ErrNotExist) {
+			return
+		}
+		if err != nil {
+			statuses = append(statuses, invalid(filepath.ToSlash(filepath.Join(base, dir)), "no rule in it ran: "+err.Error()))
+			return
+		}
+		for _, name := range links {
+			if !isRuleFile(name) && path.Ext(name) != "" {
+				continue // no rule, and no folder of them
+			}
+			statuses = append(statuses, invalid(path.Join(dir, name),
+				"is a symlink, and verikt reads nothing outside the project: put the rule itself here"))
+		}
+		for _, entry := range entries {
+			name := path.Join(dir, entry.Name())
+			if entry.IsDir() {
+				list(name)
+			} else if isRuleFile(name) {
+				files = append(files, name)
+			}
 		}
 	}
+	list(".")
+	return files, statuses
+}
 
-	return allRules, statuses, nil
+// readRule reads the one rule in a file. A key that no rule has and a second rule after
+// a "---" are errors: both were dropped, and the rule checked less than it says.
+func readRule(file string) (Rule, error) {
+	var rule Rule
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return rule, fmt.Errorf("cannot read file: %w", err)
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&rule); err != nil && !errors.Is(err, io.EOF) {
+		return rule, fmt.Errorf("invalid YAML: %w", err)
+	}
+	var next any
+	if err := decoder.Decode(&next); !errors.Is(err, io.EOF) && (err != nil || next != nil) {
+		return rule, errors.New("holds more than one YAML document: give each rule a file of its own")
+	}
+	return rule, nil
+}
+
+func invalid(filename, why string) RuleStatus {
+	return RuleStatus{Filename: filename, Status: "invalid", Error: why}
+}
+
+func isRuleFile(name string) bool {
+	return strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml")
 }
 
 // ValidateRule checks a single rule for correctness and returns its status.
@@ -70,7 +129,7 @@ func LoadRules(rulesDir, projectRoot string) ([]Rule, []RuleStatus, error) {
 // by-value copy after the status was built, so it reached neither the caller
 // nor the status: the engine read the empty severity as info, and a rule
 // documented to fail the check passed it.
-func ValidateRule(r Rule, filename, projectRoot string) RuleStatus {
+func ValidateRule(r Rule, filename string) RuleStatus {
 	if r.Severity == "" {
 		r.Severity = "error"
 	}
@@ -156,19 +215,15 @@ func ValidateRule(r Rule, filename, projectRoot string) RuleStatus {
 			status.Error = "ast engine requires: detector"
 			return status
 		}
+		if builtInOnly[r.Detector] {
+			status.Status = "invalid"
+			status.Error = fmt.Sprintf("detector %q looks at the whole project and is no rule: `verikt check` runs it on its own, so delete this file", r.Detector)
+			return status
+		}
 		if !IsKnownDetector(r.Detector) {
 			status.Status = "invalid"
 			status.Error = fmt.Sprintf("unknown detector %q", r.Detector)
 			return status
-		}
-	}
-
-	// Check for stale scope (matches 0 files).
-	if projectRoot != "" {
-		files, err := ExpandScope(r.Scope, r.Exclude, projectRoot, nil)
-		if err == nil && len(files) == 0 {
-			status.Status = "stale"
-			status.Error = "scope matches 0 files"
 		}
 	}
 

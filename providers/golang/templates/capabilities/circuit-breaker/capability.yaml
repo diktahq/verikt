@@ -1,5 +1,12 @@
 name: circuit-breaker
-description: "Circuit breaker for resilient external calls"
+title: Circuit Breaker
+category: resilience
+description: "Circuit breaker for calls that can fail"
+when_to_use: "External service calls that may fail or slow down"
+provides:
+  - "`New(Config)` returns a `Breaker`. `Do(ctx, fn)` runs `fn` through it, and `State()` reports closed, open, or half-open"
+  - "`Config` has `MaxFailures` (consecutive failures before opening), `Timeout` (how long to stay open), and `HalfOpenMax` (probes allowed in half-open). `DefaultConfig()` returns 5, 30 seconds, and 1"
+  - "`ErrCircuitOpen`, returned without calling `fn` while the breaker is open"
 requires: []
 suggests:
   - observability

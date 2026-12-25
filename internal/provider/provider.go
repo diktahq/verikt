@@ -24,6 +24,28 @@ type FeatureMatrixProvider interface {
 	GetFeatureMatrix() ([]byte, error)
 }
 
+// PackageProvider is an optional interface for providers whose projects list
+// their packages in a file that verikt writes, as package.json is.
+type PackageProvider interface {
+	// ProjectVariables returns the template variables an existing project
+	// states itself, such as the framework it depends on.
+	ProjectVariables(projectDir string) (map[string]string, error)
+	// PlanPackages returns the file with the packages that the capabilities need and
+	// the project does not have yet. It writes nothing, so that a file that cannot be
+	// changed stops verikt before the first capability is written.
+	PlanPackages(projectDir string, capabilities []string, options map[string]string) (PackageChange, error)
+}
+
+// PackageChange is what capabilities change in the file that lists the packages.
+type PackageChange struct {
+	File    string // relative to the project
+	Content []byte // nil when nothing changes
+	Added   []string
+	// Notes say what the user has to look at, such as a package of another version
+	// than the new code is written for.
+	Notes []string
+}
+
 type LanguageProvider interface {
 	Scaffold(ctx context.Context, req ScaffoldRequest) (*ScaffoldResponse, error)
 	Analyze(ctx context.Context, req AnalyzeRequest) (*AnalyzeResponse, error)

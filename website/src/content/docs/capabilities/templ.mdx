@@ -9,10 +9,13 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- templ setup
-- Layout components
-- Page templates
-- `tools_templ.go` for templ code generation
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `layout.templ`, `home.templ` and `header.templ`: a layout, a page and a component for [templ](https://templ.guide). You run the generator yourself
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -35,7 +38,7 @@ verikt add templ
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="htmx" href="/capabilities/htmx/">HTMX for server-driven interactivity with templ partials.</Card>
-  <Card title="static-assets" href="/capabilities/static-assets/">Serve CSS, JS, and images alongside templ pages.</Card>
-  <Card title="i18n" href="/capabilities/i18n/">Internationalization for multi-language templ templates.</Card>
+  <Card title="htmx" href="/capabilities/htmx/">HTMX request and response header helpers for server-driven partials.</Card>
+  <Card title="static-assets" href="/capabilities/static-assets/">Static file serving with embedded assets and cache headers.</Card>
+  <Card title="i18n" href="/capabilities/i18n/">Internationalization with message catalogs and locale middleware.</Card>
 </CardGrid>

@@ -14,7 +14,7 @@ func TestMetric_FunctionLines(t *testing.T) {
 	repoRoot := findRepoRoot(t)
 
 	// Any function over 5 lines — will certainly fire on this codebase.
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		{
 			Id:       "max-function-lines",
 			Severity: pb.Severity_WARNING,
@@ -26,7 +26,7 @@ func TestMetric_FunctionLines(t *testing.T) {
 				},
 			},
 		},
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 	assert.NotEmpty(t, result.Findings, "expected findings for max_lines=5 on real codebase")
@@ -46,7 +46,7 @@ func TestMetric_NoViolationsWithHighLimit(t *testing.T) {
 	repoRoot := findRepoRoot(t)
 
 	// Max 10000 lines — nothing should fire.
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		{
 			Id:       "max-lines-generous",
 			Severity: pb.Severity_WARNING,
@@ -59,7 +59,7 @@ func TestMetric_NoViolationsWithHighLimit(t *testing.T) {
 				},
 			},
 		},
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.Empty(t, result.Findings, "expected no findings with very generous limits")
 	t.Logf("files checked: %d", result.Summary.FilesChecked)
@@ -70,7 +70,7 @@ func TestMetric_MaxParams(t *testing.T) {
 	repoRoot := findRepoRoot(t)
 
 	// Max 1 param — will fire everywhere.
-	result, err := client.Check(context.Background(), repoRoot, []*pb.Rule{
+	result, err := client.Check(context.Background(), opened(t, repoRoot, "go"), []*pb.Rule{
 		{
 			Id:       "max-params",
 			Severity: pb.Severity_WARNING,
@@ -82,7 +82,7 @@ func TestMetric_MaxParams(t *testing.T) {
 				},
 			},
 		},
-	}, nil)
+	})
 	require.NoError(t, err)
 	assert.NotNil(t, result.Summary)
 	t.Logf("function_params findings: %d", len(result.Findings))

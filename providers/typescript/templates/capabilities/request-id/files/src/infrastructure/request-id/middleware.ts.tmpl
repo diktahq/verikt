@@ -1,4 +1,6 @@
+{{- if ne .HttpFramework "fastify"}}
 import { randomUUID } from 'node:crypto'
+{{- end}}
 import { runWithRequestId } from './context.js'
 {{- if eq .HttpFramework "express"}}
 import type { Request, Response, NextFunction } from 'express'
@@ -28,7 +30,6 @@ import type { MiddlewareHandler } from 'hono'
 export const requestIdMiddleware: MiddlewareHandler = async (c, next) => {
   const requestId = c.req.header('x-request-id') ?? randomUUID()
   c.res.headers.set('x-request-id', requestId)
-  await new Promise<void>((resolve) => runWithRequestId(requestId, resolve))
-  await next()
+  await runWithRequestId(requestId, next)
 }
 {{- end}}

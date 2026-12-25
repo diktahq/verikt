@@ -1,5 +1,10 @@
 name: pre-commit
-description: "Pre-commit hook configuration"
+title: Pre-commit Hooks
+category: infrastructure
+description: "An empty pre-commit configuration for you to fill with hooks"
+when_to_use: "Checks that run on your machine before each commit"
+provides:
+  - "`.pre-commit-config.yaml` with an empty list of hooks for you to fill"
 requires: []
 suggests: []
 conflicts: []

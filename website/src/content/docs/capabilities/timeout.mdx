@@ -9,15 +9,17 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-Go:
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
 
-- Timeout middleware with one `Default` timeout applied to every route it wraps
-- The deadline reaches every call that takes the request's context
+**Go**
 
-TypeScript (`src/infrastructure/resilience/timeout.ts`):
+- `Timeout(TimeoutConfig)`, middleware that sets a deadline on the context of each request. It does not interrupt a handler: the handler has to watch the context
 
-- `withTimeout(promise, ms)` and `withTimeoutFn(fn, ms)`, which reject with `TimeoutError` after the deadline
-- The promise itself keeps running: `Promise.race` stops waiting for it, it does not cancel it
+**TypeScript**
+
+- `withTimeout(promise, ms)` and `withTimeoutFn(fn, ms)`, which reject with `TimeoutError` after the deadline. The work itself keeps running: `Promise.race` stops waiting for it
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -25,9 +27,13 @@ Without a deadline, a hung external call blocks a goroutine indefinitely. Under 
 
 ## Requirements & Suggestions
 
-**Requires:** [`http-api`](/capabilities/http-api/) in Go. The TypeScript wrapper has no requirements.
+**Requires in Go:** [`http-api`](/capabilities/http-api/)
 
-**Suggests:** [`observability`](/capabilities/observability/)
+**Requires in TypeScript:** none
+
+**Suggests in Go:** [`observability`](/capabilities/observability/)
+
+**Suggests in TypeScript:** none
 
 ## Add to Your Service
 
@@ -40,7 +46,7 @@ verikt add timeout
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Circuit breaker for when timeouts aren't enough to stop cascades.</Card>
-  <Card title="retry" href="/capabilities/retry/">Retry with backoff after a timeout.</Card>
-  <Card title="http-client" href="/capabilities/http-client/">Resilient HTTP client with built-in timeout handling.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">**Go** Circuit breaker for calls that can fail.<br />**TypeScript** Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="retry" href="/capabilities/retry/">**Go** Retry with exponential backoff and jitter.<br />**TypeScript** Exponential backoff via p-retry, for failures that pass.</Card>
+  <Card title="http-client" href="/capabilities/http-client/">**Go** HTTP client with retry and timeout, and an opt-in circuit breaker.<br />**TypeScript** Typed fetch wrapper with a base URL, a timeout and error handling.</Card>
 </CardGrid>

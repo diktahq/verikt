@@ -5,10 +5,13 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"hash"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 )
@@ -17,7 +20,7 @@ const (
 	idempotencyHeader = "Idempotency-Key"
 	defaultTTL        = 24 * time.Hour
 
-	// maxIdempotentResponseBytes caps how much of one response is buffered for
+	// maxIdempotentResponseBytes caps how much of one body is buffered for
 	// replay. A larger response is still sent to the client, but not stored.
 	maxIdempotentResponseBytes = 1 << 20 // 1 MiB
 
@@ -118,7 +121,9 @@ func (s *memoryStore) evictExpired(now time.Time) {
 	s.lastSweep = now
 }
 
-// Idempotency returns middleware that deduplicates requests by idempotency key.
+// Idempotency returns middleware that deduplicates requests by idempotency key. The
+// replayed response has the status, the headers and the body of the first one. Only
+// successful responses are kept, so a request that failed can be sent again.
 //
 // A cached response is replayed only for the same scope, method, path and
 // key, so one caller can never receive another caller's response. A request
@@ -145,12 +150,16 @@ func Idempotency(store IdempotencyStore, scope IdempotencyScope, logger *slog.Lo
 				return
 			}
 
-			rec := &responseRecorder{ResponseWriter: w}
+			rec := &responseRecorder{ResponseWriter: w, before: w.Header().Clone()}
 			next.ServeHTTP(rec, r)
-			if rec.statusCode < 200 || rec.statusCode >= 300 || rec.overflow {
+			if rec.response.Status < 200 || rec.response.Status >= 300 || rec.overflow {
 				return
 			}
-			if err := store.Set(r.Context(), storageKey, rec.body, defaultTTL); err != nil {
+			response, err := json.Marshal(rec.response)
+			if err == nil {
+				err = store.Set(r.Context(), storageKey, response, defaultTTL)
+			}
+			if err != nil {
 				logger.WarnContext(r.Context(), "idempotency: response not cached", "error", err)
 			}
 		})
@@ -168,8 +177,15 @@ func replayIdempotent(w http.ResponseWriter, r *http.Request, store IdempotencyS
 	if !found {
 		return false
 	}
+	var response storedResponse
+	if err := json.Unmarshal(cached, &response); err != nil || response.Status == 0 {
+		logger.WarnContext(r.Context(), "idempotency: stored response unreadable", "error", err)
+		return false
+	}
+	maps.Copy(w.Header(), response.Header)
 	w.Header().Set("X-Idempotent-Replayed", "true")
-	if _, err := w.Write(cached); err != nil {
+	w.WriteHeader(response.Status)
+	if _, err := w.Write(response.Body); err != nil {
 		logger.WarnContext(r.Context(), "idempotency: writing replayed response", "error", err)
 	}
 	return true
@@ -193,28 +209,41 @@ func writeLengthPrefixed(h hash.Hash, s string) {
 	h.Write([]byte(s))
 }
 
+// storedResponse is what the store holds for a key, as JSON.
+type storedResponse struct {
+	Status int         `json:"status"`
+	Header http.Header `json:"header"`
+	Body   []byte      `json:"body"`
+}
+
 type responseRecorder struct {
 	http.ResponseWriter
-	statusCode int
-	body       []byte
-	overflow   bool
+	before   http.Header // set before the handler ran, such as the ID of this request
+	response storedResponse
+	overflow bool
 }
 
 func (r *responseRecorder) WriteHeader(code int) {
-	r.statusCode = code
+	if r.response.Status == 0 && code >= 200 { // an answer such as 103 comes before the response
+		r.response.Status = code
+		r.response.Header = r.Header().Clone()
+		maps.DeleteFunc(r.response.Header, func(name string, values []string) bool {
+			return slices.Equal(values, r.before[name])
+		})
+	}
 	r.ResponseWriter.WriteHeader(code)
 }
 
 func (r *responseRecorder) Write(b []byte) (int, error) {
-	if r.statusCode == 0 {
-		r.statusCode = http.StatusOK
+	if r.response.Status == 0 {
+		r.WriteHeader(http.StatusOK)
 	}
 	if !r.overflow {
-		if len(r.body)+len(b) > maxIdempotentResponseBytes {
+		if len(r.response.Body)+len(b) > maxIdempotentResponseBytes {
 			r.overflow = true
-			r.body = nil
+			r.response.Body = nil
 		} else {
-			r.body = append(r.body, b...)
+			r.response.Body = append(r.response.Body, b...)
 		}
 	}
 	return r.ResponseWriter.Write(b)

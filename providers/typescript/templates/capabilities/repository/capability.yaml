@@ -1,5 +1,11 @@
 name: repository
-description: "Repository pattern — BaseRepository interface in domain, implementation in infrastructure"
+title: Repository Base Class
+category: data
+description: "Repository interface in the domain and an abstract base class for Prisma or Drizzle"
+when_to_use: "Data access abstraction, testable persistence layer"
+provides:
+  - "`BaseRepository`, an interface in the domain"
+  - "`PrismaBaseRepository` or `DrizzleBaseRepository`, an abstract class whose methods you write"
 suggests:
   - postgres
   - mysql

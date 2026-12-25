@@ -1,5 +1,10 @@
 name: devcontainer
+title: Dev Container
+category: infrastructure
 description: "VS Code Dev Container for consistent development environments"
+when_to_use: "VS Code Dev Containers for reproducible environments"
+provides:
+  - "`.devcontainer/devcontainer.json` with the Go extension for VS Code, and a `.devcontainer/Dockerfile`"
 requires: []
 suggests: []
 conflicts: []

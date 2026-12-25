@@ -13,6 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/diktahq/verikt/internal/provider"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // scaffoldTS renders a TypeScript project into a temp dir. NodeVersion is set
@@ -206,7 +207,7 @@ var envReadRE = regexp.MustCompile(`process\.env\.([A-Z0-9_]+)|env\("([A-Z0-9_]+
 func tsEnvKeys(t *testing.T, svc string) map[string]bool {
 	t.Helper()
 	keys := map[string]bool{}
-	err := filepath.WalkDir(svc, func(p string, d fs.DirEntry, err error) error {
+	err := treewalk.Walk(svc, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

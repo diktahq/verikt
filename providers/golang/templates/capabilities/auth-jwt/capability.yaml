@@ -1,5 +1,11 @@
 name: auth-jwt
-description: "JWT authentication middleware"
+title: JWT Authentication
+category: security
+description: "JWT middleware that verifies tokens against a JWKS endpoint"
+when_to_use: "JWT-based authentication for stateless APIs"
+provides:
+  - "`JWTAuth(jwksURL, issuer, audience, logger)`, middleware that reads the `Authorization: Bearer` header and verifies the token signature against the JWKS keys, the issuer, and the audience; a missing header, a malformed header and a failed verification all answer the same 401"
+  - "`GetUserClaims(ctx)`, which returns the token subject from the request context"
 requires:
   - http-api
 suggests: []

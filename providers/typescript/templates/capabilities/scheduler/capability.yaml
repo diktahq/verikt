@@ -1,4 +1,10 @@
 name: scheduler
-description: "Periodic tasks via node-cron — cron expressions with graceful shutdown integration"
+title: Scheduler
+category: patterns
+description: "Periodic tasks on cron expressions via node-cron"
+when_to_use: "Tasks that run on a cron schedule"
+provides:
+  - "`scheduleJob`, which runs a `ScheduledJob` on a cron expression with `node-cron`"
+  - "`stopAllJobs`, to register with your shutdown"
 suggests:
   - graceful

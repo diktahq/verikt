@@ -9,9 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- `NewEventWriter`, which starts a `text/event-stream` response, and `Send` for named events, each flushed immediately
-- `NewSSEHandler(keepAlive)`, a handler that holds a stream open and sends a keep-alive comment while idle (`DefaultSSEKeepAlive` is 15 seconds, shorter than most proxies' idle cut-off)
-- A `GET /events` route on the http-api router
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewSSEHandler`, mounted on `/events`, outside the request timeout
+- `EventWriter`, with `Send` for one event and `KeepAlive` for idle connections
+
+{/* end of the generated part */}
 
 ## Streams and the Request Timeout
 
@@ -40,7 +45,7 @@ verikt add sse
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
-  <Card title="websocket" href="/capabilities/websocket/">Bidirectional real-time communication.</Card>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">JWT authentication to secure SSE endpoints.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="websocket" href="/capabilities/websocket/">WebSocket hub that keeps track of connections and broadcasts to them.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
 </CardGrid>

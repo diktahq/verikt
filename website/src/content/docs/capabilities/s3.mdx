@@ -9,17 +9,20 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- S3 client setup
-- Upload/download operations
-- Delete operation
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewS3Client`, on the AWS SDK v2, with `S3Config`
+- `Upload`, `Download` and `Delete` for one object at a time
+
+{/* end of the generated part */}
 
 ## When to Use
 
 Use `s3` for file uploads, static asset hosting, or any workload that needs durable object storage. The client does not generate presigned URLs, so uploads pass through your service. Add presigning with the AWS SDK if you need direct uploads.
 
 ## Requirements & Suggestions
-
-**Requires:** none
 
 **Suggests:** [`platform`](/capabilities/platform/), [`observability`](/capabilities/observability/)
 
@@ -34,6 +37,6 @@ verikt add s3
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="platform" href="/capabilities/platform/">Required for configuration management.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The S3 client is not instrumented, so its calls aren't measured until you add that.</Card>
+  <Card title="platform" href="/capabilities/platform/">**Go** Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload.<br />**TypeScript** Env config validated with envalid, structured logging with pino.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

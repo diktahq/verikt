@@ -7,12 +7,12 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/treewalk"
 )
 
 // RuleCmdAllowlist is the rule, and severity_overrides key, for a Go
@@ -84,30 +84,25 @@ func findGoEntrypoints(projectPath string) []goEntrypoint {
 		out = append(out, goEntrypoint{dir: ".", file: file})
 	}
 
-	cmdRoot := filepath.Join(projectPath, "cmd")
-	// Errors are skipped rather than returned: a missing cmd/ is the common
-	// case, and an unreadable one is reported by detectUnreadablePaths.
-	_ = filepath.WalkDir(cmdRoot, func(p string, d fs.DirEntry, err error) error {
+	// The walk starts at the project, not at cmd/, so that a cmd/ that is itself
+	// a symlink is left out like any other. Errors are skipped rather than
+	// returned: an unreadable path is reported by detectUnreadablePaths.
+	_ = treewalk.Walk(projectPath, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return filepath.SkipDir
 		}
-		// Before the directory filter: WalkDir reports a symlink from Lstat, so
-		// IsDir() is false even for a link to a directory (INV-002).
-		if d.Type()&fs.ModeSymlink != 0 || !d.IsDir() {
-			return nil
+		rel, relErr := filepath.Rel(projectPath, p)
+		if relErr != nil || rel == "." || !d.IsDir() {
+			return nil //nolint:nilerr // p is under projectPath; Rel cannot fail
 		}
-		if p != cmdRoot && goToolIgnoresDir(d.Name()) {
+		rel = filepath.ToSlash(rel)
+		if rel != "cmd" && (!strings.HasPrefix(rel, "cmd/") || goToolIgnoresDir(d.Name())) {
 			return filepath.SkipDir
 		}
 		file, ok := mainPackageFile(p)
 		if !ok {
 			return nil
 		}
-		rel, relErr := filepath.Rel(projectPath, p)
-		if relErr != nil {
-			return nil //nolint:nilerr // p is under projectPath; Rel cannot fail
-		}
-		rel = filepath.ToSlash(rel)
 		out = append(out, goEntrypoint{dir: rel, file: path.Join(rel, file)})
 		return nil
 	})
@@ -130,14 +125,13 @@ func goToolIgnoresDir(name string) bool {
 // GOOS, GOARCH, custom tags — do not hide one: the binary still exists on the
 // platforms it targets.
 func mainPackageFile(dir string) (string, bool) {
-	entries, err := os.ReadDir(dir)
+	entries, _, err := treewalk.ReadDir(dir, ".")
 	if err != nil {
 		return "", false
 	}
 	var found []string
 	for _, e := range entries {
 		name := e.Name()
-		// IsRegular is false for a symlink, so a linked file is skipped (INV-002).
 		if !e.Type().IsRegular() || !strings.HasSuffix(name, ".go") ||
 			strings.HasSuffix(name, "_test.go") || goToolIgnoresDir(name) {
 			continue
@@ -154,7 +148,7 @@ func mainPackageFile(dir string) (string, bool) {
 			return name, true
 		}
 	}
-	return found[0], true // os.ReadDir sorts by name
+	return found[0], true // ReadDir sorts by name
 }
 
 // isBuildableMainFile reports whether file declares package main and is not

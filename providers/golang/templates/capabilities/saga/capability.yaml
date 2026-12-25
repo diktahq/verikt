@@ -1,5 +1,11 @@
 name: saga
+title: Saga Orchestrator
+category: patterns
 description: "In-memory saga orchestrator with reverse-order compensation"
+when_to_use: "Multi-service transactions that need rollback capability"
+provides:
+  - "`Step`, an interface with `Execute` and `Compensate`"
+  - "`NewOrchestrator(steps)`, whose `Execute` runs the steps in order and compensates all completed ones in reverse when one fails, also when a compensation fails. The state is in memory, so it is lost if the process crashes"
 requires: [event-bus]
 suggests: [observability, outbox]
 conflicts: []

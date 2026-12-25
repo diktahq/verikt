@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -186,7 +187,7 @@ func TestValidateRule_DefaultSeverity(t *testing.T) {
 		Pattern: "foo",
 		Scope:   []string{"**/*.go"},
 	}
-	status := ValidateRule(r, "test.yaml", "")
+	status := ValidateRule(r, "test.yaml")
 	assert.Equal(t, "valid", status.Status)
 }
 
@@ -217,7 +218,7 @@ func TestValidateRule_EmptyScope(t *testing.T) {
 		Pattern: "foo",
 		Scope:   []string{},
 	}
-	status := ValidateRule(r, "test.yaml", "")
+	status := ValidateRule(r, "test.yaml")
 	assert.Equal(t, "invalid", status.Status)
 	assert.Contains(t, status.Error, "scope")
 }
@@ -230,7 +231,7 @@ func TestValidateRule_PatternAndFileMustContain(t *testing.T) {
 		FileMustContain: `package`,
 		Scope:           []string{"**/*.go"},
 	}
-	status := ValidateRule(r, "test.yaml", "")
+	status := ValidateRule(r, "test.yaml")
 	assert.Equal(t, "valid", status.Status)
 }
 
@@ -242,7 +243,7 @@ func TestValidateRule_ASTValidDetectorInvalidSeverity(t *testing.T) {
 		Severity: "critical", // invalid
 		Scope:    []string{"**/*.go"},
 	}
-	status := ValidateRule(r, "test.yaml", "")
+	status := ValidateRule(r, "test.yaml")
 	assert.Equal(t, "invalid", status.Status)
 	assert.Contains(t, status.Error, "severity")
 }
@@ -266,7 +267,7 @@ func TestValidateRule_EmptyProjectRootSkipsStaleCheck(t *testing.T) {
 		Scope:   []string{"nonexistent/**/*.go"},
 	}
 	// With empty projectRoot, stale check is skipped → should be valid.
-	status := ValidateRule(r, "test.yaml", "")
+	status := ValidateRule(r, "test.yaml")
 	assert.Equal(t, "valid", status.Status)
 }
 
@@ -301,10 +302,89 @@ func TestValidateRule_RejectsAnInvalidScopeOrExcludePattern(t *testing.T) {
 	}
 	for _, c := range cases {
 		for run := 0; run < 20; run++ {
-			got := ValidateRule(c.rule, c.rule.ID+".yaml", t.TempDir())
+			got := ValidateRule(c.rule, c.rule.ID+".yaml")
 			if got.Status != "invalid" || !strings.Contains(got.Error, c.want) {
 				t.Fatalf("rule %s: want invalid naming %s, got %s %q", c.rule.ID, c.want, got.Status, got.Error)
 			}
 		}
 	}
+}
+
+// A linked rule is not read (INV-002), so it did not run, so the check may not
+// pass. Leaving it out without a word would look the same as a rule that found
+// nothing.
+func TestLoadRulesReportsALinkedRuleAsInvalid(t *testing.T) {
+	project, outside := t.TempDir(), t.TempDir()
+	rulesDir := filepath.Join(project, ".verikt", "rules")
+	require.NoError(t, os.MkdirAll(rulesDir, 0o755))
+	shared := filepath.Join(outside, "shared.yaml")
+	require.NoError(t, os.WriteFile(shared,
+		[]byte("id: shared\nengine: grep\nseverity: error\npattern: x\nscope: [\"**\"]\n"), 0o644))
+	require.NoError(t, os.Symlink(shared, filepath.Join(rulesDir, "shared.yaml")))
+
+	loaded, statuses, err := LoadRules(rulesDir, project)
+
+	require.NoError(t, err)
+	assert.Empty(t, loaded)
+	require.Len(t, statuses, 1)
+	assert.Equal(t, "shared.yaml", statuses[0].Filename)
+	assert.Equal(t, "invalid", statuses[0].Status)
+	assert.Contains(t, statuses[0].Error, "is a symlink")
+}
+
+// A linked folder of rules stopped the whole check, and with -o json nothing was
+// printed. Its rules do not run, so the check must fail, but with its results.
+func TestALinkedRulesFolderIsReportedAsInvalid(t *testing.T) {
+	for _, linked := range []string{".verikt", ".verikt/rules", ".verikt/rules/shared"} {
+		t.Run(linked, func(t *testing.T) {
+			project := t.TempDir()
+			link := filepath.Join(project, filepath.FromSlash(linked))
+			require.NoError(t, os.MkdirAll(filepath.Dir(link), 0o755))
+			require.NoError(t, os.Symlink(t.TempDir(), link))
+
+			loaded, statuses, err := LoadRules(filepath.Join(project, ".verikt", "rules"), project)
+
+			require.NoError(t, err)
+			assert.Empty(t, loaded)
+			require.Len(t, statuses, 1)
+			assert.Equal(t, "invalid", statuses[0].Status)
+			assert.Contains(t, statuses[0].Error, "is a symlink")
+		})
+	}
+}
+
+func TestLoadRulesReadsEveryRuleOrSaysWhyNot(t *testing.T) {
+	project := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(project, "a.go"), []byte("package a\n"), 0o644))
+	rulesDir := filepath.Join(project, ".verikt", "rules")
+	const rule = "id: %s\nengine: grep\nseverity: error\npattern: x\nscope: [\"**\"]\n"
+	for name, content := range map[string]string{
+		"top.yaml":       fmt.Sprintf(rule, "top"),
+		"team/deep.yml":  fmt.Sprintf(rule, "deep"),
+		"two.yaml":       fmt.Sprintf(rule, "one") + "---\n" + fmt.Sprintf(rule, "two"),
+		"ends.yaml":      fmt.Sprintf(rule, "ends") + "---\n",
+		"builtin.yaml":   "id: god\nengine: ast\nseverity: error\ndetector: god-package\nscope: [\"**\"]\n",
+		"team/again.yml": fmt.Sprintf(rule, "top"),
+	} {
+		writeFile(t, rulesDir, name, content)
+	}
+
+	loaded, statuses, err := LoadRules(rulesDir, project)
+
+	require.NoError(t, err)
+	ids := make([]string, 0, len(loaded))
+	for _, r := range loaded {
+		ids = append(ids, r.ID)
+	}
+	why := map[string]string{}
+	for _, s := range statuses {
+		if s.Status != "valid" {
+			why[s.Filename] = s.Error
+		}
+	}
+	assert.ElementsMatch(t, []string{"top", "deep", "ends"}, ids)
+	assert.Len(t, why, 3)
+	assert.Contains(t, why["two.yaml"], "more than one YAML document")
+	assert.Contains(t, why["builtin.yaml"], "runs it on its own")
+	assert.Contains(t, why["team/again.yml"]+why["top.yaml"], `the id "top" is taken by`)
 }

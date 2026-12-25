@@ -1,5 +1,11 @@
 name: migrations
-description: "Database migrations with golang-migrate"
+title: Migrations
+category: data
+description: "PostgreSQL migrations with golang-migrate"
+when_to_use: "Versioned database schema changes, reproducible deployments"
+provides:
+  - "`migrate.Run`, which applies the pending migrations with [golang-migrate](https://github.com/golang-migrate/migrate). PostgreSQL only"
+  - "`migrations/000001_init.up.sql` and its `down` file, to fill in"
 requires: []
 suggests: []
 conflicts: []

@@ -36,4 +36,16 @@
 #
 # 40 -> 39: paid down. runGuide came under the limit when the --catalog-only
 # path moved into runGuideCatalogOnly, fixing the #36 review findings.
-39
+#
+# 39 -> 38: paid down. scanDirs became scanProject, projectScan.add and holdsNoSource
+# when check started to compare the project's files with those the engine analysed.
+#
+# 38 -> 37: paid down. injectPackageDependencies became AddPackages and packagesFor when
+# package.json started to keep the fields verikt does not know.
+#
+# 37 -> 36: paid down. The TypeScript generateProjectMatrix came under the limit when the
+# summary table moved to WriteCompositionTable, which reads the manifests.
+#
+# 36 -> 34: paid down. The Go text search shares one reader with the shape of the engine's,
+# and the checks for a TypeScript and a Go project became functions of their own.
+34

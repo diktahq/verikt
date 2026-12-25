@@ -1,4 +1,5 @@
 name: layered
+title: Layered
 description: "Layered architecture with handler, service, and repository layers"
 variables:
   - name: ServiceName

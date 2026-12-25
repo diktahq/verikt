@@ -1,6 +1,8 @@
 package config
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -9,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/diktahq/verikt/internal/pathglob"
+	"github.com/diktahq/verikt/internal/project"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -177,6 +180,32 @@ type Component struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
+// Patterns returns the globs for what the component holds, all from the project root:
+// packages, which are folders, in a Go project and files in a TypeScript one. There a
+// pattern that ends in a folder name holds the files below it.
+//
+// The engine and the checker both take the patterns from here. Each used to read
+// `in:` in its own way, and a component could count as covered while no rule reached
+// its code.
+func (c Component) Patterns(language string) []string {
+	if !project.IsTypeScript(language) {
+		return c.In
+	}
+	var all []string
+	for _, pattern := range c.In {
+		all = append(all, pattern)
+		if last := path.Base(pattern); !strings.ContainsAny(last, "*?[") {
+			all = append(all, strings.TrimSuffix(pattern, "/")+"/**")
+		}
+	}
+	return all
+}
+
+// Holds reports whether a package or, in TypeScript, a file belongs to the component.
+func (c Component) Holds(language, rel string) bool {
+	return pathglob.MatchAny(rel, c.Patterns(language))
+}
+
 type RulesConfig struct {
 	Naming    []NamingRule    `yaml:"naming,omitempty" json:"naming,omitempty"`
 	Structure StructureConfig `yaml:"structure,omitempty" json:"structure,omitempty"`
@@ -213,7 +242,30 @@ func LoadVeriktYAML(path string) (*VeriktConfig, error) {
 	if err := yaml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse verikt.yaml: %w", err)
 	}
+	cfg.Language, _ = project.Language(cfg.Language)
 	return cfg, nil
+}
+
+// CheckKeys returns an error that names every key of a verikt.yaml which verikt does
+// not know. With `component:` for `components:` the check found no components, so it
+// checked no dependency, and it passed.
+func CheckKeys(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read verikt.yaml: %w", err)
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	decoder.KnownFields(true)
+	var unknown *yaml.TypeError
+	if !errors.As(decoder.Decode(&VeriktConfig{}), &unknown) {
+		return nil
+	}
+	var names []string
+	for _, message := range unknown.Errors {
+		where, _, _ := strings.Cut(message, " not found in type")
+		names = append(names, strings.Replace(where, "field ", "", 1))
+	}
+	return fmt.Errorf("%s has keys that verikt does not know, so nothing would act on them: %s", path, strings.Join(names, "; "))
 }
 
 func SaveVeriktYAML(path string, cfg *VeriktConfig) error {
@@ -245,8 +297,26 @@ func ValidateVeriktYAML(cfg *VeriktConfig) []error {
 	if strings.TrimSpace(cfg.Architecture) == "" {
 		errs = append(errs, fmt.Errorf("architecture is required"))
 	}
+	errs = append(errs, ValidateComponents(cfg.Components)...)
+	errs = append(errs, ValidateAllowedEntrypoints(cfg.Check)...)
+	if err := ValidateFailOn(cfg.Check.FailOn); err != nil {
+		errs = append(errs, err)
+	}
+	errs = append(errs, ValidateSilentCISwallow(cfg.Check.SilentCISwallow)...)
+	errs = append(errs, validateSeverityOverrides(cfg.SeverityOverrides)...)
+	errs = append(errs, ValidatePathPatterns(cfg)...)
+	errs = append(errs, ValidateStructureDirs(cfg.Rules.Structure)...)
+	return errs
+}
+
+// ValidateComponents rejects a component without a name or with the name of another,
+// and one that may depend on a component that does not exist. A misspelt name in
+// may_depend_on forbade what it meant to allow, and of two components with one name
+// the rules of the second were lost.
+func ValidateComponents(components []Component) []error {
+	var errs []error
 	seen := map[string]bool{}
-	for i, comp := range cfg.Components {
+	for i, comp := range components {
 		name := strings.TrimSpace(comp.Name)
 		if name == "" {
 			errs = append(errs, fmt.Errorf("components[%d].name is required", i))
@@ -263,21 +333,13 @@ func ValidateVeriktYAML(cfg *VeriktConfig) []error {
 		}
 	}
 	// Validate may_depend_on references exist.
-	for i, comp := range cfg.Components {
+	for i, comp := range components {
 		for _, dep := range comp.MayDependOn {
 			if !seen[dep] {
 				errs = append(errs, fmt.Errorf("components[%d] %q references unknown component %q in may_depend_on", i, comp.Name, dep))
 			}
 		}
 	}
-	errs = append(errs, ValidateAllowedEntrypoints(cfg.Check)...)
-	if err := ValidateFailOn(cfg.Check.FailOn); err != nil {
-		errs = append(errs, err)
-	}
-	errs = append(errs, ValidateSilentCISwallow(cfg.Check.SilentCISwallow)...)
-	errs = append(errs, validateSeverityOverrides(cfg.SeverityOverrides)...)
-	errs = append(errs, ValidatePathPatterns(cfg)...)
-	errs = append(errs, ValidateStructureDirs(cfg.Rules.Structure)...)
 	return errs
 }
 

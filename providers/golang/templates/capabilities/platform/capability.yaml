@@ -1,5 +1,14 @@
 name: platform
-description: "Config loading, lifecycle management, structured logging, OpenTelemetry, and live reload"
+title: Platform Layer
+category: platform
+description: "Config loading, lifecycle management, structured logging with redaction, OpenTelemetry and live reload"
+when_to_use: "Config, logging, and lifecycle management"
+provides:
+  - "`config.Load`, with defaults, then a YAML file, then the environment"
+  - "`lifecycle.App`, which starts what you `Register` and runs the `OnShutdown` hooks when the service stops"
+  - "`NewLogger` on `slog`, with `RedactHandler`, which hides the values of fields with exactly these names: `api_key`, `password`, `secret`, `token`, `authorization`, `cookie`, `session`, `email`, `phone`, `card_number`, `ssn` and `tax_id`. Add your own to `RedactConfig`"
+  - "`InitProvider`, OpenTelemetry with OTLP/gRPC export, started by `bootstrap`"
+  - "`.air.toml` for live reload"
 requires: []
 suggests:
   - bootstrap

@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- HTTP client with retry and a timeout. `New` makes 3 attempts in total
-- A circuit breaker, off until you pass `WithCircuitBreaker`. It counts every failed attempt, not every failed call
-- Retries on transport errors and 5xx for every method, POST included, resending the body each time. A body `http.NewRequest` cannot rewind (one without `GetBody`, such as a stream) is sent once, with no retry. A retried POST can run twice on the server, so retry only calls that are safe to repeat or carry an idempotency key
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `New`, a client with `WithTimeout` and `WithRetry`. It resends the request body on each retry
+- `WithCircuitBreaker`, which adds a circuit breaker. It is off by default
+
+**TypeScript**
+
+- `HttpClient`, a typed wrapper around `fetch` with a base URL and a timeout. It does not retry
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -32,7 +41,7 @@ verikt add http-client
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">Stop calling failed dependencies before they cascade.</Card>
-  <Card title="retry" href="/capabilities/retry/">Retry transient failures with exponential backoff.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The HTTP client is not instrumented, so outbound calls aren't measured until you add that.</Card>
+  <Card title="circuit-breaker" href="/capabilities/circuit-breaker/">**Go** Circuit breaker for calls that can fail.<br />**TypeScript** Circuit breaker via opossum — prevents cascade failures from slow external services.</Card>
+  <Card title="retry" href="/capabilities/retry/">**Go** Retry with exponential backoff and jitter.<br />**TypeScript** Exponential backoff via p-retry, for failures that pass.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

@@ -1,5 +1,11 @@
 name: bulkhead
+title: Bulkhead
+category: resilience
 description: "Concurrency limiter using semaphore pattern for load isolation"
+when_to_use: "Keeping one slow dependency from taking all your goroutines"
+provides:
+  - "`NewBulkhead(name, maxConcurrent)`, a limit on calls that run at the same time, one per dependency"
+  - "`Execute(ctx, fn)`, which runs `fn` when a slot is free and returns `ErrBulkheadFull` at once when none is"
 requires: []
 suggests:
   - observability

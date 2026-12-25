@@ -53,9 +53,7 @@ func findingKeys(t *testing.T, files map[string]string, rule string, client *eng
 
 // The engine inverted must-contain, must-not-contain and file-must-contain: it
 // skipped the violating line or file and reported the compliant one. The parity
-// test only covered bare `pattern:` rules, so it never saw it — and verikt's own
-// generated rules (cap-kafka-error-handling, cap-tracing-context, cap-grpc-proto,
-// cap-auth-check) use exactly these fields.
+// test only covered bare `pattern:` rules, so it never saw it.
 //
 // Each case states the expected findings, so the Go side is pinned too, and then
 // requires the engine to report the same file, line and match text.
@@ -173,22 +171,4 @@ func TestTruncateCutsOnARuneBoundary(t *testing.T) {
 	assert.Equal(t, strings.Repeat("a", 119)+"...", got)
 
 	assert.Equal(t, "short", truncate("short", 120))
-}
-
-// cap-tracing-context means "an external call should pass a context", so the
-// finding is the call line without ctx. It was written as must-not-contain:
-// ctx, which only read that way on the engine while the engine had
-// must-not-contain inverted; by the documented meaning (engine.proto: "matched
-// lines must NOT match this") it reported exactly the calls that do pass one.
-func TestGeneratedTracingRuleReportsTheCallWithoutAContext(t *testing.T) {
-	rule := observabilityRule()
-	files := map[string]string{
-		"svc.go": "package svc\n\nfunc a() { r, err := http.Get(url) }\nfunc b() { rows, err := sql.Query(ctx, q) }\n",
-	}
-	dir := setupTestProject(t, files)
-
-	violations, err := RunGrep(rule, dir, nil)
-	require.NoError(t, err)
-	require.Len(t, violations, 1)
-	assert.Equal(t, 3, violations[0].Line)
 }

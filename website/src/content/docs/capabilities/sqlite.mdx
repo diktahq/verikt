@@ -9,9 +9,18 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Database connection
-- Query helpers
-- Ideal for embedded or single-node applications
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Open`, a connection on `modernc.org/sqlite`, which is pure Go and needs no CGO
+- `BaseRepository`, with `QueryContext` and `ExecContext`
+
+**TypeScript**
+
+- `getDatabase()` and `closeDatabase()`, on `better-sqlite3`, with `journal_mode = WAL` and foreign keys on. The file comes from `SQLITE_PATH`
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -19,7 +28,13 @@ Use `sqlite` for embedded databases, single-binary deployments, testing, or scen
 
 ## Requirements & Suggestions
 
-**Suggests:** [`migrations`](/capabilities/migrations/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`migrations`](/capabilities/migrations/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** none
+
+**Conflicts with in Go:** none
+
+**Conflicts with in TypeScript:** [`postgres`](/capabilities/postgres/), [`mysql`](/capabilities/mysql/)
 
 ## Add to Your Service
 
@@ -32,7 +47,7 @@ verikt add sqlite
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="migrations" href="/capabilities/migrations/">Versioned schema management even for SQLite databases.</Card>
-  <Card title="repository" href="/capabilities/repository/">Generic repository pattern for clean data access.</Card>
-  <Card title="testing" href="/capabilities/testing/">Test utilities — SQLite is great for fast in-process tests.</Card>
+  <Card title="migrations" href="/capabilities/migrations/">**Go** PostgreSQL migrations with golang-migrate.<br />**TypeScript** An empty migrations folder for Prisma or Drizzle.</Card>
+  <Card title="repository" href="/capabilities/repository/">**Go** Generic repository interfaces using Go generics.<br />**TypeScript** Repository interface in the domain and an abstract base class for Prisma or Drizzle.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
 </CardGrid>

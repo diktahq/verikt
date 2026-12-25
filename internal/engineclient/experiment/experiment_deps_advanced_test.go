@@ -29,7 +29,7 @@ func TestDeps_AllowedOnly(t *testing.T) {
 	}
 
 	start := time.Now()
-	result, err := client.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := client.Check(context.Background(), opened(t, projectPath, "go"), []*pb.Rule{rule})
 	duration := time.Since(start)
 	require.NoError(t, err)
 
@@ -62,7 +62,7 @@ func TestDeps_AllowedOnly_Violation(t *testing.T) {
 	}
 
 	start := time.Now()
-	result, err := client.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := client.Check(context.Background(), opened(t, projectPath, "go"), []*pb.Rule{rule})
 	duration := time.Since(start)
 	require.NoError(t, err)
 
@@ -94,7 +94,7 @@ func TestDeps_ForbiddenAndAllowed(t *testing.T) {
 		}},
 	}
 
-	result, err := client.Check(context.Background(), projectPath, []*pb.Rule{rule}, nil)
+	result, err := client.Check(context.Background(), opened(t, projectPath, "go"), []*pb.Rule{rule})
 	require.NoError(t, err)
 
 	t.Logf("Forbidden+Allowed interaction: %d findings", len(result.Findings))
@@ -119,7 +119,7 @@ func TestDeps_EmptyProject(t *testing.T) {
 		}},
 	}
 
-	result, err := client.Check(context.Background(), t.TempDir(), []*pb.Rule{rule}, nil)
+	result, err := client.Check(context.Background(), opened(t, t.TempDir(), "go"), []*pb.Rule{rule})
 	require.NoError(t, err)
 	assert.Empty(t, result.Findings, "empty project must produce zero findings")
 }

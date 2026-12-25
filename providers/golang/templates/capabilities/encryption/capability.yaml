@@ -1,5 +1,11 @@
 name: encryption
+title: Encryption
+category: security
 description: "At-rest encryption helpers using AES-256-GCM"
+when_to_use: "Storing secrets or personal data encrypted"
+provides:
+  - "`NewEncryptor(key)`, AES-256-GCM with a key you supply"
+  - "`Encrypt` and `Decrypt` for bytes, `EncryptString` and `DecryptString` for base64 text"
 requires: []
 suggests: []
 conflicts: []

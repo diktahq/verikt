@@ -39,7 +39,7 @@ func TestAntiPatternsFull_EnginePath(t *testing.T) {
 	projectPath := antipatternFullProjectPath(t)
 
 	start := time.Now()
-	findings, err := client.CheckAntiPatterns(projectPath, nil)
+	findings, _, err := client.CheckAntiPatterns(opened(t, projectPath, "go"), nil)
 	duration := time.Since(start)
 	require.NoError(t, err)
 
@@ -77,7 +77,7 @@ func TestAntiPatternsFull_FalsePositives(t *testing.T) {
 
 	// Engine path.
 	client := newEngineClient(t)
-	findings, err := client.CheckAntiPatterns(cleanPath, nil)
+	findings, _, err := client.CheckAntiPatterns(opened(t, cleanPath, "go"), nil)
 	require.NoError(t, err)
 	assert.Empty(t, findings, "engine: clean/ must produce zero anti-pattern findings")
 }

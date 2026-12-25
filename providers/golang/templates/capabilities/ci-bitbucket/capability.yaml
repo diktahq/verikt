@@ -1,5 +1,10 @@
 name: ci-bitbucket
-description: "Bitbucket Pipelines CI/CD configuration"
+title: Bitbucket Pipelines
+category: infrastructure
+description: "Bitbucket Pipelines configuration with build and test steps"
+when_to_use: "CI on Bitbucket"
+provides:
+  - "`bitbucket-pipelines.yml` with build and test steps"
 requires: []
 suggests:
   - linting

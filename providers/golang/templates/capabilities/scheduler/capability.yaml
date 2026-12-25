@@ -1,5 +1,11 @@
 name: scheduler
+title: Scheduler
+category: patterns
 description: "Interval-based periodic task scheduler"
+when_to_use: "Tasks that run at a fixed interval"
+provides:
+  - "`Task`, with a name, an `Interval` and a function. There are no cron expressions"
+  - "`Scheduler`, with `Add` and `Run`, which stops when the context is cancelled"
 requires: []
 suggests:
   - observability

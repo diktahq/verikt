@@ -1,18 +1,26 @@
 ---
 title: "mongodb capability"
-description: "Add MongoDB to your Go service using the official Go driver with client connection, collection abstractions, and BSON helpers."
+description: "Add MongoDB to your Go service using the official Go driver with a client that pings the server at startup and a base repository for one collection."
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
-`mongodb` wires MongoDB into your Go service using the official Go driver, with collection abstractions and BSON helpers ready to use.
+`mongodb` wires MongoDB into your Go service using the official Go driver, with a client connection and a base repository bound to one collection.
 
 ## What You Get
 
-- Client connection
-- Database/collection abstractions
-- Repository pattern
-- BSON helpers
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `NewMongoClient`, which connects with the official driver and pings the server
+- `BaseRepository`, bound to one collection, with `InsertOne`, `Find`, `FindOne` and `DeleteOne`
+
+**TypeScript**
+
+- `connectDatabase` and `disconnectDatabase`, around a `mongoose` connection to `MONGODB_URI`. No schemas or models ship
+
+{/* end of the generated part */}
 
 ## Configuration
 
@@ -26,7 +34,11 @@ Use `mongodb` for document-oriented data, flexible schemas, or rapid prototyping
 
 ## Requirements & Suggestions
 
-**Suggests:** [`docker`](/capabilities/docker/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+**Suggests in Go:** [`docker`](/capabilities/docker/), [`health`](/capabilities/health/), [`observability`](/capabilities/observability/), [`platform`](/capabilities/platform/)
+
+**Suggests in TypeScript:** [`docker`](/capabilities/docker/)
+
+- `docker`: docker-compose runs a local MongoDB
 
 ## Add to Your Service
 
@@ -39,7 +51,7 @@ verikt add mongodb
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="docker" href="/capabilities/docker/">Local MongoDB instance via Docker Compose.</Card>
-  <Card title="health" href="/capabilities/health/">Health checks that include MongoDB connectivity.</Card>
-  <Card title="observability" href="/capabilities/observability/">Prometheus request metrics for the service. The MongoDB client is not instrumented, so its calls aren't measured until you add that.</Card>
+  <Card title="docker" href="/capabilities/docker/">**Go** Multi-stage Dockerfile and Docker Compose for local development.<br />**TypeScript** Multi-stage Dockerfile (build + production) and docker-compose for local dev.</Card>
+  <Card title="health" href="/capabilities/health/">Liveness and readiness endpoints, /healthz and /readyz.</Card>
+  <Card title="observability" href="/capabilities/observability/">**Go** Prometheus metrics: request, latency and error collectors with a promhttp handler to mount.<br />**TypeScript** OpenTelemetry tracing — auto-instrumented via @opentelemetry/sdk-node, exported over OTLP/HTTP.</Card>
 </CardGrid>

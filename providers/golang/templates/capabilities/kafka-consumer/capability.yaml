@@ -1,5 +1,12 @@
 name: kafka-consumer
-description: "Kafka consumer with handler pattern"
+title: Kafka Consumer
+category: transport
+description: "Kafka consumer group with a handler per topic"
+when_to_use: "Event-driven architectures, async message processing"
+provides:
+  - "`NewConsumer(ConsumerConfig, logger)`, a consumer on [franz-go](https://github.com/twmb/franz-go) bound to a consumer group and a set of topics"
+  - "`RegisterHandler(topic, handler)`, which maps a topic to a `Handler` with one method, `Handle(ctx, *kgo.Record) error`"
+  - "`Run(ctx)`, the poll loop. It returns when the context is cancelled, and commits the offsets of a batch after its handlers have run. A record whose handler returns an error is logged and not read again, so retry inside the handler. `Close()` shuts the client down without draining"
 requires: []
 suggests:
   - capability: health

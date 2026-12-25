@@ -1,5 +1,10 @@
 name: http-client
-description: "Typed fetch wrapper with base URL, timeout, and error handling — Node 20 built-in fetch"
+title: HTTP Client
+category: transport
+description: "Typed fetch wrapper with a base URL, a timeout and error handling"
+when_to_use: "Outbound HTTP calls to external services"
+provides:
+  - "`HttpClient`, a typed wrapper around `fetch` with a base URL and a timeout. It does not retry"
 suggests:
   - circuit-breaker
   - retry

@@ -9,8 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
 - `StaticHandler()`, an `http.Handler` that serves the embedded files with a one-year `Cache-Control: public, max-age=31536000, immutable` header
-- A `static/` directory next to the HTTP handler code (`adapter/httphandler/static/` in hexagonal, `internal/interface/handler/static/` in clean, `internal/handler/static/` in layered, `handler/static/` in flat), with `css/style.css` and an empty `js/`
+- `static/`, next to the HTTP handler code, with `css/style.css` to start from
+
+{/* end of the generated part */}
 
 The assets live beside the handler because `go:embed` cannot reach a parent directory. URLs map one-to-one onto that tree: mount the handler at `/static/` and `/static/css/style.css` serves `static/css/style.css`.
 
@@ -35,7 +41,7 @@ verikt add static-assets
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="templ" href="/capabilities/templ/">Server-rendered templates served alongside static assets.</Card>
-  <Card title="htmx" href="/capabilities/htmx/">HTMX library served as a static asset.</Card>
-  <Card title="http-api" href="/capabilities/http-api/">The Chi router foundation required by this capability.</Card>
+  <Card title="templ" href="/capabilities/templ/">Type-safe Go HTML templating with templ — server-rendered components.</Card>
+  <Card title="htmx" href="/capabilities/htmx/">HTMX request and response header helpers for server-driven partials.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
 </CardGrid>

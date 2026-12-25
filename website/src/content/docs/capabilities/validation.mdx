@@ -9,9 +9,14 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ## What You Get
 
-- Validation rules
-- Error formatting
-- Field-level validation messages
+{/* generated from capability.yaml: change it there and run `mise run capability-docs` */}
+
+**Go**
+
+- `Validate`, which checks a struct by its tags with `go-playground/validator`
+- `Error`, a list of `FieldError` values with the field and a message
+
+{/* end of the generated part */}
 
 ## When to Use
 
@@ -32,7 +37,7 @@ verikt add validation
 ## Related Capabilities
 
 <CardGrid>
-  <Card title="http-api" href="/capabilities/http-api/">The HTTP API where validation runs at the boundary.</Card>
-  <Card title="auth-jwt" href="/capabilities/auth-jwt/">Validate authenticated requests alongside input validation.</Card>
-  <Card title="testing" href="/capabilities/testing/">Test validation rules with table-driven tests.</Card>
+  <Card title="http-api" href="/capabilities/http-api/">**Go** HTTP API with Chi router, middleware, and OpenAPI spec.<br />**TypeScript** HTTP server on Express, Fastify or Hono.</Card>
+  <Card title="auth-jwt" href="/capabilities/auth-jwt/">**Go** JWT middleware that verifies tokens against a JWKS endpoint.<br />**TypeScript** JWT sign and verify helpers via jose; no HTTP middleware is shipped.</Card>
+  <Card title="testing" href="/capabilities/testing/">**Go** Test helpers and an example service test file.<br />**TypeScript** Vitest config with v8 coverage; no test helpers or example tests ship.</Card>
 </CardGrid>

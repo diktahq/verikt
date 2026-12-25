@@ -4,7 +4,8 @@ When traversing a project directory, every symlink must be skipped — files as 
 
 ## What This Means
 
-- `detectOrphanPackagesFS`, `ExpandScope` and any future filesystem walkers must check `d.Type()&fs.ModeSymlink != 0` and skip the entry, before any `d.IsDir()` filter
+- In Go, `internal/treewalk` is the only code that lists or walks folders. It leaves symlinks out by the type alone, before any `d.IsDir()` filter. The proxy rules `one-tree-walk` and `one-folder-listing` refuse a walk anywhere else
+- `internal/project` decides which files are read. The Rust engine must list no folder: it reads the files that Go names, and drops one that leads out of the project
 - The Go packages loader (`go/packages`) already filters by `GoFiles` paths under `projectPath`, which naturally excludes symlinked external code
 - A symlinked `vendor/` or `node_modules/` must never produce orphan violations
 
@@ -27,11 +28,12 @@ analysed. The wording was narrower than the intent and the code matched the word
 
 ## Proven by
 
+- `internal/treewalk/treewalk_test.go`
+- `internal/project/project_test.go` — `TestOpenListsTheSourceOfAGoProject`,
+  `TestTextFilesListsWhatARuleMayRead`
 - `internal/rules/scope_symlink_test.go` — `TestExpandScopeSkipsSymlinkedFiles`,
   `TestExpandScopeSkipsSymlinkedDirectories`
-- `engine/crates/engine-bin/src/import_graph.rs` — `collect_go_files_skips_symlinked_dirs`,
-  `collect_go_files_skips_symlinked_files`
-- `engine/crates/engine-bin/src/typescript_imports.rs` — `collect_ts_files_skips_symlinked_dirs`
+- `engine/crates/engine-bin/src/sources.rs` — `a_path_that_leaves_the_project_is_left_out`
 
 An invariant with no named test is an intention. Naming them makes scope drift greppable:
 if the constraint changes and no test moves, the gap is visible.
