@@ -45,6 +45,49 @@ func TestRenderedHTTPSecurityDefaults(t *testing.T) {
 	}
 }
 
+// The request logger comes from http-api and the ID from request-id. They agree
+// on where the ID is kept, or every log line carries an empty one.
+func TestRequestLogCarriesTheRequestID(t *testing.T) {
+	if os.Getenv(buildScaffoldsEnvForTemplates) != "1" {
+		t.Skipf("downloads chi and otel; set %s=1", buildScaffoldsEnvForTemplates)
+	}
+	svc := scaffoldArch(t, "hexagonal", "http-api,request-id")
+	scaffoldedPackageTest(t, svc, map[string]string{
+		filepath.Join("adapter", "httphandler", "behaviour_test.go"): requestLogBehaviourTest,
+	})
+}
+
+const requestLogBehaviourTest = `package httphandler
+
+import (
+	"bytes"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+)
+
+func TestLogLineAndHandlerSeeTheRequestID(t *testing.T) {
+	var logs bytes.Buffer
+	var inHandler string
+	r := NewRouter(slog.New(slog.NewTextHandler(&logs, nil)), DefaultTimeouts(), func(r chi.Router) {
+		r.Get("/", func(_ http.ResponseWriter, r *http.Request) { inHandler = GetRequestID(r.Context()) })
+	})
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("X-Request-ID", "abc-123")
+	r.ServeHTTP(httptest.NewRecorder(), req)
+	if inHandler != "abc-123" {
+		t.Errorf("GetRequestID in the handler = %q", inHandler)
+	}
+	if !strings.Contains(logs.String(), "request_id=abc-123") {
+		t.Errorf("the log line has no request ID: %s", logs.String())
+	}
+}
+`
+
 // scaffoldedPackageTest writes each test file into the scaffolded project svc,
 // tidies its module and runs `go test` on the packages those files are in.
 func scaffoldedPackageTest(t *testing.T, svc string, tests map[string]string) {

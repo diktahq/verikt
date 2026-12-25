@@ -4,16 +4,16 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
 )
-
-type requestIDKey struct{}
 
 const (
 	headerXRequestID = "X-Request-ID"
 )
 
-// RequestID extracts or generates a request ID and adds it to the context.
+// RequestID extracts or generates a request ID and adds it to the context,
+// under chi's key: that is where the request logger reads it.
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get(headerXRequestID)
@@ -21,7 +21,7 @@ func RequestID(next http.Handler) http.Handler {
 			id = uuid.NewString()
 		}
 
-		ctx := context.WithValue(r.Context(), requestIDKey{}, id)
+		ctx := context.WithValue(r.Context(), middleware.RequestIDKey, id)
 		w.Header().Set(headerXRequestID, id)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -29,8 +29,5 @@ func RequestID(next http.Handler) http.Handler {
 
 // GetRequestID extracts the request ID from context.
 func GetRequestID(ctx context.Context) string {
-	if id, ok := ctx.Value(requestIDKey{}).(string); ok {
-		return id
-	}
-	return ""
+	return middleware.GetReqID(ctx)
 }
