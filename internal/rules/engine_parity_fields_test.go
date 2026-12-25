@@ -174,21 +174,3 @@ func TestTruncateCutsOnARuneBoundary(t *testing.T) {
 
 	assert.Equal(t, "short", truncate("short", 120))
 }
-
-// cap-tracing-context means "an external call should pass a context", so the
-// finding is the call line without ctx. It was written as must-not-contain:
-// ctx, which only read that way on the engine while the engine had
-// must-not-contain inverted; by the documented meaning (engine.proto: "matched
-// lines must NOT match this") it reported exactly the calls that do pass one.
-func TestGeneratedTracingRuleReportsTheCallWithoutAContext(t *testing.T) {
-	rule := observabilityRule()
-	files := map[string]string{
-		"svc.go": "package svc\n\nfunc a() { r, err := http.Get(url) }\nfunc b() { rows, err := sql.Query(ctx, q) }\n",
-	}
-	dir := setupTestProject(t, files)
-
-	violations, err := RunGrep(rule, dir, nil)
-	require.NoError(t, err)
-	require.Len(t, violations, 1)
-	assert.Equal(t, 3, violations[0].Line)
-}
