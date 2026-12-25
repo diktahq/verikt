@@ -5,7 +5,7 @@ description: "HTTP server on Express, Fastify or Hono"
 when_to_use: "REST APIs, webhooks, web applications"
 provides:
   - "`createServer` for Express, Fastify or Hono, chosen with `HttpFramework`, with the `health` routes and `request-id` middleware when you select them"
-  - "`errorMiddleware` for Express, which answers with `{ error }` as JSON. Fastify and Hono get no error handler"
+  - "`errorMiddleware` for Express, which answers with `{ error }` as JSON and keeps the message of a 5xx error in the log. Fastify and Hono get no error handler"
 variables:
   - name: HttpFramework
     type: string

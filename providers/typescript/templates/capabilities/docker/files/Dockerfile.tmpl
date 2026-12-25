@@ -29,4 +29,4 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 USER appuser
 EXPOSE 3000
-CMD ["node", "dist/index.js"]
+CMD ["node", {{if .HasObservability}}"--import", "./dist/infrastructure/telemetry/tracing.js", {{end}}"dist/index.js"]

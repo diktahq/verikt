@@ -42,20 +42,19 @@ func TestAddingPackagesKeepsTheRestOfPackageJson(t *testing.T) {
 		"\t\"dependencies\": {\"zod\": \"^3\", \"ioredis\": \"5.4.1\"},\n\t\"files\": [\"dist\", \"bin\"]\n}\n", nil,
 		"redis", "uuid", "linting")
 
-	assert.Equal(t, []string{"uuid", "@eslint/js", "@types/uuid", "eslint", "prettier", "typescript-eslint"}, change.Added)
+	assert.Equal(t, []string{"uuid", "@eslint/js", "eslint", "prettier", "typescript-eslint"}, change.Added)
 	assert.Equal(t, `{
 	"name": "svc",
 	"type": "module",
 	"engines": {"node": ">=22 <25"},
 	"dependencies": {
 		"ioredis": "5.4.1",
-		"uuid": "^10",
+		"uuid": "^11.1.1",
 		"zod": "^3"
 	},
 	"files": ["dist", "bin"],
 	"devDependencies": {
 		"@eslint/js": "^9",
-		"@types/uuid": "^10",
 		"eslint": "^9",
 		"prettier": "^3",
 		"typescript-eslint": "^8"

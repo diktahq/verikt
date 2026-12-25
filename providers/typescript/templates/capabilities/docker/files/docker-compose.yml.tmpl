@@ -9,7 +9,6 @@ services:
     # Inside this container localhost is the container itself, so each backing
     # service is reached by its compose service name.
     environment:
-      NODE_ENV: development
       PORT: "3000"
       LOG_LEVEL: debug
       {{- if .HasPostgreSQL}}

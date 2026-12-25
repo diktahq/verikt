@@ -28,12 +28,21 @@ type packageNeeds struct {
 	installScripts []string
 }
 
+// generatePrismaClient makes the client before the code that uses it is read. Installing
+// Prisma makes it too, but a failure there is silent and leaves every query without a type.
+var generatePrismaClient = map[string]string{
+	"prebuild":     "prisma generate",
+	"pretypecheck": "prisma generate",
+}
+
 // capabilityDeps maps capabilities to the npm packages they require.
 // Key format: "capability" or "capability:variant" for framework-specific deps.
 var capabilityDeps = map[string]packageNeeds{
 	"platform": {
-		deps:    map[string]string{"pino": "^9", "envalid": "^8"},
-		devDeps: map[string]string{"pino-pretty": "^11"},
+		// The logger loads pino-pretty wherever NODE_ENV is not production, which can be
+		// where the devDependencies are not installed.
+		deps:    map[string]string{"pino": "^9", "pino-pretty": "^11", "envalid": "^8"},
+		devDeps: map[string]string{},
 	},
 	"http-api:express": {
 		deps:    map[string]string{"express": "^4"},
@@ -44,7 +53,7 @@ var capabilityDeps = map[string]packageNeeds{
 		devDeps: map[string]string{},
 	},
 	"http-api:hono": {
-		deps:    map[string]string{"hono": "^4", "@hono/node-server": "^1"},
+		deps:    map[string]string{"hono": "^4", "@hono/node-server": "^2.1.3"},
 		devDeps: map[string]string{},
 	},
 	"request-id": {
@@ -67,28 +76,30 @@ var capabilityDeps = map[string]packageNeeds{
 	},
 	"testing": {
 		deps:    map[string]string{},
-		devDeps: map[string]string{"@vitest/coverage-v8": "^2"},
+		devDeps: map[string]string{"@vitest/coverage-v8": "^4"},
 	},
 	"postgres:prisma": {
 		deps:           map[string]string{"@prisma/client": "^6"},
 		devDeps:        map[string]string{"prisma": "^6"},
 		installScripts: []string{"@prisma/client", "@prisma/engines", "prisma"},
+		scripts:        generatePrismaClient,
 	},
 	"postgres:drizzle": {
-		deps:    map[string]string{"drizzle-orm": "^0.38", "postgres": "^3"},
-		devDeps: map[string]string{"drizzle-kit": "^0.30"},
+		deps:    map[string]string{"drizzle-orm": "^0.45.2", "postgres": "^3"},
+		devDeps: map[string]string{"drizzle-kit": "^0.31"},
 	},
 	"mysql:prisma": {
 		deps:           map[string]string{"@prisma/client": "^6"},
 		devDeps:        map[string]string{"prisma": "^6"},
 		installScripts: []string{"@prisma/client", "@prisma/engines", "prisma"},
+		scripts:        generatePrismaClient,
 	},
 	"mysql:drizzle": {
-		deps:    map[string]string{"drizzle-orm": "^0.38", "mysql2": "^3"},
-		devDeps: map[string]string{"drizzle-kit": "^0.30"},
+		deps:    map[string]string{"drizzle-orm": "^0.45.2", "mysql2": "^3"},
+		devDeps: map[string]string{"drizzle-kit": "^0.31"},
 	},
 	"mongodb": {
-		deps:    map[string]string{"mongoose": "^8"},
+		deps:    map[string]string{"mongoose": "^9.11.5"},
 		devDeps: map[string]string{},
 	},
 	"redis": {
@@ -117,20 +128,20 @@ var capabilityDeps = map[string]packageNeeds{
 		devDeps: map[string]string{},
 	},
 	"worker": {
-		deps:    map[string]string{"bullmq": "^5"},
+		deps:    map[string]string{"bullmq": "^6.7.1"},
 		devDeps: map[string]string{},
 	},
 	"scheduler": {
-		deps:    map[string]string{"node-cron": "^3"},
-		devDeps: map[string]string{"@types/node-cron": "^3"},
+		deps:    map[string]string{"node-cron": "^4"},
+		devDeps: map[string]string{},
 	},
 	"observability": {
 		deps: map[string]string{
-			"@opentelemetry/sdk-node":                   "^0.57",
-			"@opentelemetry/auto-instrumentations-node": "^0.57",
-			"@opentelemetry/exporter-trace-otlp-http":   "^0.57",
-			"@opentelemetry/resources":                  "^1",
-			"@opentelemetry/semantic-conventions":       "^1",
+			// The newest that run on Node 20. The four have to fit one another.
+			"@opentelemetry/auto-instrumentations-node": "^0.81",
+			"@opentelemetry/exporter-trace-otlp-http":   "^0.223",
+			"@opentelemetry/instrumentation":            "^0.223",
+			"@opentelemetry/sdk-node":                   "^0.223",
 		},
 		devDeps: map[string]string{},
 	},
@@ -155,12 +166,12 @@ var capabilityDeps = map[string]packageNeeds{
 		devDeps: map[string]string{},
 	},
 	"uuid": {
-		deps:    map[string]string{"uuid": "^10"},
-		devDeps: map[string]string{"@types/uuid": "^10"},
+		deps:    map[string]string{"uuid": "^11.1.1"},
+		devDeps: map[string]string{},
 	},
 	"email-gateway": {
-		deps:    map[string]string{"nodemailer": "^6"},
-		devDeps: map[string]string{"@types/nodemailer": "^6"},
+		deps:    map[string]string{"nodemailer": "^11"},
+		devDeps: map[string]string{"@types/nodemailer": "^8"},
 	},
 	"pre-commit": {
 		deps:    map[string]string{},

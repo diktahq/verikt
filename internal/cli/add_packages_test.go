@@ -54,3 +54,17 @@ func TestAddCanBeRepeatedAfterAGuideCouldNotBeWritten(t *testing.T) {
 	assert.Contains(t, readIn(t, dir, "verikt.yaml"), "redis")
 	assert.Contains(t, readIn(t, dir, "package.json"), "ioredis")
 }
+
+// tracing.ts is loaded by the scripts and the image, which verikt add leaves alone.
+func TestAddSaysHowToLoadTracing(t *testing.T) {
+	dir := t.TempDir()
+	for file, content := range map[string]string{
+		"package.json": `{"scripts": {"start": "node dist/index.js"}}`,
+		"Dockerfile":   `CMD ["node", "--import", "./dist/infrastructure/telemetry/tracing.js", "dist/index.js"]`,
+	} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, file), []byte(content), 0o644))
+	}
+	notes := filesWrittenWithout(dir, "typescript", []string{"observability"})
+	require.Len(t, notes, 1, "the Dockerfile loads it already")
+	assert.Contains(t, notes[0], "--import ./dist/infrastructure/telemetry/tracing.js in the start script of package.json")
+}

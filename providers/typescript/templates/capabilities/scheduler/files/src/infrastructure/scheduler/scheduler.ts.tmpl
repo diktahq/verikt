@@ -27,9 +27,9 @@ async function runJob(job: ScheduledJob): Promise<void> {
   }
 }
 
-// stopAllJobs gracefully stops all scheduled tasks.
+// stopAllJobs stops all scheduled tasks. A job that is running goes on until it is done.
 // Register this with the graceful shutdown handler.
-export function stopAllJobs(): void {
-  tasks.forEach((t) => t.stop())
+export async function stopAllJobs(): Promise<void> {
+  for (const task of tasks) await task.stop()
   console.info('[scheduler] all jobs stopped')
 }

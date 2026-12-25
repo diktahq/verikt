@@ -443,6 +443,8 @@ func saveWithGuides(tFS fs.FS, a addition) error {
 
 const dockerfileWithoutPrisma = "Dockerfile was written without Prisma: if the project uses it, install openssl in both stages, run npx prisma generate before the build and copy node_modules/.prisma to the production stage"
 
+const tracingNotLoaded = "tracing starts only when it is loaded before the service: add --import ./dist/infrastructure/telemetry/tracing.js "
+
 // dependentFiles lists, for a capability, the project files other templates
 // write differently once it is installed: each with the languages whose
 // version has the capability's part, and text that part contains.
@@ -453,6 +455,10 @@ var dependentFiles = map[string][]struct {
 	"docker": {
 		{"Makefile", "docker-build", "Makefile was written without docker: add a docker-build target that runs docker build", []string{"go"}},
 		{".gitlab-ci.yml", "docker build", ".gitlab-ci.yml was written without docker: add the docker stage that builds and pushes the image", []string{"go"}},
+	},
+	"observability": {
+		{"package.json", "telemetry/tracing.js", tracingNotLoaded + "in the start script of package.json, and --import ./src/infrastructure/telemetry/tracing.ts in the dev script", []string{"typescript"}},
+		{"Dockerfile", "telemetry/tracing.js", tracingNotLoaded + "in the CMD of the Dockerfile", []string{"typescript"}},
 	},
 	"postgres": {{"Dockerfile", "prisma generate", dockerfileWithoutPrisma, []string{"typescript"}}},
 	"mysql":    {{"Dockerfile", "prisma generate", dockerfileWithoutPrisma, []string{"typescript"}}},

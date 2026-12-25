@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/index.js",
-    "dev": "tsx watch src/index.ts",
+    "start": "node {{if .HasObservability}}--import ./dist/infrastructure/telemetry/tracing.js {{end}}dist/index.js",
+    "dev": "tsx watch {{if .HasObservability}}--import ./src/infrastructure/telemetry/tracing.ts {{end}}src/index.ts",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -21,6 +21,6 @@
     "@types/node": "^{{.NodeVersion}}",
     "tsx": "^4",
     "typescript": "^5",
-    "vitest": "^2"
+    "vitest": "^4"
   }
 }

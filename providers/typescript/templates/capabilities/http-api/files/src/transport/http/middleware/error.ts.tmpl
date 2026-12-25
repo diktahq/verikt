@@ -5,11 +5,27 @@ export function errorMiddleware(
   err: unknown,
   _req: Request,
   res: Response,
-  _next: NextFunction,
+  next: NextFunction,
 ): void {
-  const status = err instanceof HttpError ? err.status : 500
-  const message = err instanceof Error ? err.message : 'Internal server error'
-  res.status(status).json({ error: message })
+  if (res.headersSent) {
+    next(err)
+    return
+  }
+  const status = statusOf(err)
+  if (status >= 500) {
+    // The message may name a host or a query, so it is for the log and not for the caller.
+    console.error(err)
+    res.status(status).json({ error: 'Internal server error' })
+    return
+  }
+  res.status(status).json({ error: err instanceof Error ? err.message : 'Bad request' })
+}
+
+// statusOf returns the status an error carries. Those of Express itself have one too,
+// such as 400 for a body that is no JSON and 413 for one that is too large.
+function statusOf(err: unknown): number {
+  const status = err instanceof Error && 'status' in err ? err.status : undefined
+  return typeof status === 'number' && status >= 400 && status < 600 ? status : 500
 }
 
 export class HttpError extends Error {

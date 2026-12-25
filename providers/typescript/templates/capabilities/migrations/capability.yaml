@@ -4,7 +4,7 @@ category: data
 description: "An empty migrations folder for Prisma or Drizzle"
 when_to_use: "Versioned database schema changes, reproducible deployments"
 provides:
-  - "An empty folder for the migrations of your ORM: `prisma/migrations/` or `drizzle/`"
+  - "An empty folder for the migrations of your ORM, `prisma/migrations/` or `drizzle/`, in a project with `postgres` or `mysql`. Nothing is written without one"
 suggests:
   - postgres
   - mysql

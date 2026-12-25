@@ -4,19 +4,24 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/diktahq/verikt/internal/provider"
 )
@@ -39,7 +44,7 @@ var typeScriptBuildSets = []struct {
 	{name: "fastify-prisma-mysql", arch: "flat", framework: "fastify", orm: "prisma", without: []string{"postgres"}},
 	{name: "added", arch: "flat", framework: "express", orm: "prisma", without: []string{"mysql", "sqlite", "bootstrap"}, added: true},
 	{name: "small", arch: "hexagonal", framework: "express", orm: "prisma", only: []string{"http-api", "makefile", "ci-github"}},
-	{name: "small", arch: "flat", framework: "hono", orm: "prisma", only: []string{"bootstrap", "http-api", "health"}},
+	{name: "small", arch: "flat", framework: "hono", orm: "prisma", only: []string{"bootstrap", "http-api", "health", "docker", "observability"}},
 }
 
 // TestScaffoldBuildsTypeScript uses generated TypeScript projects the way their
@@ -81,8 +86,8 @@ func TestScaffoldBuildsTypeScript(t *testing.T) {
 			require.NoError(t, err, out)
 			chdir(t, tmp)
 		}
-		if set.framework == "hono" && slices.Contains(capabilities, "request-id") {
-			require.NoError(t, os.WriteFile(filepath.Join(dir, "src", "request-id.test.ts"), []byte(honoRequestIdTest), 0o600))
+		if test := typeScriptTests[set.framework]; test != "" && set.only == nil {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "src", "generated.test.ts"), []byte(test), 0o600))
 		}
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -91,9 +96,58 @@ func TestScaffoldBuildsTypeScript(t *testing.T) {
 	}
 }
 
-// honoRequestIdTest fails when a handler runs outside the context the
-// middleware sets up, where getRequestId returns undefined.
-const honoRequestIdTest = `import { Hono } from 'hono'
+// typeScriptTests use the code of a framework in a way that a build does not.
+//
+// Hono: a handler ran outside the context the middleware sets up, where getRequestId
+// returns undefined. Express: a body that is no JSON was answered with a 500, a failure
+// inside the service with its message, and in development every site was allowed to use
+// the API with the cookies of whoever visits it.
+var typeScriptTests = map[string]string{
+	"express": `import express from 'express'
+import type { AddressInfo } from 'node:net'
+import { afterAll, beforeAll, expect, it } from 'vitest'
+import { corsMiddleware } from './infrastructure/http/cors.js'
+import { errorMiddleware, HttpError } from './transport/http/middleware/error.js'
+
+const app = express()
+app.use(corsMiddleware)
+app.use(express.json({ limit: 10 }))
+app.post('/', (req, res) => void res.json(req.body))
+app.get('/missing', () => { throw new HttpError(404, 'no such order') })
+app.get('/broken', () => { throw new Error('connect ECONNREFUSED db.internal:5432') })
+app.use(errorMiddleware)
+
+let server: ReturnType<typeof app.listen>
+let url = ''
+beforeAll(async () => {
+  await new Promise<void>((resolve) => { server = app.listen(0, '127.0.0.1', resolve) })
+  url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+})
+afterAll(() => { server.close() })
+
+async function answer(path: string, init?: RequestInit): Promise<[number, unknown]> {
+  const res = await fetch(url + path, init)
+  return [res.status, await res.json()]
+}
+const post = (body: string) => ({ method: 'POST', body, headers: { 'content-type': 'application/json' } })
+
+it('answers a fault of the caller with its own status', async () => {
+  expect((await answer('/', post('{')))[0]).toBe(400)
+  expect((await answer('/', post('{"a": "too long for it"}')))[0]).toBe(413)
+  expect(await answer('/missing')).toEqual([404, { error: 'no such order' }])
+})
+
+it('keeps the message of its own failures to itself', async () => {
+  expect(await answer('/broken')).toEqual([500, { error: 'Internal server error' }])
+})
+
+it('allows no other site that is not listed, in development too', async () => {
+  process.env.NODE_ENV = 'development'
+  const res = await fetch(url + '/missing', { headers: { origin: 'https://other.example' } })
+  expect(res.headers.get('access-control-allow-origin')).toBeNull()
+})
+`,
+	"hono": `import { Hono } from 'hono'
 import { expect, it } from 'vitest'
 import { getRequestId } from './infrastructure/request-id/context.js'
 import { requestIdMiddleware } from './infrastructure/request-id/middleware.js'
@@ -105,7 +159,8 @@ it('gives a handler the id of its request', async () => {
   const res = await app.request('/', { headers: { 'x-request-id': 'abc' } })
   expect(await res.text()).toBe('abc')
 })
-`
+`,
+}
 
 func allCapabilities(t *testing.T, language string) []string {
 	t.Helper()
@@ -139,10 +194,130 @@ func useTypeScriptProject(t *testing.T, dir string, serves bool) {
 	if hasScript(t, dir, "lint") {
 		runNpm(t, dir, "run", "lint", "--", "--max-warnings", "0")
 	}
-	if serves {
-		assertServes(t, dir, "dev")
-		assertServes(t, dir, "start")
+	if !serves {
+		return
 	}
+	for _, script := range []string{"dev", "start"} {
+		assertServes(t, commandIn(t, dir, "npm", "run", script), os.Interrupt)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Dockerfile")); err == nil {
+		assertRunsAsImage(t, dir)
+	}
+}
+
+// importAll loads every module but the two that start something.
+const importAll = `import { readdirSync } from 'node:fs'
+for (const file of readdirSync('dist', { recursive: true }).filter((f) => f.endsWith('.js'))) {
+  if (file !== 'index.js' && !file.endsWith('tracing.js')) await import('./dist/' + file)
+}
+process.exit(0)
+`
+
+// assertRunsAsImage installs, loads and starts the service the way the Dockerfile and
+// docker-compose.yml say to, without Docker. The logger asked for a package that only
+// a development install has, and what was traced were Node's own modules.
+func assertRunsAsImage(t *testing.T, dir string) {
+	t.Helper()
+	image := t.TempDir()
+	for _, file := range []string{"package.json", "package-lock.json"} {
+		data, err := os.ReadFile(filepath.Join(dir, file))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(image, file), data, 0o600))
+	}
+	runNpm(t, image, "ci", "--omit=dev", "--no-audit", "--no-fund")
+	for _, folder := range []string{"dist", "node_modules/.prisma"} {
+		if _, err := os.Stat(filepath.Join(dir, folder)); err == nil {
+			require.NoError(t, os.RemoveAll(filepath.Join(image, folder)))
+			require.NoError(t, os.CopyFS(filepath.Join(image, folder), os.DirFS(filepath.Join(dir, folder))))
+		}
+	}
+	assertNoKnownAttacks(t, image)
+
+	// auth-jwt refuses to start without a secret.
+	settings := append(os.Environ(), "NODE_ENV=production", "JWT_SECRET=of-this-test")
+	settings = append(settings, composeEnvironment(t, dir)...)
+	require.NoError(t, os.WriteFile(filepath.Join(image, "import-all.mjs"), []byte(importAll), 0o600))
+	load := commandIn(t, image, "node", "import-all.mjs")
+	load.Env = settings
+	out, err := load.CombinedOutput()
+	require.NoError(t, err, "a module of %s does not load in production\n%s", filepath.Base(dir), out)
+
+	var traces strings.Builder
+	var mu sync.Mutex
+	collector := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		defer mu.Unlock()
+		traces.WriteString(r.URL.Path + " " + string(body) + "\n")
+	}))
+	defer collector.Close()
+	command := imageCommand(t, dir)
+	start := commandIn(t, image, command[0], command[1:]...)
+	start.Env = append(settings, "OTEL_EXPORTER_OTLP_ENDPOINT="+collector.URL)
+	assertServes(t, start, syscall.SIGTERM)
+
+	want := "@opentelemetry/instrumentation-http"
+	if data, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil && strings.Contains(string(data), `"express":`) {
+		want = "@opentelemetry/instrumentation-express"
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Contains(t, traces.String(), "/v1/traces ")
+	assert.Contains(t, traces.String(), want, "%s does not trace its framework", filepath.Base(dir))
+}
+
+// acceptedAdvisories are the packages with a known problem that a project installs all the
+// same. The Prisma command uses them to read the project's own prisma.config.ts, which
+// no caller of the service can change. Prisma 8 is without them, needs Node 22 and
+// generates a client that the templates are not written for.
+var acceptedAdvisories = []string{"@prisma/config", "deepmerge-ts", "effect", "prisma"}
+
+// assertNoKnownAttacks fails on a package for which npm knows a high or critical problem.
+func assertNoKnownAttacks(t *testing.T, dir string) {
+	t.Helper()
+	// The exit code is 1 when there is any problem, a moderate one too.
+	out, _ := commandIn(t, dir, "npm", "audit", "--omit=dev", "--json").Output()
+	var report struct {
+		Metadata        struct{ Dependencies struct{ Total int } }
+		Vulnerabilities map[string]struct{ Severity, Range string }
+	}
+	require.NoError(t, json.Unmarshal(out, &report), "%s", out)
+	require.Positive(t, report.Metadata.Dependencies.Total, "npm audit looked at nothing: %s", out)
+	for name, problem := range report.Vulnerabilities {
+		if problem.Severity == "high" || problem.Severity == "critical" {
+			assert.Contains(t, acceptedAdvisories, name, "%s problem in %s %s", problem.Severity, name, problem.Range)
+		}
+	}
+}
+
+func composeEnvironment(t *testing.T, dir string) []string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, "docker-compose.yml"))
+	require.NoError(t, err)
+	var compose struct {
+		Services map[string]struct {
+			Environment map[string]string
+		}
+	}
+	require.NoError(t, yaml.Unmarshal(data, &compose))
+	environment := compose.Services[filepath.Base(dir)].Environment
+	settings := make([]string, 0, len(environment))
+	for name, value := range environment {
+		settings = append(settings, name+"="+value)
+	}
+	require.NotEmpty(t, settings)
+	return settings
+}
+
+func imageCommand(t *testing.T, dir string) []string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, "Dockerfile"))
+	require.NoError(t, err)
+	_, last, found := strings.Cut(string(data), "\nCMD ")
+	require.True(t, found)
+	var command []string
+	require.NoError(t, json.Unmarshal([]byte(last), &command))
+	return command
 }
 
 func hasScript(t *testing.T, dir, name string) bool {
@@ -167,20 +342,19 @@ func runNpm(t *testing.T, dir string, args ...string) {
 	require.NoError(t, err, "npm %s in %s\n%s", strings.Join(args, " "), filepath.Base(dir), out)
 }
 
-// assertServes runs an npm script that starts the service and waits until its
-// health endpoint answers.
-func assertServes(t *testing.T, dir, script string) {
+// assertServes starts the service, waits until its health endpoint answers, and stops it
+// with a signal that it has to obey.
+func assertServes(t *testing.T, cmd *exec.Cmd, stopWith os.Signal) {
 	t.Helper()
+	name := strings.Join(cmd.Args, " ") + " in " + filepath.Base(cmd.Dir)
 	port := freePort(t)
-	ctx, stop := context.WithCancel(t.Context())
-	cmd := exec.CommandContext(ctx, "npm", "run", script) //nolint:gosec // G204: a script of a project this test generated
-	cmd.Dir = dir
-	// npm passes a termination on to the script it runs; it cannot pass on a kill.
-	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
-	cmd.WaitDelay = 10 * time.Second
-	cmd.Env = append(os.Environ(), fmt.Sprintf("PORT=%d", port), "DATABASE_URL=postgresql://u:p@127.0.0.1:1/x")
+	if cmd.Env == nil {
+		cmd.Env = append(os.Environ(), "DATABASE_URL=postgresql://u:p@127.0.0.1:1/x")
+	}
+	cmd.Env = append(cmd.Env, fmt.Sprintf("PORT=%d", port))
 	var out strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &out
+	cmd.WaitDelay = 10 * time.Second
 	require.NoError(t, cmd.Start())
 	exited := make(chan struct{})
 	go func() {
@@ -188,11 +362,20 @@ func assertServes(t *testing.T, dir, script string) {
 		close(exited)
 	}()
 
-	healthy := waitUntilHealthy(ctx, fmt.Sprintf("http://127.0.0.1:%d/healthz", port), exited)
+	healthy := waitUntilHealthy(t.Context(), fmt.Sprintf("http://127.0.0.1:%d/healthz", port), exited)
 
-	stop()
-	<-exited
-	assert.True(t, healthy, "npm run %s in %s does not serve /healthz\n%s", script, filepath.Base(dir), out.String())
+	// npm passes a termination on to the script it runs; it cannot pass on a kill.
+	_ = cmd.Process.Signal(stopWith)
+	stopped := true
+	select {
+	case <-exited:
+	case <-time.After(10 * time.Second):
+		stopped = false
+		_ = cmd.Process.Kill()
+		<-exited
+	}
+	assert.True(t, healthy, "%s does not serve /healthz\n%s", name, out.String())
+	assert.True(t, stopped, "%s does not stop when it is told to\n%s", name, out.String())
 }
 
 func waitUntilHealthy(ctx context.Context, url string, exited <-chan struct{}) bool {
