@@ -510,7 +510,7 @@ func websiteCapabilityClaims(t *testing.T, provider, name string) (string, bool)
 // leaving it out. They reach every project whatever its language.
 func guideStaticClaims(name string) string {
 	var b strings.Builder
-	writeSmartSuggestions(&b)
+	writeSmartSuggestions(&b, nil)
 	writeCriticalInteractionWarnings(&b)
 	var parts []string
 	for _, line := range strings.Split(b.String(), "\n") {

@@ -815,7 +815,7 @@ func TestOutputTargetPaths(t *testing.T) {
 
 func TestWriteSmartSuggestions_ContainsAllRows(t *testing.T) {
 	var b strings.Builder
-	writeSmartSuggestions(&b)
+	writeSmartSuggestions(&b, nil)
 	content := b.String()
 
 	assert.Contains(t, content, "## Smart Suggestions")
@@ -951,7 +951,7 @@ func TestBuildContent_FullMode_IncludesDesignGuidance(t *testing.T) {
 
 func TestSmartSuggestions_TableFormatIsValid(t *testing.T) {
 	var b strings.Builder
-	writeSmartSuggestions(&b)
+	writeSmartSuggestions(&b, nil)
 	content := b.String()
 
 	lines := strings.Split(content, "\n")

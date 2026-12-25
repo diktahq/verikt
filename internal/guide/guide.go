@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path"
+	"slices"
 	"strings"
 
 	"github.com/diktahq/verikt/internal/config"
+	"github.com/diktahq/verikt/internal/project"
 )
 
 // GenerateOptions holds the inputs for guide generation.
@@ -44,6 +47,7 @@ func Generate(opts GenerateOptions) error {
 	// rather than once per file written.
 	suggestions := guideSuggestions(opts)
 	reportLayoutProblems(opts)
+	reportRulesThatDoNotRun(opts)
 
 	if err := writeReferences(opts.ProjectDir, buildReferences(opts, suggestions)); err != nil {
 		return fmt.Errorf("write guide references: %w", err)
@@ -129,7 +133,7 @@ func buildContent(opts GenerateOptions) string {
 
 	// Always write the high-value design guidance sections.
 	// These are what transform agent output from "list gaps" to "implement fixes."
-	writeSmartSuggestions(&b)
+	writeSmartSuggestions(&b, opts.TemplateFS)
 	writeCriticalInteractionWarnings(&b)
 	writeDesignQuestions(&b)
 
@@ -398,12 +402,12 @@ func writeSuggestedPrompts(b *strings.Builder) {
 	b.WriteString("```\n\n")
 }
 
-// stockLayers are the components verikt scaffolds for each architecture. The
-// prose below describes those layers, so it is only true of a project that has
-// them.
+// stockLayers are the folders of the layers verikt scaffolds for each architecture.
+// The last part is the name of the component. The prose below describes those layers,
+// so it is only true of a project that has them.
 var stockLayers = map[string][]string{
-	"layered": {"handler", "service", "repository", "model"},
-	"clean":   {"entity", "usecase", "interface", "infrastructure"},
+	"layered": {"internal/handler", "internal/service", "internal/repository", "internal/model"},
+	"clean":   {"internal/entity", "internal/usecase", "internal/interface", "internal/infrastructure"},
 	// Hexagonal's prose names only the domain and service layers; ports and
 	// adapters are concepts it describes, not component names it relies on.
 	"hexagonal": {"domain", "service"},
@@ -429,22 +433,17 @@ func proseComponents(opts GenerateOptions) []config.Component {
 // other components, as verikt's own does (contracts, analysis, cli), would
 // otherwise be told about layers it does not have.
 //
-// The match is on component names, not directories: a project that declares
-// handler, service, repository and model under other paths still gets prose
-// naming internal/handler/. That is an approximation on purpose. Names are what
-// a project renames when its layout differs, and checking the globs as well
-// would make the check as brittle as the prose it guards.
+// A component of the same name in another folder does not count: an agent was told to
+// add handlers in internal/handler/ of a project that keeps them in web/.
 func describesStockLayers(arch string, components []config.Component) bool {
 	stock, ok := stockLayers[arch]
 	if !ok || len(components) == 0 {
 		return true
 	}
-	declared := make(map[string]bool, len(components))
-	for _, c := range components {
-		declared[c.Name] = true
-	}
-	for _, name := range stock {
-		if !declared[name] {
+	for _, dir := range stock {
+		if !slices.ContainsFunc(components, func(c config.Component) bool {
+			return c.Name == path.Base(dir) && c.Holds(project.Go, dir)
+		}) {
 			return false
 		}
 	}

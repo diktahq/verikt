@@ -121,26 +121,41 @@ func writeCatalog(b *strings.Builder, catalog []CatalogEntry, installedCaps []st
 
 }
 
+// smartSuggestions says which capability a project that has others probably needs.
+var smartSuggestions = []struct{ have, need, why string }{
+	{"Any transport (http-api, grpc, kafka-consumer)", "platform", "Production services need config, logging, and lifecycle management"},
+	{"http-api", "health", "Health endpoints enable orchestrator readiness probes"},
+	{"http-api", "request-id", "Request ID propagation enables end-to-end request tracing"},
+	{"http-api", "validation", "APIs need input validation for reliability"},
+	{"http-api serving browsers", "cors", "Browser-facing APIs require CORS headers"},
+	{"http-api, grpc", "graceful", "Clean shutdown prevents request drops during deploys"},
+	{"http-api, grpc, kafka-consumer", "observability", "Production visibility beyond logs"},
+	{"postgres, mysql", "uuid", "UUIDv7 provides database-friendly primary keys without index fragmentation"},
+	{"postgres, mysql", "migrations", "Database schema changes should be versioned and reproducible"},
+	{"http-client", "circuit-breaker", "Circuit breakers prevent cascade failures from flaky external services"},
+	{"http-client", "retry", "Retry with backoff handles transient failures gracefully"},
+	{"event-bus", "outbox", "Transactional outbox prevents event loss on process crash"},
+	{"Any write operation that can be retried", "idempotency", "Idempotency keys prevent duplicate side effects"},
+}
+
 // writeSmartSuggestions writes the "if you have X, you probably need Y" table.
 // This is always included — it's the highest-value content for AI agents.
-func writeSmartSuggestions(b *strings.Builder) {
+//
+// A capability that templates do not hold is left out: verikt cannot add it, and a
+// TypeScript project was told to add one that only Go has. templates may be nil.
+func writeSmartSuggestions(b *strings.Builder, templates fs.FS) {
 	b.WriteString("## Smart Suggestions\n\n")
 	b.WriteString("When you have certain capabilities, you almost certainly need others:\n\n")
 	b.WriteString("| If You Have | You Probably Need | Why |\n")
 	b.WriteString("|-------------|------------------|-----|\n")
-	b.WriteString("| Any transport (http-api, grpc, kafka-consumer) | **platform** | Production services need config, logging, and lifecycle management |\n")
-	b.WriteString("| http-api | **health** | Health endpoints enable orchestrator readiness probes |\n")
-	b.WriteString("| http-api | **request-id** | Request ID propagation enables end-to-end request tracing |\n")
-	b.WriteString("| http-api | **validation** | APIs need input validation for reliability |\n")
-	b.WriteString("| http-api serving browsers | **cors** | Browser-facing APIs require CORS headers |\n")
-	b.WriteString("| http-api, grpc | **graceful** | Clean shutdown prevents request drops during deploys |\n")
-	b.WriteString("| http-api, grpc, kafka-consumer | **observability** | Production visibility beyond logs |\n")
-	b.WriteString("| postgres, mysql | **uuid** | UUIDv7 provides database-friendly primary keys without index fragmentation |\n")
-	b.WriteString("| postgres, mysql | **migrations** | Database schema changes should be versioned and reproducible |\n")
-	b.WriteString("| http-client | **circuit-breaker** | Circuit breakers prevent cascade failures from flaky external services |\n")
-	b.WriteString("| http-client | **retry** | Retry with backoff handles transient failures gracefully |\n")
-	b.WriteString("| event-bus | **outbox** | Transactional outbox prevents event loss on process crash |\n")
-	b.WriteString("| Any write operation that can be retried | **idempotency** | Idempotency keys prevent duplicate side effects |\n")
+	for _, s := range smartSuggestions {
+		if templates != nil {
+			if _, err := fs.Stat(templates, path.Join("templates", "capabilities", s.need)); err != nil {
+				continue
+			}
+		}
+		fmt.Fprintf(b, "| %s | **%s** | %s |\n", s.have, s.need, s.why)
+	}
 	b.WriteString("\n")
 }
 

@@ -2,7 +2,6 @@ package guide
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -117,7 +116,7 @@ func writeCapabilitiesReference(b *strings.Builder, opts GenerateOptions, sugges
 	if catalog, err := BuildCatalog(opts.TemplateFS, opts.Capabilities); err == nil && len(catalog) > 0 {
 		writeCatalog(b, catalog, opts.Capabilities)
 	}
-	writeSmartSuggestions(b)
+	writeSmartSuggestions(b, opts.TemplateFS)
 	writeWarnings(b, opts.Capabilities, opts.SeverityOverrides)
 	writeSuggestions(b, suggestions)
 }
@@ -280,21 +279,38 @@ func writeReferenceIndex(b *strings.Builder, specs []referenceSpec) {
 	b.WriteString("\n")
 }
 
-// loadValidRules returns the valid proxy rules declared under .verikt/rules.
-// These are declared configuration, not source code, so reading them keeps
-// the guide normative (ADR-008).
-func loadValidRules(projectDir string) []rules.Rule {
+// projectRules returns the proxy rules declared under .verikt/rules, with the status of
+// every rule file. These are declared configuration, not source code, so reading them
+// keeps the guide normative (ADR-008).
+func projectRules(projectDir string) ([]rules.Rule, []rules.RuleStatus) {
 	if projectDir == "" {
-		return nil
+		return nil, nil
 	}
-	rulesDir := filepath.Join(projectDir, ".verikt", "rules")
-	if _, err := os.Stat(rulesDir); err != nil {
-		return nil
-	}
-	loaded, statuses, err := rules.LoadRules(rulesDir, projectDir)
+	loaded, statuses, err := rules.LoadRules(filepath.Join(projectDir, ".verikt", "rules"), projectDir)
 	if err != nil {
-		return nil
+		return nil, nil // the project itself cannot be read, which stops the guide elsewhere
 	}
+	return loaded, statuses
+}
+
+// reportRulesThatDoNotRun tells opts.Notices which rule files the guide leaves out and
+// why. It names the rules that `verikt check` enforces, and an agent that reads the
+// guide cannot know of one that is missing.
+func reportRulesThatDoNotRun(opts GenerateOptions) {
+	if opts.Notices == nil {
+		return
+	}
+	_, statuses := projectRules(opts.ProjectDir)
+	for _, s := range statuses {
+		if s.Status != "valid" {
+			// A notice that cannot be written has nowhere else to go.
+			_, _ = fmt.Fprintf(opts.Notices, "verikt guide: the rules in %s do not run, so the guide leaves them out: %s\n", s.Filename, s.Error)
+		}
+	}
+}
+
+func loadValidRules(projectDir string) []rules.Rule {
+	loaded, statuses := projectRules(projectDir)
 	statusMap := make(map[string]string, len(statuses))
 	for _, s := range statuses {
 		statusMap[s.Rule.ID] = s.Status
