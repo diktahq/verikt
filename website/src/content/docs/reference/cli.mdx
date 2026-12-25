@@ -491,6 +491,8 @@ Capabilities are validated against the provider's templates, conflicts are check
 
 `verikt add` targets the Go version in the project's `go.mod` `go` directive (falling back to the installed toolchain when there is none) and enforces `requires_features` against it. A capability that needs a newer version fails with the feature it needs and the fix: raise the `go` directive (`go get go@X.YY`) and rerun.
 
+In a TypeScript project it reads the framework and the ORM from `package.json`, adds the npm packages the capability needs there and leaves versions you set as they are. Run `npm install` afterwards.
+
 ### Flags
 
 | Flag | Description | Default |

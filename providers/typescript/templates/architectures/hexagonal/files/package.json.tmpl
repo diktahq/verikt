@@ -6,13 +6,10 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "{{- if .Features.native_ts}}node --watch src/index.ts{{- else}}tsx watch src/index.ts{{- end}}",
+    "dev": "tsx watch src/index.ts",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint . --ext .ts",
-    "lint:fix": "eslint . --ext .ts --fix",
-    "format": "prettier --write \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
@@ -22,9 +19,7 @@
   "dependencies": {},
   "devDependencies": {
     "@types/node": "^{{.NodeVersion}}",
-    {{- if not .Features.native_ts}}
     "tsx": "^4",
-    {{- end}}
     "typescript": "^5",
     "vitest": "^2"
   }

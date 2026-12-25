@@ -1,7 +1,7 @@
 {{- if eq .HttpFramework "express"}}
 import express from 'express'
 import { json } from 'express'
-import http from 'node:http'
+import type { Server } from 'node:http'
 {{- if .HasPlatform}}
 import type { Logger, Config } from '../../infrastructure/platform/index.js'
 {{- end}}
@@ -12,17 +12,21 @@ import { healthRouter } from './routes/health.js'
 import { requestIdMiddleware } from '../../infrastructure/request-id/middleware.js'
 {{- end}}
 import { errorMiddleware } from './middleware/error.js'
+{{- if .HasPlatform}}
 
 interface ServerOptions {
-{{- if .HasPlatform}}
   logger?: Logger
   config?: Config
-{{- end}}
 }
 
-export function createServer(opts: ServerOptions = {}) {
+// The logger and the config are for the routes you add.
+export function createServer(_opts: ServerOptions = {}) {
+{{- else}}
+
+export function createServer() {
+{{- end}}
   const app = express()
-  let httpServer: http.Server | null = null
+  let httpServer: Server | null = null
 
   app.use(json())
   {{- if .HasRequestID}}
@@ -59,17 +63,19 @@ import { healthRoutes } from './routes/health.js'
 {{- if .HasRequestID}}
 import { requestIdHook } from '../../infrastructure/request-id/middleware.js'
 {{- end}}
+{{- if .HasPlatform}}
 
 interface ServerOptions {
-{{- if .HasPlatform}}
   logger?: Logger
   config?: Config
-{{- end}}
 }
+{{- end}}
 
-export async function createServer(opts: ServerOptions = {}) {
+export async function createServer({{if .HasPlatform}}opts: ServerOptions = {}{{end}}) {
   const app = Fastify({
-    logger: {{if .HasPlatform}}opts.logger ?? false{{else}}false{{end}},
+    {{- if .HasPlatform}}
+    loggerInstance: opts.logger,
+    {{- end}}
     requestIdHeader: 'x-request-id',
   })
 
@@ -99,15 +105,19 @@ import { healthRoutes } from './routes/health.js'
 {{- if .HasRequestID}}
 import { requestIdMiddleware } from '../../infrastructure/request-id/middleware.js'
 {{- end}}
+{{- if .HasPlatform}}
 
 interface ServerOptions {
-{{- if .HasPlatform}}
   logger?: Logger
   config?: Config
-{{- end}}
 }
 
-export function createServer(opts: ServerOptions = {}) {
+// The logger and the config are for the routes you add.
+export function createServer(_opts: ServerOptions = {}) {
+{{- else}}
+
+export function createServer() {
+{{- end}}
   const app = new Hono()
 
   {{- if .HasRequestID}}

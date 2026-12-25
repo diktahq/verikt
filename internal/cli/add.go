@@ -101,6 +101,16 @@ func runAdd(ctx context.Context, capabilities []string, dryRun bool) error {
 	if err != nil {
 		return err
 	}
+	packages, hasPackages := providerImpl.(provider.PackageProvider)
+	if hasPackages {
+		stated, err := packages.ProjectVariables(projectDir)
+		if err != nil {
+			return err
+		}
+		for name, value := range stated {
+			vars[name] = value
+		}
+	}
 	target, err := resolveProjectTarget(ctx, providerImpl, vars)
 	if err != nil {
 		return err
@@ -121,9 +131,37 @@ func runAdd(ctx context.Context, capabilities []string, dryRun bool) error {
 	}
 
 	if dryRun {
-		return previewAdd(tFS, plan, toAdd, projectDir, autoDeps)
+		err = previewAdd(tFS, plan, toAdd, projectDir, autoDeps)
+	} else {
+		err = applyAdd(tFS, plan, cfg, cfgPath, projectDir, toAdd, finalCaps, autoDeps)
 	}
-	return applyAdd(tFS, plan, cfg, cfgPath, projectDir, toAdd, finalCaps, autoDeps)
+	if err != nil || !hasPackages {
+		return err
+	}
+	return addPackages(packages, projectDir, toAdd, plan.Vars, dryRun)
+}
+
+// addPackages lists the packages the added capabilities import in the
+// project's own package file and tells the user what is left to install.
+func addPackages(p provider.PackageProvider, projectDir string, added []string, vars map[string]interface{}, dryRun bool) error {
+	options := map[string]string{}
+	for name, value := range vars {
+		if text, ok := value.(string); ok {
+			options[name] = text
+		}
+	}
+	names, err := p.AddPackages(projectDir, added, options, dryRun)
+	if err != nil {
+		return fmt.Errorf("add packages: %w", err)
+	}
+	switch {
+	case len(names) == 0:
+	case dryRun:
+		fmt.Printf("Would add to package.json: %s\n", strings.Join(names, ", "))
+	default:
+		fmt.Printf("Added to package.json: %s\nNext: npm install\n", strings.Join(names, ", "))
+	}
+	return nil
 }
 
 // resolveCapabilitiesToAdd validates the requested capabilities, rejects
@@ -361,6 +399,8 @@ func applyAdd(tFS fs.FS, plan *scaffold.CompositionPlan, cfg *config.VeriktConfi
 	return nil
 }
 
+const dockerfileWithoutPrisma = "Dockerfile was written without Prisma: if the project uses it, install openssl in both stages, run npx prisma generate before the build and copy node_modules/.prisma to the production stage"
+
 // dependentFiles lists, for a capability, the project files other templates
 // write differently once it is installed: each with the languages whose
 // version has the capability's part, and text that part contains.
@@ -372,6 +412,8 @@ var dependentFiles = map[string][]struct {
 		{"Makefile", "docker-build", "Makefile was written without docker: add a docker-build target that runs docker build", []string{"go"}},
 		{".gitlab-ci.yml", "docker build", ".gitlab-ci.yml was written without docker: add the docker stage that builds and pushes the image", []string{"go"}},
 	},
+	"postgres": {{"Dockerfile", "prisma generate", dockerfileWithoutPrisma, []string{"typescript"}}},
+	"mysql":    {{"Dockerfile", "prisma generate", dockerfileWithoutPrisma, []string{"typescript"}}},
 }
 
 // filesWrittenWithout names the project files written before a capability

@@ -1,4 +1,4 @@
-import EventEmitter from 'eventemitter3'
+import { EventEmitter } from 'eventemitter3'
 
 // DomainEvent is the base contract for all domain events.
 // Events are past-tense facts: OrderPlaced, UserRegistered, PaymentReceived.
@@ -20,16 +20,18 @@ export class EventBus<TEvents extends EventMap = EventMap> {
     type: K,
     handler: Handler<TEvents[K]>,
   ): () => void {
-    this.emitter.on(type, handler)
-    return () => this.emitter.off(type, handler)
+    // publish awaits what the emitter itself would ignore.
+    const listener = handler as (event: TEvents[K]) => void
+    this.emitter.on(type, listener)
+    return () => this.emitter.off(type, listener)
   }
 
   async publish<K extends keyof TEvents & string>(
     type: K,
     event: TEvents[K],
   ): Promise<void> {
-    const listeners = this.emitter.listeners(type)
-    await Promise.all(listeners.map((fn) => (fn as Handler<TEvents[K]>)(event)))
+    const handlers = this.emitter.listeners(type) as Handler<TEvents[K]>[]
+    await Promise.all(handlers.map(async (handle) => handle(event)))
   }
 }
 

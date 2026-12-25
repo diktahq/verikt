@@ -1,2 +1,2 @@
 name: linting
-description: "ESLint with @typescript-eslint recommended and strict, type-aware rules; Prettier is a dev dependency, its config ships with hexagonal only"
+description: "ESLint 9 flat config with typescript-eslint recommended and strict, type-aware rules, and Prettier with its config"

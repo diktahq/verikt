@@ -12,7 +12,7 @@ async function main(): Promise<void> {
   {{- if .HasPlatform}}
   logger.info({ env: config.NODE_ENV }, '{{.ServiceName}} starting')
   {{- else}}
-  console.log('{{.ServiceName}} starting')
+  console.info('{{.ServiceName}} starting')
   {{- end}}
 
   {{- if .HasGraceful}}
@@ -21,9 +21,9 @@ async function main(): Promise<void> {
 
   {{- if .HasHTTP}}
   {{- if .HasPlatform}}
-  const server = await createServer({ logger, config })
+  const server = {{if eq .HttpFramework "fastify"}}await {{end}}createServer({ logger, config })
   {{- else}}
-  const server = await createServer()
+  const server = {{if eq .HttpFramework "fastify"}}await {{end}}createServer()
   {{- end}}
   {{- if .HasGraceful}}
   shutdown.register('http-server', () => server.close())
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
   {{- if .HasPlatform}}
   logger.info({ port }, 'server listening')
   {{- else}}
-  console.log(`server listening on port ${port}`)
+  console.info(`server listening on port ${port}`)
   {{- end}}
   {{- end}}
 

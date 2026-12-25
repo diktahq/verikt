@@ -39,4 +39,7 @@
 #
 # 39 -> 38: paid down. scanDirs became scanProject, projectScan.add and holdsNoSource
 # when check started to compare the project's files with those the engine analysed.
-38
+#
+# 38 -> 37: paid down. injectPackageDependencies became AddPackages and packagesFor when
+# package.json started to keep the fields verikt does not know.
+37

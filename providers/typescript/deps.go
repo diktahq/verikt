@@ -1,20 +1,27 @@
 package typescript
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"regexp"
 )
+
+// packageNeeds is what a capability adds to package.json. A script stands with
+// the packages it runs: in the architecture's template, npm run lint existed
+// in projects without ESLint.
+type packageNeeds struct {
+	deps    map[string]string
+	devDeps map[string]string
+	scripts map[string]string
+}
 
 // capabilityDeps maps capabilities to the npm packages they require.
 // Key format: "capability" or "capability:variant" for framework-specific deps.
-var capabilityDeps = map[string]struct {
-	deps    map[string]string
-	devDeps map[string]string
-}{
+var capabilityDeps = map[string]packageNeeds{
 	"platform": {
 		deps:    map[string]string{"pino": "^9", "envalid": "^8"},
 		devDeps: map[string]string{"pino-pretty": "^11"},
@@ -38,10 +45,15 @@ var capabilityDeps = map[string]struct {
 	"linting": {
 		deps: map[string]string{},
 		devDeps: map[string]string{
-			"eslint":                           "^9",
-			"@typescript-eslint/eslint-plugin": "^8",
-			"@typescript-eslint/parser":        "^8",
-			"prettier":                         "^3",
+			"@eslint/js":        "^9",
+			"eslint":            "^9",
+			"prettier":          "^3",
+			"typescript-eslint": "^8",
+		},
+		scripts: map[string]string{
+			"lint":     "eslint .",
+			"lint:fix": "eslint . --fix",
+			"format":   `prettier --write "src/**/*.ts"`,
 		},
 	},
 	"testing": {
@@ -70,10 +82,10 @@ var capabilityDeps = map[string]struct {
 	},
 	"redis": {
 		deps:    map[string]string{"ioredis": "^5"},
-		devDeps: map[string]string{"@types/ioredis": "^4"},
+		devDeps: map[string]string{},
 	},
 	"sqlite": {
-		deps:    map[string]string{"better-sqlite3": "^9"},
+		deps:    map[string]string{"better-sqlite3": "^12"},
 		devDeps: map[string]string{"@types/better-sqlite3": "^7"},
 	},
 	"auth-jwt": {
@@ -144,98 +156,87 @@ var capabilityDeps = map[string]struct {
 	},
 }
 
-// packageJSON is the minimal structure needed to inject dependencies.
-type packageJSON struct {
-	Name            string            `json:"name"`
-	Version         string            `json:"version"`
-	Private         bool              `json:"private"`
-	Scripts         map[string]string `json:"scripts,omitempty"`
-	Engines         map[string]string `json:"engines,omitempty"`
-	Dependencies    map[string]string `json:"dependencies"`
-	DevDependencies map[string]string `json:"devDependencies"`
+var majorVersion = regexp.MustCompile(`\d+`)
+
+// ProjectVariables reads the name, the Node version, the HTTP framework and the
+// ORM of an existing project from its package.json. What it does not state is
+// left to the defaults of the capabilities.
+func (p *TypeScriptProvider) ProjectVariables(projectDir string) (map[string]string, error) {
+	data, err := os.ReadFile(filepath.Join(projectDir, "package.json"))
+	if err != nil {
+		return nil, fmt.Errorf("read package.json: %w", err)
+	}
+	var stated struct {
+		Name         string            `json:"name"`
+		Engines      map[string]string `json:"engines"`
+		Dependencies map[string]string `json:"dependencies"`
+	}
+	if err := json.Unmarshal(data, &stated); err != nil {
+		return nil, fmt.Errorf("parse package.json: %w", err)
+	}
+	variables := map[string]string{"PackageName": cmp.Or(stated.Name, filepath.Base(projectDir))}
+	if version := majorVersion.FindString(stated.Engines["node"]); version != "" {
+		variables["NodeVersion"] = version
+	}
+	for _, choice := range []struct{ name, variable, value string }{
+		{"express", "HttpFramework", "express"},
+		{"fastify", "HttpFramework", "fastify"},
+		{"hono", "HttpFramework", "hono"},
+		{"@prisma/client", "OrmLibrary", "prisma"},
+		{"drizzle-orm", "OrmLibrary", "drizzle"},
+	} {
+		if _, used := stated.Dependencies[choice.name]; used {
+			variables[choice.variable] = choice.value
+		}
+	}
+	return variables, nil
 }
 
-// injectPackageDependencies reads the rendered package.json, adds capability-specific
-// deps, and writes it back. This avoids JSON templating complexity.
-func injectPackageDependencies(outputDir string, capabilities []string, opts map[string]string) error {
-	pkgPath := filepath.Join(outputDir, "package.json")
-	data, err := os.ReadFile(pkgPath)
+// AddPackages adds to the project's package.json the packages and scripts its
+// capabilities need, and returns the names of the packages it did not have yet.
+// This avoids JSON templating complexity.
+func (p *TypeScriptProvider) AddPackages(projectDir string, capabilities []string, opts map[string]string, dryRun bool) ([]string, error) {
+	path := filepath.Join(projectDir, "package.json")
+	manifest, indent, err := readPackageJson(path)
 	if err != nil {
-		return fmt.Errorf("read package.json: %w", err)
+		return nil, err
 	}
+	needs := packagesFor(capabilities, opts)
+	var added []string
+	for _, group := range []struct {
+		field   string
+		entries map[string]string
+	}{{"dependencies", needs.deps}, {"devDependencies", needs.devDeps}} {
+		names, err := manifest.addEntries(group.field, group.entries)
+		if err != nil {
+			return nil, fmt.Errorf("package.json: %w", err)
+		}
+		added = append(added, names...)
+	}
+	if _, err := manifest.addEntries("scripts", needs.scripts); err != nil {
+		return nil, fmt.Errorf("package.json: %w", err)
+	}
+	if dryRun {
+		return added, nil
+	}
+	return added, writePackageJson(path, manifest, indent)
+}
 
-	var pkg packageJSON
-	if err := json.Unmarshal(data, &pkg); err != nil {
-		return fmt.Errorf("parse package.json: %w", err)
-	}
-	if pkg.Dependencies == nil {
-		pkg.Dependencies = map[string]string{}
-	}
-	if pkg.DevDependencies == nil {
-		pkg.DevDependencies = map[string]string{}
-	}
-
-	framework := opts["HttpFramework"]
-	if framework == "" {
-		framework = "express"
-	}
-	orm := opts["OrmLibrary"]
-	if orm == "" {
-		orm = "prisma"
-	}
-
-	for _, cap := range capabilities {
+// packagesFor merges what the capabilities need for the chosen framework and ORM.
+func packagesFor(capabilities []string, opts map[string]string) packageNeeds {
+	framework := cmp.Or(opts["HttpFramework"], "express")
+	orm := cmp.Or(opts["OrmLibrary"], "prisma")
+	all := packageNeeds{deps: map[string]string{}, devDeps: map[string]string{}, scripts: map[string]string{}}
+	for _, capability := range capabilities {
 		// Try variant-specific keys first (framework or ORM), then generic.
-		keys := []string{cap + ":" + framework, cap + ":" + orm, cap}
-		for _, key := range keys {
-			if entry, ok := capabilityDeps[key]; ok {
-				maps.Copy(pkg.Dependencies, entry.deps)
-				maps.Copy(pkg.DevDependencies, entry.devDeps)
+		for _, key := range []string{capability + ":" + framework, capability + ":" + orm, capability} {
+			if needs, ok := capabilityDeps[key]; ok {
+				maps.Copy(all.deps, needs.deps)
+				maps.Copy(all.devDeps, needs.devDeps)
+				maps.Copy(all.scripts, needs.scripts)
 				break
 			}
 		}
 	}
-
-	// Remove empty dependencies block if no deps were added.
-	if len(pkg.Dependencies) == 0 {
-		pkg.Dependencies = nil
-	}
-
-	out, err := marshalPackageJSON(&pkg)
-	if err != nil {
-		return fmt.Errorf("marshal package.json: %w", err)
-	}
-	if err := os.WriteFile(pkgPath, out, 0o644); err != nil {
-		return fmt.Errorf("write package.json: %w", err)
-	}
-	return nil
-}
-
-// marshalPackageJSON produces a sorted, human-readable package.json.
-func marshalPackageJSON(pkg *packageJSON) ([]byte, error) {
-	// Sort dependency keys for reproducible output.
-	sortedDeps := func(m map[string]string) map[string]string {
-		if m == nil {
-			return nil
-		}
-		keys := make([]string, 0, len(m))
-		for k := range m {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		out := make(map[string]string, len(m))
-		for _, k := range keys {
-			out[k] = m[k]
-		}
-		return out
-	}
-
-	pkg.Dependencies = sortedDeps(pkg.Dependencies)
-	pkg.DevDependencies = sortedDeps(pkg.DevDependencies)
-
-	data, err := json.MarshalIndent(pkg, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(data, '\n'), nil
+	return all
 }

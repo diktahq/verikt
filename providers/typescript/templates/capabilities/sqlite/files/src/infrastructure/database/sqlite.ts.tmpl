@@ -8,7 +8,7 @@ export function getDatabase(filePath?: string): Database.Database {
 
   const dbPath = filePath ?? process.env.SQLITE_PATH ?? path.join(process.cwd(), 'data.db')
   db = new Database(dbPath, {
-    verbose: process.env.NODE_ENV === 'development' ? console.log : undefined,
+    verbose: process.env.NODE_ENV === 'development' ? console.info : undefined,
   })
 
   // Enable WAL mode for better concurrent read performance.

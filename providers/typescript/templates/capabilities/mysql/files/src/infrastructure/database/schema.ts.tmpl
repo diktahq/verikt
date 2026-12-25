@@ -1,5 +1,5 @@
 {{- if eq .OrmLibrary "drizzle" -}}
-import { mysqlTable, serial, text, timestamp, varchar } from 'drizzle-orm/mysql-core'
+import { mysqlTable, serial, timestamp, varchar } from 'drizzle-orm/mysql-core'
 
 export const examples = mysqlTable('examples', {
   id: serial('id').primaryKey(),

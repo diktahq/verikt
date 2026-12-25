@@ -85,8 +85,7 @@ func TestGetFeatureMatrix(t *testing.T) {
 		t.Fatalf("ParseFeatureMatrix() error = %v", err)
 	}
 	wantFeatures := map[string]bool{
-		"native_ts": false,
-		"es2024":    false,
+		"es2024": false,
 	}
 	for _, f := range fm.Features {
 		if _, ok := wantFeatures[f.Name]; !ok {

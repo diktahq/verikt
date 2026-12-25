@@ -142,7 +142,7 @@ func (p *TypeScriptProvider) Scaffold(ctx context.Context, req provider.Scaffold
 
 	// Inject capability-specific npm dependencies into package.json.
 	if len(capabilities) > 0 {
-		if err := injectPackageDependencies(req.OutputDir, capabilities, req.Options); err != nil {
+		if _, err := p.AddPackages(req.OutputDir, capabilities, req.Options, false); err != nil {
 			return nil, fmt.Errorf("inject package dependencies: %w", err)
 		}
 	}

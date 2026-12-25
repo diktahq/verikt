@@ -6,6 +6,7 @@
 #   go             — the CLI, orchestrator and all analysis fallbacks
 #   rust           — the embedded engine under engine/ (needs >= 1.85 for edition 2024)
 #   bun            — the docs site under website/
+#   node           — builds and starts the generated TypeScript projects in release-check
 #   golangci-lint  — pinned to the version the lint job installs. Linters gain checks
 #                    between releases, so an older local binary reports a clean run on
 #                    code CI rejects.
@@ -18,12 +19,14 @@
 # release could break a build nobody had touched — which is exactly how a clippy lint
 # and a golangci-lint check both slipped past local runs.
 #
-# go floats on the patch version deliberately: Go patch releases are backward-compatible
-# security fixes, and pinning one would strand the build on a known-vulnerable toolchain.
+# go and node float on the patch version deliberately: their patch releases are
+# backward-compatible security fixes, and pinning one would strand the build on a
+# known-vulnerable toolchain.
 [tools]
 go = "1.26"
 rust = "1.97.1"
 bun = "1.3.11"
+node = "24"
 golangci-lint = "2.15.0"
 lefthook = "2.2.1"
 shellcheck = "0.11.0"
@@ -92,8 +95,9 @@ echo '── fast gates passed (run `mise run release-check` before a release) �
 """
 
 # The full suite, run before tagging a release. It rebuilds the engine, runs the
-# race detector, compiles 44 freshly scaffolded projects (downloads Go modules,
-# so it needs network) and measures verikt against its own debt baseline. Too
+# race detector, compiles 44 freshly scaffolded Go projects, builds, lints and
+# starts the TypeScript ones (downloads Go modules and npm packages, so it needs
+# network) and measures verikt against its own debt baseline. Too
 # slow for every push; nothing else runs it, so a release must not skip it.
 [tasks.release-check]
 description = "Full suite before a release: engine gates, fresh engine, race, scaffold builds, self-check"
@@ -117,7 +121,7 @@ mise run verify
 echo '── race detector ──'
 go test -race ./...
 
-echo '── generated projects compile ──'
+echo '── generated projects build ──'
 CGO_ENABLED=0 VERIKT_BUILD_SCAFFOLDS=1 go test -count=1 -run TestScaffoldBuilds ./internal/cli
 
 echo '── verikt checks itself (fresh engine) ──'

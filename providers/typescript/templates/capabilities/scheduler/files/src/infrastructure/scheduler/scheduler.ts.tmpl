@@ -15,16 +15,16 @@ export function scheduleJob(job: ScheduledJob): void {
     throw new Error(`[scheduler] invalid cron expression for job "${job.name}": ${job.expression}`)
   }
 
-  const task = cron.schedule(job.expression, async () => {
-    try {
-      await job.handler()
-    } catch (err) {
-      console.error(`[scheduler] job "${job.name}" failed`, err)
-    }
-  })
-
-  tasks.push(task)
+  tasks.push(cron.schedule(job.expression, () => void runJob(job)))
   console.info(`[scheduler] registered "${job.name}" (${job.expression})`)
+}
+
+async function runJob(job: ScheduledJob): Promise<void> {
+  try {
+    await job.handler()
+  } catch (err) {
+    console.error(`[scheduler] job "${job.name}" failed`, err)
+  }
 }
 
 // stopAllJobs gracefully stops all scheduled tasks.
