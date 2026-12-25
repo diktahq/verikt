@@ -1,13 +1,19 @@
 package typescript
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"maps"
-	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
+
+	"github.com/diktahq/verikt/internal/provider"
 )
 
 // packageNeeds is what a capability adds to package.json. A script stands with
@@ -17,6 +23,9 @@ type packageNeeds struct {
 	deps    map[string]string
 	devDeps map[string]string
 	scripts map[string]string
+	// installScripts names the packages that do not work before their install script
+	// has run. npm 12 runs it only for a package that allowScripts lists.
+	installScripts []string
 }
 
 // capabilityDeps maps capabilities to the npm packages they require.
@@ -61,16 +70,18 @@ var capabilityDeps = map[string]packageNeeds{
 		devDeps: map[string]string{"@vitest/coverage-v8": "^2"},
 	},
 	"postgres:prisma": {
-		deps:    map[string]string{"@prisma/client": "^6"},
-		devDeps: map[string]string{"prisma": "^6"},
+		deps:           map[string]string{"@prisma/client": "^6"},
+		devDeps:        map[string]string{"prisma": "^6"},
+		installScripts: []string{"@prisma/client", "@prisma/engines", "prisma"},
 	},
 	"postgres:drizzle": {
 		deps:    map[string]string{"drizzle-orm": "^0.38", "postgres": "^3"},
 		devDeps: map[string]string{"drizzle-kit": "^0.30"},
 	},
 	"mysql:prisma": {
-		deps:    map[string]string{"@prisma/client": "^6"},
-		devDeps: map[string]string{"prisma": "^6"},
+		deps:           map[string]string{"@prisma/client": "^6"},
+		devDeps:        map[string]string{"prisma": "^6"},
+		installScripts: []string{"@prisma/client", "@prisma/engines", "prisma"},
 	},
 	"mysql:drizzle": {
 		deps:    map[string]string{"drizzle-orm": "^0.38", "mysql2": "^3"},
@@ -85,8 +96,9 @@ var capabilityDeps = map[string]packageNeeds{
 		devDeps: map[string]string{},
 	},
 	"sqlite": {
-		deps:    map[string]string{"better-sqlite3": "^12"},
-		devDeps: map[string]string{"@types/better-sqlite3": "^7"},
+		deps:           map[string]string{"better-sqlite3": "^12"},
+		devDeps:        map[string]string{"@types/better-sqlite3": "^7"},
+		installScripts: []string{"better-sqlite3"},
 	},
 	"auth-jwt": {
 		deps:    map[string]string{"jose": "^5"},
@@ -156,70 +168,188 @@ var capabilityDeps = map[string]packageNeeds{
 	},
 }
 
-var majorVersion = regexp.MustCompile(`\d+`)
+// frameworks and orms are what a project can choose, by the package that shows it.
+var (
+	frameworks = []projectChoice{{"express", "express"}, {"fastify", "fastify"}, {"hono", "hono"}}
+	orms       = []projectChoice{{"@prisma/client", "prisma"}, {"drizzle-orm", "drizzle"}}
+)
+
+type projectChoice struct{ pkg, value string }
 
 // ProjectVariables reads the name, the Node version, the HTTP framework and the
 // ORM of an existing project from its package.json. What it does not state is
 // left to the defaults of the capabilities.
 func (p *TypeScriptProvider) ProjectVariables(projectDir string) (map[string]string, error) {
-	data, err := os.ReadFile(filepath.Join(projectDir, "package.json"))
+	manifest, err := readPackageJson(projectDir)
 	if err != nil {
-		return nil, fmt.Errorf("read package.json: %w", err)
+		return nil, err
 	}
 	var stated struct {
-		Name         string            `json:"name"`
-		Engines      map[string]string `json:"engines"`
-		Dependencies map[string]string `json:"dependencies"`
+		Name    string            `json:"name"`
+		Engines map[string]string `json:"engines"`
 	}
-	if err := json.Unmarshal(data, &stated); err != nil {
+	if err := json.Unmarshal(manifest.raw, &stated); err != nil {
 		return nil, fmt.Errorf("parse package.json: %w", err)
 	}
 	variables := map[string]string{"PackageName": cmp.Or(stated.Name, filepath.Base(projectDir))}
-	if version := majorVersion.FindString(stated.Engines["node"]); version != "" {
+	if version := nodeMajor(stated.Engines["node"]); version != "" {
 		variables["NodeVersion"] = version
 	}
-	for _, choice := range []struct{ name, variable, value string }{
-		{"express", "HttpFramework", "express"},
-		{"fastify", "HttpFramework", "fastify"},
-		{"hono", "HttpFramework", "hono"},
-		{"@prisma/client", "OrmLibrary", "prisma"},
-		{"drizzle-orm", "OrmLibrary", "drizzle"},
-	} {
-		if _, used := stated.Dependencies[choice.name]; used {
-			variables[choice.variable] = choice.value
-		}
+	if used := manifest.chosen(frameworks); len(used) > 0 {
+		variables["HttpFramework"] = used[0].value
+	}
+	if used := manifest.chosen(orms); len(used) > 0 {
+		variables["OrmLibrary"] = used[0].value
 	}
 	return variables, nil
 }
 
-// AddPackages adds to the project's package.json the packages and scripts its
-// capabilities need, and returns the names of the packages it did not have yet.
-// This avoids JSON templating complexity.
-func (p *TypeScriptProvider) AddPackages(projectDir string, capabilities []string, opts map[string]string, dryRun bool) ([]string, error) {
-	path := filepath.Join(projectDir, "package.json")
-	manifest, indent, err := readPackageJson(path)
+var lowerBound = regexp.MustCompile(`(?:^|[\s|])[\^~>=v]*(\d+)`)
+
+// nodeMajor returns the newest major version that a range such as "^18 || >=20 <25"
+// starts from, or "" when it names none.
+func nodeMajor(versions string) string {
+	newest := 0
+	for _, bound := range lowerBound.FindAllStringSubmatch(versions, -1) {
+		if major, err := strconv.Atoi(bound[1]); err == nil {
+			newest = max(newest, major)
+		}
+	}
+	if newest == 0 {
+		return ""
+	}
+	return strconv.Itoa(newest)
+}
+
+// PlanPackages returns the project's package.json with the packages and scripts its
+// capabilities need. This avoids JSON templating complexity.
+func (p *TypeScriptProvider) PlanPackages(projectDir string, capabilities []string, opts map[string]string) (provider.PackageChange, error) {
+	change := provider.PackageChange{File: "package.json"}
+	manifest, err := readPackageJson(projectDir)
 	if err != nil {
-		return nil, err
+		return change, err
 	}
 	needs := packagesFor(capabilities, opts)
-	var added []string
+	change.Notes = manifest.notes(capabilities, needs, opts)
+	for _, name := range slices.Concat(slices.Collect(maps.Keys(needs.deps)), slices.Collect(maps.Keys(needs.devDeps))) {
+		if _, _, present := manifest.installed(name); present {
+			delete(needs.deps, name)
+			delete(needs.devDeps, name)
+		}
+	}
+	allowed, changed := map[string]any{}, false
+	for _, name := range needs.installScripts {
+		allowed[name] = true
+	}
 	for _, group := range []struct {
 		field   string
-		entries map[string]string
-	}{{"dependencies", needs.deps}, {"devDependencies", needs.devDeps}} {
-		names, err := manifest.addEntries(group.field, group.entries)
+		entries map[string]any
+		sorted  bool
+	}{
+		{"dependencies", toAny(needs.deps), true},
+		{"devDependencies", toAny(needs.devDeps), true},
+		{"scripts", toAny(needs.scripts), false},
+		{"allowScripts", allowed, true},
+	} {
+		names, err := manifest.addEntries(group.field, group.entries, group.sorted)
 		if err != nil {
-			return nil, fmt.Errorf("package.json: %w", err)
+			return change, fmt.Errorf("package.json: %w", err)
 		}
-		added = append(added, names...)
+		changed = changed || len(names) > 0
+		if group.field == "dependencies" || group.field == "devDependencies" {
+			change.Added = append(change.Added, names...)
+		}
 	}
-	if _, err := manifest.addEntries("scripts", needs.scripts); err != nil {
-		return nil, fmt.Errorf("package.json: %w", err)
+	if changed {
+		change.Content, err = manifest.encode()
 	}
-	if dryRun {
-		return added, nil
+	return change, err
+}
+
+func toAny(entries map[string]string) map[string]any {
+	all := make(map[string]any, len(entries))
+	for name, value := range entries {
+		all[name] = value
 	}
-	return added, writePackageJson(path, manifest, indent)
+	return all
+}
+
+// notes says where the project does not fit what the new files are written for. verikt
+// cannot decide these: it added cors for Express to a project that lists Fastify among
+// its devDependencies, and code for Fastify 5 to one with Fastify 4.
+func (m *packageJson) notes(capabilities []string, needs packageNeeds, opts map[string]string) []string {
+	var notes []string
+	written := maps.Clone(needs.deps)
+	maps.Copy(written, needs.devDeps)
+	for _, choice := range []struct {
+		variable, kind, capability string
+		options                    []projectChoice
+	}{
+		{"HttpFramework", "HTTP framework", "http-api", frameworks},
+		{"OrmLibrary", "ORM", "postgres", orms},
+	} {
+		if !slices.ContainsFunc(capabilities, func(c string) bool { return templateReads(c, choice.variable) }) {
+			continue
+		}
+		value := cmp.Or(opts[choice.variable], choice.options[0].value)
+		used := m.chosen(choice.options)
+		if len(used) > 1 {
+			notes = append(notes, fmt.Sprintf("package.json lists %s and %s: the new files are for %s, so change them if the project runs on the other",
+				used[0].pkg, used[1].pkg, value))
+		}
+		if len(used) == 0 && choice.variable == "HttpFramework" && !slices.Contains(capabilities, choice.capability) {
+			notes = append(notes, fmt.Sprintf("package.json lists no %s that verikt knows: the new files are for %s", choice.kind, value))
+		}
+		for _, option := range choice.options {
+			if option.value == value {
+				written[option.pkg] = capabilityDeps[choice.capability+":"+value].deps[option.pkg]
+			}
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(written)) {
+		group, version, present := m.installed(name)
+		if !present {
+			continue
+		}
+		if have, want := releaseLine(version), releaseLine(written[name]); have != "" && have != want {
+			notes = append(notes, fmt.Sprintf("package.json has %s %s, and the new files are for %s: check them", name, version, written[name]))
+		}
+		if _, runtime := needs.deps[name]; runtime && group == "devDependencies" {
+			notes = append(notes, fmt.Sprintf("%s is among the devDependencies, and the new files need it in production: move it to dependencies", name))
+		}
+	}
+	return notes
+}
+
+var release = regexp.MustCompile(`^[\^~>=v\s]*(\d+)(?:\.(\d+))?`)
+
+// releaseLine returns the part of a version within which npm expects nothing to break:
+// the major, or the minor of a 0.x version. It is "" for "latest" or a git address.
+func releaseLine(version string) string {
+	found := release.FindStringSubmatch(version)
+	switch {
+	case found == nil:
+		return ""
+	case found[1] == "0":
+		return "0." + found[2]
+	default:
+		return found[1]
+	}
+}
+
+// templateReads reports whether the files of a capability depend on a variable.
+func templateReads(capability, variable string) bool {
+	found := false
+	// The templates are embedded, so the only error is a capability without files.
+	_ = fs.WalkDir(templatesFS, path.Join("templates", "capabilities", capability, "files"), func(file string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := fs.ReadFile(templatesFS, file)
+		found = found || bytes.Contains(data, []byte(variable))
+		return err
+	})
+	return found
 }
 
 // packagesFor merges what the capabilities need for the chosen framework and ORM.
@@ -234,6 +364,7 @@ func packagesFor(capabilities []string, opts map[string]string) packageNeeds {
 				maps.Copy(all.deps, needs.deps)
 				maps.Copy(all.devDeps, needs.devDeps)
 				maps.Copy(all.scripts, needs.scripts)
+				all.installScripts = append(all.installScripts, needs.installScripts...)
 				break
 			}
 		}

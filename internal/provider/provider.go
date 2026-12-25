@@ -30,9 +30,20 @@ type PackageProvider interface {
 	// ProjectVariables returns the template variables an existing project
 	// states itself, such as the framework it depends on.
 	ProjectVariables(projectDir string) (map[string]string, error)
-	// AddPackages lists the packages the capabilities need and the project does
-	// not have yet, and adds them unless dryRun is set.
-	AddPackages(projectDir string, capabilities []string, options map[string]string, dryRun bool) ([]string, error)
+	// PlanPackages returns the file with the packages that the capabilities need and
+	// the project does not have yet. It writes nothing, so that a file that cannot be
+	// changed stops verikt before the first capability is written.
+	PlanPackages(projectDir string, capabilities []string, options map[string]string) (PackageChange, error)
+}
+
+// PackageChange is what capabilities change in the file that lists the packages.
+type PackageChange struct {
+	File    string // relative to the project
+	Content []byte // nil when nothing changes
+	Added   []string
+	// Notes say what the user has to look at, such as a package of another version
+	// than the new code is written for.
+	Notes []string
 }
 
 type LanguageProvider interface {
