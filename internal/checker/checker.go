@@ -395,12 +395,11 @@ func (s *projectScan) add(cfg *config.VeriktConfig, dir string, entries []fs.Dir
 	s.all = append(s.all, dir)
 	hasSource := false
 	for _, e := range entries {
-		if e.IsDir() || isTestSourceFile(e.Name()) {
+		if e.IsDir() || isTestSourceFile(e.Name()) || !hasAnySuffix(e.Name(), sourceExtensions(cfg.Language)) {
 			continue
 		}
-		hasSource = hasSource || hasAnySuffix(e.Name(), sourceExtensions(cfg.Language))
-		file := pathpkg.Join(dir, e.Name())
-		if hasAnySuffix(e.Name(), analysedExtensions(cfg.Language)) && !isExcluded(file, cfg.Check.Exclude) {
+		hasSource = true
+		if file := pathpkg.Join(dir, e.Name()); !isExcluded(file, cfg.Check.Exclude) {
 			s.files = append(s.files, file)
 		}
 	}
@@ -432,21 +431,14 @@ func isTypeScript(language string) bool {
 	return strings.EqualFold(language, "typescript")
 }
 
-// analysedExtensions returns the extensions of the files the engine analyses. In
-// a TypeScript project it reads no .js, .jsx, .mts or .cts file.
-func analysedExtensions(language string) []string {
-	if isTypeScript(language) {
-		return []string{".ts", ".tsx"}
-	}
-	return []string{".go"}
-}
-
 // sourceExtensions returns the file extensions that count as source for a
-// language. Test files are excluded separately (INV-004).
+// language. Test files are excluded separately (INV-004). The engine has the
+// TypeScript list in SOURCE_EXTENSIONS: a file it does not read is reported as
+// not_analysed.
 func sourceExtensions(language string) []string {
 	switch strings.ToLower(language) {
 	case "typescript", "javascript":
-		return []string{".ts", ".tsx", ".js", ".jsx"}
+		return []string{".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 	default:
 		return []string{".go"}
 	}
@@ -659,10 +651,8 @@ func isAnalysedSource(path string) bool {
 		return false
 	case strings.HasSuffix(name, ".go"):
 		return true
-	case strings.HasSuffix(name, ".ts"), strings.HasSuffix(name, ".tsx"):
-		return !strings.HasSuffix(name, ".d.ts")
 	default:
-		return false
+		return hasAnySuffix(name, sourceExtensions("typescript")) && !strings.HasSuffix(name, ".d.ts")
 	}
 }
 
