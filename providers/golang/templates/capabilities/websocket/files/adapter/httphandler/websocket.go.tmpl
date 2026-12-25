@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/gorilla/websocket"
 )
 
@@ -45,7 +46,7 @@ type WSConn struct {
 	// client-supplied value such as X-Request-ID cannot be used: two clients
 	// sending the same one would replace each other.
 	ID string
-	// RequestID is the client's X-Request-ID, kept for log correlation only.
+	// RequestID is the ID of the request that opened the connection, for the logs only.
 	RequestID string
 
 	// writeMu serialises writes: a gorilla connection supports one concurrent
@@ -98,11 +99,12 @@ func (h *WSHub) HandleWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	requestID := middleware.GetReqID(r.Context())
 	h.mu.Lock()
-	h.conns[id] = &WSConn{Conn: conn, ID: id, RequestID: r.Header.Get("X-Request-ID")}
+	h.conns[id] = &WSConn{Conn: conn, ID: id, RequestID: requestID}
 	h.mu.Unlock()
 
-	h.logger.Info("websocket connected", "id", id, "request_id", r.Header.Get("X-Request-ID"))
+	h.logger.Info("websocket connected", "id", id, "request_id", requestID)
 
 	defer func() {
 		h.mu.Lock()

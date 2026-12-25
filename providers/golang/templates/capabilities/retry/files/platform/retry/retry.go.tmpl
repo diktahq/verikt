@@ -2,6 +2,7 @@ package retry
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"time"
@@ -25,23 +26,29 @@ func DefaultConfig() Config {
 	}
 }
 
-// Do retries fn with exponential backoff and jitter.
+// Do runs fn until it succeeds, at most cfg.MaxAttempts times, and waits between the
+// attempts with exponential backoff and jitter. An error wrapped with Permanent ends it.
 func Do(ctx context.Context, cfg Config, fn func(ctx context.Context) error) error {
 	var lastErr error
+	attempts := max(cfg.MaxAttempts, 1)
 	delay := cfg.InitialDelay
 
-	for attempt := 0; attempt < cfg.MaxAttempts; attempt++ {
+	for attempt := 0; attempt < attempts; attempt++ {
 		lastErr = fn(ctx)
 		if lastErr == nil {
 			return nil
 		}
+		var permanent *permanentError
+		if errors.As(lastErr, &permanent) {
+			return permanent.error
+		}
 
-		if attempt == cfg.MaxAttempts-1 {
+		if attempt == attempts-1 {
 			break
 		}
 
 		// Add jitter: delay * (0.5 to 1.5).
-		jitter := delay/2 + time.Duration(rand.Int64N(int64(delay)))
+		jitter := delay/2 + time.Duration(rand.Int64N(int64(max(delay, 1))))
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("retry cancelled after %d attempts: %w", attempt+1, ctx.Err())
@@ -55,7 +62,7 @@ func Do(ctx context.Context, cfg Config, fn func(ctx context.Context) error) err
 		}
 	}
 
-	return fmt.Errorf("failed after %d attempts: %w", cfg.MaxAttempts, lastErr)
+	return fmt.Errorf("failed after %d attempts: %w", attempts, lastErr)
 }
 
 // IsRetryable returns true if the error is worth retrying.
@@ -64,18 +71,26 @@ var IsRetryable = func(err error) bool {
 	return err != nil
 }
 
-// DoWithCheck retries only if IsRetryable returns true.
+// Permanent marks an error that no further attempt can solve, such as a refused request.
+// Do then returns err as it is.
+func Permanent(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &permanentError{err}
+}
+
+// DoWithCheck is Do with every error that IsRetryable refuses taken as permanent.
 func DoWithCheck(ctx context.Context, cfg Config, fn func(ctx context.Context) error) error {
 	return Do(ctx, cfg, func(ctx context.Context) error {
 		err := fn(ctx)
 		if err != nil && !IsRetryable(err) {
-			// Wrap to break out of retry loop.
-			return &nonRetryableError{err}
+			return Permanent(err)
 		}
 		return err
 	})
 }
 
-type nonRetryableError struct{ error }
+type permanentError struct{ error }
 
-func (e *nonRetryableError) Unwrap() error { return e.error }
+func (e *permanentError) Unwrap() error { return e.error }

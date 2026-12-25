@@ -4,8 +4,8 @@ category: resilience
 description: "Idempotency key middleware that replays the stored response on a retry"
 when_to_use: "Operations that must be safe to retry (payments, webhooks)"
 provides:
-  - "`Idempotency(store, scope, logger)`, middleware that replays a stored response only for the same caller, method, path and `Idempotency-Key`"
-  - "`NewMemoryIdempotencyStore()`, an in-memory store with expiry, an entry cap, and a 1 MiB cap on each stored response"
+  - "`Idempotency(store, scope, logger)`, middleware that replays the stored status, headers and body only for the same caller, method, path and `Idempotency-Key`"
+  - "`NewMemoryIdempotencyStore()`, an in-memory store with expiry, an entry cap, and a 1 MiB cap on each stored body"
 requires:
   - http-api
 suggests:

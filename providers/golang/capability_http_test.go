@@ -85,6 +85,13 @@ func TestLogLineAndHandlerSeeTheRequestID(t *testing.T) {
 	if !strings.Contains(logs.String(), "request_id=abc-123") {
 		t.Errorf("the log line has no request ID: %s", logs.String())
 	}
+
+	logs.Reset()
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, req.URL.Path, nil))
+	if inHandler == "" || rec.Header().Get("X-Request-ID") != inHandler || !strings.Contains(logs.String(), "request_id="+inHandler) {
+		t.Errorf("a request without an ID: %q in the handler, %q in the response, log %s", inHandler, rec.Header().Get("X-Request-ID"), logs.String())
+	}
 }
 `
 

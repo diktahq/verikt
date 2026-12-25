@@ -2,6 +2,7 @@ package saga
 
 import (
 	"context"
+	"errors"
 	"fmt"
 )
 
@@ -23,7 +24,7 @@ func (o *Orchestrator) Execute(ctx context.Context) error {
 	for _, step := range o.steps {
 		if err := step.Execute(ctx); err != nil {
 			if cErr := o.compensate(ctx, completed); cErr != nil {
-				return fmt.Errorf("saga failed: %w; compensation error: %v", err, cErr)
+				return fmt.Errorf("saga failed: %w; not undone: %w", err, cErr)
 			}
 			return fmt.Errorf("saga failed: %w", err)
 		}
@@ -33,12 +34,17 @@ func (o *Orchestrator) Execute(ctx context.Context) error {
 	return nil
 }
 
-// compensate runs compensation for completed steps in reverse order.
+// compensate undoes the completed steps in reverse order. A step that cannot be undone
+// does not keep the others from it, and is named in the error. The step may have failed
+// because ctx ended, so compensation goes on without that end: a Compensate that can
+// block sets its own limit.
 func (o *Orchestrator) compensate(ctx context.Context, completed []Step) error {
+	ctx = context.WithoutCancel(ctx)
+	var failed []error
 	for i := len(completed) - 1; i >= 0; i-- {
 		if err := completed[i].Compensate(ctx); err != nil {
-			return fmt.Errorf("compensate step %d: %w", i, err)
+			failed = append(failed, fmt.Errorf("compensate step %d: %w", i, err))
 		}
 	}
-	return nil
+	return errors.Join(failed...)
 }

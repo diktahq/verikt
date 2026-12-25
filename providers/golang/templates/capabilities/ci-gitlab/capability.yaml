@@ -8,7 +8,7 @@ provides:
 requires: []
 suggests:
   - capability: docker
-    reason: "The pipeline's docker job builds the Dockerfile that docker ships"
+    reason: "The docker job of ci-gitlab builds the image from this Dockerfile"
   - linting
   - testing
 conflicts: [ci-github]

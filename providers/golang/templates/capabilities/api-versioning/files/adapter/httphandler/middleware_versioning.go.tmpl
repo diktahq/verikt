@@ -21,9 +21,8 @@ func APIVersion(next http.Handler) http.Handler {
 		version := defaultAPIVersion
 
 		// Check URL prefix first: /v1/resource, /v2/resource
-		parts := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/"), "/", 2)
-		if len(parts) > 0 && len(parts[0]) >= 2 && parts[0][0] == 'v' {
-			version = parts[0]
+		if prefix, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/"); isVersion(prefix) {
+			version = prefix
 		}
 
 		// Header overrides URL prefix.
@@ -35,6 +34,13 @@ func APIVersion(next http.Handler) http.Handler {
 		w.Header().Set(versionHeader, version)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// isVersion reports whether a part of a path is a v with a number, as v2 is and the
+// vehicles of /vehicles/7 are not.
+func isVersion(segment string) bool {
+	number, found := strings.CutPrefix(segment, "v")
+	return found && number != "" && strings.Trim(number, "0123456789") == ""
 }
 
 // GetAPIVersion extracts the API version from context.

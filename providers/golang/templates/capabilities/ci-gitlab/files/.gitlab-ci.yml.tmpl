@@ -21,7 +21,8 @@ lint:
 test:
   stage: test
   script:
-    - go test -race -coverprofile=coverage.out ./...
+    # The race detector needs cgo.
+    - CGO_ENABLED=1 go test -race -coverprofile=coverage.out ./...
     - go tool cover -func=coverage.out
   artifacts:
     reports:
